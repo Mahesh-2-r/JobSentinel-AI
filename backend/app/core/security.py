@@ -9,6 +9,9 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+_HTTP_413 = getattr(status, "HTTP_413_CONTENT_TOO_LARGE", 413)
+_HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+
 logger = logging.getLogger("ai_jobguard.security")
 
 
@@ -31,7 +34,7 @@ class RequestSizeLimitMiddleware:
                 content_length = int(content_length_raw.decode("ascii"))
                 if content_length > self.max_bytes:
                     response = JSONResponse(
-                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        status_code=_HTTP_413,
                         content={
                             "error": "payload_too_large",
                             "detail": (
@@ -69,7 +72,7 @@ class RequestSizeLimitMiddleware:
             await self.app(scope, limited_receive, send)
         except _PayloadTooLargeError:
             response = JSONResponse(
-                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                status_code=_HTTP_413,
                 content={
                     "error": "payload_too_large",
                     "detail": (
@@ -119,7 +122,7 @@ def register_exception_handlers(app: FastAPI) -> None:
                 }
             )
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=_HTTP_422,
             content={
                 "error": "validation_error",
                 "detail": "Request validation failed.",

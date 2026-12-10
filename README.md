@@ -1,46 +1,64 @@
-# JobSentinel-AI (ScamShield AI)
+# JobSentinel-AI (ScamShield AI / AI JobGuard)
 
 AI-powered platform for detecting fraudulent job and internship opportunities.
+
+## Repository Structure
+
+```text
+JobSentinel-AI/
+├── frontend/     # React 18 + Vite + Tailwind CSS v4 SPA
+├── backend/      # FastAPI + Scikit-learn / AutoScientist + optional MongoDB API
+├── ml/           # Offline ML notebooks, training/export scripts, and local data
+├── docs/         # Architecture & API contract documentation
+├── Makefile      # Workspace dev/build/test shortcuts
+└── docker-compose.yml
+```
 
 ## Overview
 
 **ScamShield AI** ("Your First Line of Defense Against Recruitment Fraud") helps students and job seekers evaluate suspicious job postings, internship opportunities, and recruitment messages before applying or sharing sensitive personal information.
 
-> **Demo Notice:** This frontend prototype runs an isolated client-side heuristic scoring engine (`src/services/analysis/scoringEngine.js`) and `localStorage` persistence (`src/services/storage/storageService.js`). Risk scores are indicative demo assessments, not guarantees of legitimacy or fraud.
+- **Frontend (`frontend/`):** Runs in simulated demo mode by default (`VITE_USE_MOCK_ANALYSIS=true`) using `frontend/src/features/analyze/services/scoringEngine.js` and `localStorage` persistence, and includes an aligned `/api/v1` client + mapper layer (`frontend/src/services/api/`) for connecting to FastAPI (`VITE_USE_MOCK_ANALYSIS=false`).
+- **Backend (`backend/`):** FastAPI service (`AI JobGuard`) combining deterministic recruitment fraud risk checks with an isolated Scikit-learn / AutoScientist model layer, SHAP explainability hooks, and optional MongoDB persistence with automatic in-memory fallback.
 
 ## Tech Stack
 
+### Frontend
 - **React 18 + Vite**
 - **Tailwind CSS v4** (`@tailwindcss/vite`)
 - **Watermelon UI + shadcn/ui primitives** (`https://registry.watermelon.sh`)
-- **React Router DOM**
-- **Lucide React**
-- **Recharts**
-- **Motion / Framer Motion** (`reducedMotion="user"`)
-- **React Hot Toast**
+- **React Router DOM**, **Lucide React**, **Recharts**, **Motion / Framer Motion**, **React Hot Toast**
 
-## Routes
-
-- `/` — Landing page with interactive threat-analysis preview, bento feature showcase, 3-stage workflow, and scam awareness preview
-- `/login`, `/register`, `/forgot-password` — Authentication screens with frontend validation (demo mode)
-- `/dashboard` — Security intelligence dashboard with KPI cards, Recharts visualizations, quick actions, and paginated recent analyses
-- `/analyze` — 4-section opportunity analyzer with progress bar, character counters, demo presets, and 6-stage scanning overlay
-- `/results/:id` — Animated Watermelon UI risk gauge, 6 indicator cards with evidence and per-indicator actions, explainable AI section, breakdown chart, and downloadable report
-- `/history` — Searchable, filterable, sortable, paginated history with confirmation-protected deletion
-- `/saved` — Searchable & filterable saved opportunities persisted in `localStorage`
-- `/awareness` — Scam Awareness Center with interactive category tabs and expandable educational guides
-- `/settings` — Tabbed settings (Profile, Security, Notifications, Appearance, Account)
-- `/support` — Help & Support Center with FAQ accordion, contact support form, and suspicious opportunity reporting
+### Backend
+- **Python 3.11+**, **FastAPI**, **Uvicorn**, **Pydantic v2**
+- **Scikit-learn**, **Pandas**, **NumPy**, **Joblib**, **SHAP**
+- **MongoDB** via **Motor** / **PyMongo** (optional; falls back to in-memory storage)
+- **Pytest** & **HTTPX**
 
 ## Running Locally
 
+### Frontend
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-Build for production:
-
+Build frontend for production:
 ```bash
+cd frontend
 npm run build
+```
+
+### Backend
+See [backend/README.md](backend/README.md) for full setup, `.env` configuration, and AutoScientist model integration:
+```bash
+cd backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Run backend tests:
+```bash
+cd backend
+pytest
 ```

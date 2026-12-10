@@ -39,45 +39,67 @@ AI JobGuard analyzes submitted job or internship postings across:
 backend/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py                  # FastAPI entrypoint, middleware, CORS, lifespan
+│   ├── main.py                       # FastAPI entrypoint, middleware, CORS, lifespan
 │   ├── core/
 │   │   ├── __init__.py
-│   │   ├── config.py            # Environment-based Settings
-│   │   └── security.py          # Request size limit, security headers, safe exception handlers
+│   │   ├── config.py                 # Environment-based Settings
+│   │   ├── container.py              # AppContainer & service/repository DI wiring
+│   │   ├── logging.py                # Centralized logging configuration
+│   │   └── security.py               # Request size limit, security headers, exception handlers
 │   ├── api/
-│   │   ├── __init__.py          # Dependency injection container
-│   │   └── routes/
+│   │   ├── __init__.py
+│   │   ├── dependencies.py           # FastAPI Depends() providers
+│   │   ├── health.py                 # GET /, GET /health, GET /favicon.ico
+│   │   └── v1/
 │   │       ├── __init__.py
-│   │       ├── health.py        # GET /, GET /health
-│   │       ├── analysis.py      # POST /api/v1/analyze, /analyze/text, GET /analyze/{id}
-│   │       ├── dashboard.py     # GET /api/v1/dashboard/stats, /history
-│   │       └── reports.py       # POST /api/v1/reports, GET /api/v1/reports
+│   │       ├── router.py             # Versioned /api/v1 router aggregator
+│   │       └── endpoints/
+│   │           ├── __init__.py
+│   │           ├── analysis.py       # POST /api/v1/analyze, /analyze/text, GET /analyze/{id}
+│   │           ├── dashboard.py      # GET /api/v1/dashboard/stats, /history
+│   │           └── reports.py        # POST /api/v1/reports, GET /api/v1/reports
 │   ├── schemas/
 │   │   ├── __init__.py
-│   │   ├── job.py               # JobAnalysisRequest, RawTextAnalysisRequest
-│   │   ├── analysis.py          # JobAnalysisResponse, ExplainabilityResult, Dashboard schemas
-│   │   └── report.py            # ReportCreateRequest, ReportResponse, ReportListResponse
+│   │   ├── job.py                    # JobAnalysisRequest, RawTextAnalysisRequest
+│   │   ├── analysis.py               # JobAnalysisResponse, ExplainabilityResult, Dashboard schemas
+│   │   └── report.py                 # ReportCreateRequest, ReportResponse, ReportListResponse
 │   ├── services/
 │   │   ├── __init__.py
-│   │   ├── analysis_service.py  # Core orchestration across ML, risk rules, SHAP, and repos
-│   │   ├── risk_service.py      # Heuristic recruitment fraud indicator detector
-│   │   └── explanation_service.py # SHAP / feature attribution / honest fallback explainability
+│   │   ├── analysis_service.py       # Job & raw-text fraud analysis orchestration
+│   │   ├── dashboard_service.py      # Aggregated stats & paginated history service
+│   │   ├── report_service.py         # User fraud report submission & listing
+│   │   ├── risk_service.py           # Heuristic recruitment fraud indicator detector
+│   │   └── explanation_service.py    # SHAP / feature attribution / fallback explainability
 │   ├── ml/
 │   │   ├── __init__.py
-│   │   ├── model_loader.py      # Safe AutoScientist/sklearn model loader with demo fallback
-│   │   ├── predictor.py         # Isolated ML inference wrapper
-│   │   └── preprocessing.py     # Kaggle Fake Job Postings feature schema & raw text parser
-│   ├── database/
+│   │   ├── model_loader.py           # Safe AutoScientist/sklearn model loader with demo fallback
+│   │   ├── predictor.py              # Isolated ML inference wrapper
+│   │   └── preprocessing.py          # Kaggle Fake Job Postings feature schema & raw text parser
+│   ├── db/
 │   │   ├── __init__.py
-│   │   ├── connection.py        # Optional MongoDB Motor client with graceful fallback
-│   │   └── models.py            # Document schemas & Analysis/Report repositories
+│   │   ├── client.py                 # Optional MongoDB Motor client with graceful fallback
+│   │   ├── documents.py              # MongoDB document schemas & collection names
+│   │   └── repositories/
+│   │       ├── __init__.py
+│   │       ├── analysis_repo.py      # Analysis & history persistence repository
+│   │       └── report_repo.py        # User report persistence repository
 │   └── utils/
 │       ├── __init__.py
-│       └── validators.py        # Input sanitization, email validation, SSRF-safe URL checks
+│       └── validators.py             # Input sanitization, email validation, SSRF-safe URL checks
+├── models/                           # Runtime exported ML artifacts (.joblib, feature_schema.json)
 ├── tests/
 │   ├── __init__.py
-│   ├── test_health.py
-│   └── test_analysis.py
+│   ├── conftest.py                   # Shared TestClient & settings fixtures
+│   ├── unit/
+│   │   ├── test_risk_service.py
+│   │   └── test_validators.py
+│   └── integration/
+│       ├── test_health.py
+│       ├── test_analysis_api.py
+│       ├── test_dashboard_api.py
+│       ├── test_reports_api.py
+│       └── test_ml_pipeline.py
+├── pyproject.toml
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore

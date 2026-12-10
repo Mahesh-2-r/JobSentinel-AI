@@ -1,25 +1,23 @@
 """FastAPI application entrypoint for AI JobGuard."""
 
-import logging
 from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import create_container
-from app.api.routes import analysis, dashboard, health, reports
+from app.api import health
+from app.api.v1.router import router as v1_router
 from app.core.config import Settings, get_settings
+from app.core.container import create_container
+from app.core.logging import configure_logging
 from app.core.security import (
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
     register_exception_handlers,
 )
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-)
+configure_logging()
 
 
 def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
@@ -65,14 +63,11 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
 
     register_exception_handlers(application)
 
-    # Register routers
+    # Register system and versioned API routers
     application.include_router(health.router)
-    application.include_router(analysis.router)
-    application.include_router(dashboard.router)
-    application.include_router(reports.router)
+    application.include_router(v1_router, prefix=settings.API_V1_PREFIX)
 
     return application
 
 
 app = create_app()
-

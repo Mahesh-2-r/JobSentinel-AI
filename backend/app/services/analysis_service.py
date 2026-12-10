@@ -1,17 +1,15 @@
-"""Core orchestration service for job fraud analysis, history, dashboard, and reports."""
+"""Core orchestration service for job fraud analysis."""
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from app.core.config import Settings
-from app.database.models import AnalysisRepository, ReportRepository
+from app.db.repositories.analysis_repo import AnalysisRepository
 from app.ml.model_loader import ModelLoader
 from app.ml.predictor import MLPredictor, PredictionResult
 from app.ml.preprocessing import parse_raw_text_to_job_request
 from app.schemas.analysis import (
-    DashboardHistoryResponse,
-    DashboardStatsResponse,
     JobAnalysisResponse,
     ModelStatusInfo,
     PredictionLabel,
@@ -19,11 +17,6 @@ from app.schemas.analysis import (
     SuspiciousIndicator,
 )
 from app.schemas.job import JobAnalysisRequest, RawTextAnalysisRequest
-from app.schemas.report import (
-    ReportCreateRequest,
-    ReportListResponse,
-    ReportResponse,
-)
 from app.services.explanation_service import ExplanationService
 from app.services.risk_service import RiskService
 
@@ -46,7 +39,6 @@ class AnalysisService:
         risk_service: RiskService,
         explanation_service: ExplanationService,
         analysis_repo: AnalysisRepository,
-        report_repo: ReportRepository,
     ) -> None:
         self.settings = settings
         self.model_loader = model_loader
@@ -54,7 +46,6 @@ class AnalysisService:
         self.risk_service = risk_service
         self.explanation_service = explanation_service
         self.analysis_repo = analysis_repo
-        self.report_repo = report_repo
 
     @staticmethod
     def _determine_risk_level(score: int) -> RiskLevel:
@@ -75,9 +66,7 @@ class AnalysisService:
             return int(max(0, min(100, heuristic_score)))
 
         ml_score_100 = int(round(prediction_result.raw_score * 100.0))
-        # Blend ML signal with deterministic heuristic warning signs
         blended = int(round(0.6 * ml_score_100 + 0.4 * heuristic_score))
-        # Ensure high-severity heuristic signals (e.g., fee demands) are never masked
         combined = max(blended, heuristic_score)
         return int(max(0, min(100, combined)))
 
@@ -224,89 +213,3 @@ class AnalysisService:
     async def get_analysis(self, analysis_id: str) -> Optional[JobAnalysisResponse]:
         """Retrieve a previously stored job analysis by ID."""
         return await self.analysis_repo.get_analysis_by_id(analysis_id)
-
-    async def get_dashboard_stats(self) -> DashboardStatsResponse:
-        """Return aggregated dashboard statistics strictly from stored records."""
-        stats = await self.analysis_repo.get_aggregated_stats()
-        total_reports = await self.report_repo.count_reports()
-
-        data_note = (
-            "No analyses recorded yet; counts reflect actual empty storage."
-            if stats["total_analyses"] == 0
-            else f"Computed from {stats['total_analyses']} stored analysis record(s)."
-        )
-
-        return DashboardStatsResponse(
-            total_analyses=stats["total_analyses"],
-            fraudulent_count=stats["fraudulent_count"],
-            genuine_count=stats["genuine_count"],
-            risk_level_distribution=stats["risk_level_distribution"],
-            average_risk_score=stats["average_risk_score"],
-            top_indicator_categories=stats["top_indicator_categories"],
-            total_reports=total_reports,
-            storage_mode=stats["storage_mode"],
-            data_note=data_note,
-        )
-
-    async def get_dashboard_history(
-        self,
-        *,
-        limit: int = 20,
-        offset: int = 0,
-        risk_level: Optional[RiskLevel] = None,
-    ) -> DashboardHistoryResponse:
-        """Return paginated analysis history records."""
-        total, items, storage_mode = await self.analysis_repo.get_history(
-            limit=limit, offset=offset, risk_level=risk_level
-        )
-        return DashboardHistoryResponse(
-            total=total,
-            limit=limit,
-            offset=offset,
-            storage_mode=storage_mode,
-            items=items,
-        )
-
-    async def submit_report(self, payload: ReportCreateRequest) -> ReportResponse:
-        """Persist a user-submitted fraudulent job report."""
-        report_id = f"rep_{uuid.uuid4().hex[:16]}"
-        created_at = datetime.now(timezone.utc)
-        storage_mode = self.report_repo.db_manager.storage_mode
-
-        report = ReportResponse(
-            report_id=report_id,
-            analysis_id=payload.analysis_id,
-            job_title=payload.job_title,
-            company_name=payload.company_name,
-            recruiter_email=payload.recruiter_email,
-            application_url=payload.application_url,
-            report_reason=payload.report_reason,
-            details=payload.details,
-            reporter_role=payload.reporter_role,
-            status="submitted",
-            created_at=created_at,
-            storage_mode=storage_mode,
-        )
-        actual_mode = await self.report_repo.save_report(report)
-        report.storage_mode = actual_mode
-        return report
-
-    async def list_reports(
-        self,
-        *,
-        limit: int = 20,
-        offset: int = 0,
-        report_reason: Optional[str] = None,
-    ) -> ReportListResponse:
-        """Return paginated user-submitted fraud reports."""
-        total, reports, storage_mode = await self.report_repo.list_reports(
-            limit=limit, offset=offset, report_reason=report_reason
-        )
-        return ReportListResponse(
-            total=total,
-            limit=limit,
-            offset=offset,
-            storage_mode=storage_mode,
-            reports=reports,
-        )
-
