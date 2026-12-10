@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -10,26 +10,29 @@ import {
   YAxis,
 } from 'recharts';
 
-export function RiskCategoryChart({ analyses }) {
-  const categoryTotals = {};
+export function RiskCategoryChart({ analyses = [] }) {
+  const data = useMemo(() => {
+    const categoryTotals = {};
 
-  analyses.forEach((a) => {
-    (a.indicators || []).forEach((ind) => {
-      const shortName = ind.title
-        .replace(' Indicators', '')
-        .replace(' Requests', '')
-        .replace(' Requirements', '')
-        .replace(' Patterns', '');
-      if (!categoryTotals[ind.title]) {
-        categoryTotals[ind.title] = { name: shortName, triggered: 0 };
-      }
-      if (ind.severity !== 'None') {
-        categoryTotals[ind.title].triggered += 1;
-      }
+    analyses.forEach((a) => {
+      (a.indicators || []).forEach((ind) => {
+        const rawTitle = ind.title || 'Signal';
+        const shortName = rawTitle
+          .replace(' Indicators', '')
+          .replace(' Requests', '')
+          .replace(' Requirements', '')
+          .replace(' Patterns', '');
+        if (!categoryTotals[rawTitle]) {
+          categoryTotals[rawTitle] = { name: shortName, triggered: 0 };
+        }
+        if (ind.severity !== 'None') {
+          categoryTotals[rawTitle].triggered += 1;
+        }
+      });
     });
-  });
 
-  const data = Object.values(categoryTotals);
+    return Object.values(categoryTotals);
+  }, [analyses]);
 
   return (
     <div className="h-64 w-full">

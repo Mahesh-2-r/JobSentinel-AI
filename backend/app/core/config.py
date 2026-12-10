@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     MAX_REQUEST_SIZE_BYTES: int = Field(default=1_048_576, ge=1024, le=10_485_760)
 
     # CORS configuration
-    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     ADDITIONAL_FRONTEND_ORIGINS: str = ""
 
     # Machine learning configuration
@@ -75,6 +75,8 @@ class Settings(BaseSettings):
         origins.extend(_parse_origins(self.ADDITIONAL_FRONTEND_ORIGINS))
         if "http://localhost:5173" not in origins:
             origins.insert(0, "http://localhost:5173")
+        if "http://127.0.0.1:5173" not in origins:
+            origins.insert(1, "http://127.0.0.1:5173")
         deduplicated: List[str] = []
         for origin in origins:
             if origin not in deduplicated:

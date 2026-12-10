@@ -34,6 +34,7 @@ export function DashboardPage() {
     savedAnalyses,
     stats,
     weeklyActivity,
+    backendStatus,
     toggleSaveOpportunity,
     deleteAnalysis,
   } = useApp();
@@ -60,7 +61,11 @@ export function DashboardPage() {
             <div className="flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--brand-primary)]">
               <span>Workspace Summary</span>
               <span className="text-[var(--text-subtle)]">·</span>
-              <span className="text-[var(--brand-secondary)]">Calculated From Account Data</span>
+              <span className="text-[var(--brand-secondary)]">
+                {backendStatus?.connected
+                  ? `FastAPI Connected (${backendStatus.storageMode})`
+                  : 'Calculated From Account Data'}
+              </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground tracking-tight">
               Check a new job opportunity or inspect recent risk trends

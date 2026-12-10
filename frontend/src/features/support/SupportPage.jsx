@@ -35,8 +35,8 @@ export function SupportPage() {
 
   const handleReportSubmit = async (e) => {
     e.preventDefault();
-    if (!reportCompany.trim() || !reportDetails.trim()) {
-      toast.error('Please enter the company/sender and details of the suspicious offer.');
+    if (!reportCompany.trim() || reportDetails.trim().length < 10) {
+      toast.error('Please enter the company/sender and at least 10 characters of details.');
       return;
     }
     try {

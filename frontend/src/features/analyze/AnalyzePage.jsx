@@ -36,7 +36,7 @@ import { analyzeOpportunity } from '@/features/analyze/services/analysisService'
 import { useApp } from '@/app/providers/AppProvider';
 
 export function AnalyzePage() {
-  const { addAnalysis } = useApp();
+  const { addAnalysis, backendStatus } = useApp();
   const navigate = useNavigate();
 
   const [form, setForm] = useState(() => createEmptyOpportunityInput());
@@ -77,9 +77,10 @@ export function AnalyzePage() {
   const isValidUrl = (val = '') => {
     const trimmed = val.trim();
     if (!trimmed) return true;
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+      const parsed = new URL(candidate);
+      return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.includes('.');
     } catch {
       return false;
     }
@@ -138,7 +139,11 @@ export function AnalyzePage() {
     try {
       const result = await analyzeOpportunity(form, (stageIndex) => setScanStage(stageIndex));
       addAnalysis(result);
-      toast.success('Simulated risk assessment complete.');
+      toast.success(
+        result.engineSource === 'backend-api'
+          ? 'FastAPI risk analysis complete.'
+          : 'Simulated risk assessment complete.'
+      );
       navigate(`/results/${result.id}`);
     } catch (err) {
       setSubmitError(err.message || 'Analysis service failed. Please verify your inputs and retry.');
@@ -157,7 +162,11 @@ export function AnalyzePage() {
   return (
     <DashboardLayout
       title="Check a Job"
-      subtitle="Paste a job description or posting URL for AI-assisted recruitment fraud detection"
+      subtitle={
+        backendStatus?.connected
+          ? `Connected to FastAPI Backend (${backendStatus.modelName})`
+          : 'Paste a job description or posting URL for AI-assisted recruitment fraud detection'
+      }
     >
       <TooltipProvider>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

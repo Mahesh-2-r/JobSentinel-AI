@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -58,9 +58,50 @@ const INDICATOR_ICONS = {
 export function ResultsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getAnalysisById, savedIds, toggleSaveOpportunity } = useApp();
+  const { getAnalysisById, fetchAnalysisById, savedIds, toggleSaveOpportunity } = useApp();
 
-  const analysis = getAnalysisById(id);
+  const cached = getAnalysisById(id);
+  const [analysis, setAnalysis] = useState(cached);
+  const [isLoadingRemote, setIsLoadingRemote] = useState(!cached);
+
+  useEffect(() => {
+    let active = true;
+    const local = getAnalysisById(id);
+    if (local) {
+      setAnalysis(local);
+      setIsLoadingRemote(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setIsLoadingRemote(true);
+    fetchAnalysisById(id).then((resolved) => {
+      if (!active) return;
+      setAnalysis(resolved);
+      setIsLoadingRemote(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id, getAnalysisById, fetchAnalysisById]);
+
+  if (isLoadingRemote && !analysis) {
+    return (
+      <DashboardLayout title="Analysis Result" subtitle="Loading security intelligence report">
+        <div className="border border-border rounded-lg bg-card p-10 text-center space-y-3">
+          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.16em] text-[var(--brand-primary)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--brand-primary)] animate-pulse" />
+            <span>Fetching report from backend...</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Retrieving risk indicators and explainability metadata for {id}
+          </p>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   if (!analysis) {
     return (
@@ -89,6 +130,11 @@ export function ResultsPage() {
   const riskMeta = getRiskMeta(analysis.riskScore);
   const rawOriginalUrl = (analysis.input.applicationUrl || analysis.input.companyWebsite || '').trim();
   const originalJobUrl = /^https?:\/\//i.test(rawOriginalUrl) ? rawOriginalUrl : '';
+  const indicators = analysis.indicators || [];
+  const riskBreakdown = analysis.riskBreakdown || [];
+  const explainableReasons = analysis.explainableReasons || [];
+  const recommendedActions = analysis.recommendedActions || [];
+  const isBackendResult = analysis.engineSource === 'backend-api';
 
   const getContributionColor = (score, max) => {
     const ratio = max > 0 ? score / max : 0;
@@ -101,7 +147,11 @@ export function ResultsPage() {
   return (
     <DashboardLayout
       title="Explainable Risk Report"
-      subtitle={`Report ID: ${analysis.id} · Simulated Heuristic Evaluation`}
+      subtitle={`Report ID: ${analysis.id} · ${
+        isBackendResult
+          ? `FastAPI Backend (${analysis.modelStatus || 'active'})`
+          : 'Simulated Heuristic Evaluation'
+      }`}
     >
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -215,7 +265,9 @@ export function ResultsPage() {
             <div className="w-full">
               <h3 className="text-sm font-semibold text-foreground">Overall Risk Gauge</h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Simulated heuristic score (0–100)
+                {isBackendResult
+                  ? `FastAPI risk index (${analysis.modelName || 'heuristic'})`
+                  : 'Simulated heuristic score (0–100)'}
               </p>
             </div>
 
@@ -324,8 +376,22 @@ export function ResultsPage() {
             </p>
           </div>
 
-          <StaggerGroup className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border border-border rounded-lg bg-card shadow-[var(--shadow-card)] overflow-hidden">
-            {analysis.indicators.map((ind) => {
+          {indicators.length === 0 ? (
+            <div className="border border-[var(--risk-low-border)] rounded-lg bg-card p-6 flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-[var(--risk-low)] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-foreground">
+                  No Suspicious Patterns Triggered
+                </h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {analysis.verificationBoundaryNote ||
+                    'No automated fraud warning signs were matched in the submitted text or metadata, though independent verification is still recommended.'}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <StaggerGroup className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border border-border rounded-lg bg-card shadow-[var(--shadow-card)] overflow-hidden">
+              {indicators.map((ind) => {
               const Icon = INDICATOR_ICONS[ind.categoryId || ind.id] || ShieldCheck;
               const isHigh = ind.severity === 'High';
               const isMed = ind.severity === 'Medium';
@@ -385,7 +451,8 @@ export function ResultsPage() {
                 </StaggerItem>
               );
             })}
-          </StaggerGroup>
+            </StaggerGroup>
+          )}
         </Reveal>
 
         {/* Safety Recommendations + Disclaimer */}
@@ -421,7 +488,11 @@ export function ResultsPage() {
             </div>
             <div className="flex items-center gap-2 text-xs text-[var(--risk-medium)]/85 pt-3 border-t border-[var(--risk-medium)]/20">
               <Info className="w-4 h-4 shrink-0" />
-              <span>Simulated Demo Engine · Results stored locally</span>
+              <span>
+                {isBackendResult
+                  ? `FastAPI Engine · Storage: ${analysis.storageMode || 'in_memory'}`
+                  : 'Simulated Demo Engine · Results stored locally'}
+              </span>
             </div>
           </div>
         </div>

@@ -1,9 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { storageService } from '@/services/storage/localStorage';
-import { submitScamReport } from '@/features/analyze/services/analysisService';
+import {
+  fetchAnalysisByIdFromBackend,
+  submitScamReport,
+} from '@/features/analyze/services/analysisService';
 import { ENV } from '@/app/config/env';
-import { apiRequest } from '@/services/api/client';
+import { apiRequest, checkBackendHealth } from '@/services/api/client';
 import { getRoleHomePath, USER_ROLES } from '@/domain/opportunity';
 import { INITIAL_SETTINGS, INITIAL_USER } from '@/domain/mockData';
 
@@ -116,6 +119,33 @@ export function AppProvider({ children }) {
     verifiedRole === USER_ROLES.RECRUITER ? storageService.loadListingsForRecruiter(activeUserId) : []
   );
   const [adminRefreshTick, setAdminRefreshTick] = useState(0);
+  const [backendStatus, setBackendStatus] = useState({
+    checked: false,
+    connected: false,
+    modelStatus: ENV.USE_MOCK_ANALYSIS ? 'demo_forced' : 'checking',
+    modelName: 'local-demo-engine',
+    storageMode: 'localStorage',
+  });
+
+  useEffect(() => {
+    if (ENV.USE_MOCK_ANALYSIS) {
+      setBackendStatus({
+        checked: true,
+        connected: false,
+        modelStatus: 'demo_forced',
+        modelName: 'local-demo-engine',
+        storageMode: 'localStorage',
+      });
+      return undefined;
+    }
+    let active = true;
+    checkBackendHealth().then((health) => {
+      if (active) setBackendStatus({ checked: true, ...health });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Sync verified backend role when dedicated backend auth is explicitly enabled
   useEffect(() => {
@@ -214,7 +244,31 @@ export function AppProvider({ children }) {
     toast.success('Scam report entry removed.');
   };
 
-  const getAnalysisById = (id) => analyses.find((a) => a.id === id) || null;
+  const getAnalysisById = useCallback(
+    (id) => analyses.find((a) => a.id === id) || null,
+    [analyses]
+  );
+
+  const fetchAnalysisById = useCallback(
+    async (id) => {
+      const existing = analyses.find((a) => a.id === id);
+      if (existing) return existing;
+      try {
+        const remote = await fetchAnalysisByIdFromBackend(id);
+        if (remote) {
+          setWorkspace((prev) => ({
+            ...prev,
+            analyses: [remote, ...prev.analyses.filter((a) => a.id !== remote.id)],
+          }));
+          return remote;
+        }
+      } catch {
+        // Return null when backend record is unavailable
+      }
+      return null;
+    },
+    [analyses]
+  );
 
   const savedAnalyses = useMemo(
     () => analyses.filter((a) => savedIds.includes(a.id)),
@@ -459,43 +513,68 @@ export function AppProvider({ children }) {
 
   const roleHomePath = getRoleHomePath(verifiedRole);
 
-  const value = {
-    analyses,
-    savedIds,
-    savedAnalyses,
-    reports,
-    stats,
-    weeklyActivity,
-    recruiterListings,
-    adminOverview,
-    user,
-    settings,
-    auth,
-    verifiedRole,
-    roleHomePath,
-    addAnalysis,
-    deleteAnalysis,
-    toggleSaveOpportunity,
-    addReport,
-    deleteReport,
-    getAnalysisById,
-    submitRecruiterListing,
-    updateRecruiterListing,
-    deleteRecruiterListing,
-    adminToggleUserStatus,
-    adminUpdateReportStatus,
-    adminModerateListing,
-    updateUserProfile,
-    changePassword,
-    updateSettings,
-    signInAccount,
-    registerAccount,
-    signOutDemo,
-    themePreference,
-    resolvedTheme,
-    setThemePreference,
-    toggleTheme,
-  };
+  const value = useMemo(
+    () => ({
+      analyses,
+      savedIds,
+      savedAnalyses,
+      reports,
+      stats,
+      weeklyActivity,
+      recruiterListings,
+      adminOverview,
+      user,
+      settings,
+      auth,
+      verifiedRole,
+      roleHomePath,
+      backendStatus,
+      addAnalysis,
+      deleteAnalysis,
+      toggleSaveOpportunity,
+      addReport,
+      deleteReport,
+      getAnalysisById,
+      fetchAnalysisById,
+      submitRecruiterListing,
+      updateRecruiterListing,
+      deleteRecruiterListing,
+      adminToggleUserStatus,
+      adminUpdateReportStatus,
+      adminModerateListing,
+      updateUserProfile,
+      changePassword,
+      updateSettings,
+      signInAccount,
+      registerAccount,
+      signOutDemo,
+      themePreference,
+      resolvedTheme,
+      setThemePreference,
+      toggleTheme,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      analyses,
+      savedIds,
+      savedAnalyses,
+      reports,
+      stats,
+      weeklyActivity,
+      recruiterListings,
+      adminOverview,
+      user,
+      settings,
+      auth,
+      verifiedRole,
+      roleHomePath,
+      backendStatus,
+      getAnalysisById,
+      fetchAnalysisById,
+      themePreference,
+      resolvedTheme,
+    ]
+  );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

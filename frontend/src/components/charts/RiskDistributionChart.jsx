@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { RISK_COLORS } from '@/domain/opportunity';
 
@@ -9,11 +9,14 @@ const COLORS = [
 ];
 
 export function RiskDistributionChart({ stats }) {
-  const data = [
-    { name: 'Low Risk', value: stats.low, color: RISK_COLORS.LOW },
-    { name: 'Medium Risk', value: stats.medium, color: RISK_COLORS.MEDIUM },
-    { name: 'High Risk', value: stats.high, color: RISK_COLORS.HIGH },
-  ];
+  const data = useMemo(
+    () => [
+      { name: 'Low Risk', value: stats.low, color: RISK_COLORS.LOW },
+      { name: 'Medium Risk', value: stats.medium, color: RISK_COLORS.MEDIUM },
+      { name: 'High Risk', value: stats.high, color: RISK_COLORS.HIGH },
+    ],
+    [stats.high, stats.low, stats.medium]
+  );
 
   const hasData = stats.total > 0;
 

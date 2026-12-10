@@ -55,6 +55,13 @@ export function toBackendJobRequest(input) {
       input.applicationRequirements?.trim()
         ? `Application Requirements: ${input.applicationRequirements.trim()}`
         : '',
+      input.workHours?.trim() ? `Work Hours: ${input.workHours.trim()}` : '',
+      input.recruitmentPlatform?.trim()
+        ? `Platform: ${input.recruitmentPlatform.trim()}`
+        : '',
+      input.recruiterContact?.trim()
+        ? `Recruiter Contact: ${input.recruiterContact.trim()}`
+        : '',
       input.additionalNotes?.trim() ? `Notes: ${input.additionalNotes.trim()}` : '',
     ]
       .filter(Boolean)
@@ -63,7 +70,7 @@ export function toBackendJobRequest(input) {
     salary: input.salaryAmount?.trim()
       ? `${input.salaryAmount.trim()} (${input.paymentFrequency || 'Monthly'})`
       : null,
-    location: input.jobLocation?.trim() || null,
+    location: input.jobLocation?.trim() || input.workMode?.trim() || null,
     employment_type: input.jobType || null,
     experience_required: input.experienceRequired?.trim() || null,
     application_url: normalizeOptionalUrl(input.applicationUrl),
@@ -151,9 +158,11 @@ export function fromBackendAnalysisResponse(payload, originalInput = {}) {
     id: payload.analysis_id,
     analyzedAt: payload.created_at || new Date().toISOString(),
     input: {
+      jobType: 'Opportunity',
+      workMode: 'Remote',
       ...originalInput,
       jobTitle: originalInput.jobTitle || payload.job_title || '',
-      companyName: originalInput.companyName || payload.company_name || '',
+      companyName: originalInput.companyName || payload.company_name || 'Unspecified',
     },
     riskScore: score,
     riskLevel: riskMeta.level,
@@ -163,7 +172,11 @@ export function fromBackendAnalysisResponse(payload, originalInput = {}) {
     explainableReasons,
     recommendedActions: payload.recommendations || [],
     modelInfo: payload.model_info || null,
+    modelName: payload.model_name,
+    modelStatus: payload.model_status,
+    verificationBoundaryNote: payload.verification_boundary_note || '',
     storageMode: payload.storage_mode || 'api',
     isDemoSimulation: Boolean(payload.model_info?.is_demo_fallback ?? false),
+    engineSource: 'backend-api',
   };
 }
