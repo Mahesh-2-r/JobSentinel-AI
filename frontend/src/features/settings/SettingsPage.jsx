@@ -1,57 +1,104 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, KeyRound, LogOut, Palette, Shield, User } from 'lucide-react';
+import { AlertCircle, Bell, KeyRound, LogOut, Palette, Shield, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsContents, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { FormInput } from '@/components/common/FormControls';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { USER_ROLES } from '@/domain/opportunity';
 import { useApp } from '@/app/providers/AppProvider';
 
 export function SettingsPage() {
-  const { user, settings, auth, updateUserProfile, updateSettings, signOutDemo } = useApp();
+  const {
+    user,
+    verifiedRole,
+    settings,
+    auth,
+    stats,
+    recruiterListings,
+    updateUserProfile,
+    changePassword,
+    updateSettings,
+    signOutDemo,
+  } = useApp();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(user.fullName);
   const [email, setEmail] = useState(user.email);
   const [role, setRole] = useState(user.role);
   const [institution, setInstitution] = useState(user.institution);
+  const [companyName, setCompanyName] = useState(user.companyName || '');
+  const [companyWebsite, setCompanyWebsite] = useState(user.companyWebsite || '');
+  const [profileError, setProfileError] = useState('');
 
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [pwError, setPwError] = useState('');
   const [logoutConfirm, setLogoutConfirm] = useState(false);
 
-  const handleSaveProfile = (e) => {
+  useEffect(() => {
+    setFullName(user.fullName || '');
+    setEmail(user.email || '');
+    setRole(user.role || '');
+    setInstitution(user.institution || '');
+    setCompanyName(user.companyName || '');
+    setCompanyWebsite(user.companyWebsite || '');
+  }, [user]);
+
+  const handleSaveProfile = async (e) => {
     e.preventDefault();
-    if (!fullName.trim() || !email.trim()) {
-      toast.error('Name and email cannot be empty.');
+    setProfileError('');
+    if (!fullName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      const msg = 'Enter a valid full name and email address.';
+      setProfileError(msg);
+      toast.error(msg);
       return;
     }
-    updateUserProfile({
-      fullName: fullName.trim(),
-      email: email.trim(),
-      role: role.trim(),
-      institution: institution.trim(),
-    });
+    try {
+      await updateUserProfile({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        role: role.trim(),
+        institution: institution.trim(),
+        ...(verifiedRole === USER_ROLES.RECRUITER
+          ? { companyName: companyName.trim(), companyWebsite: companyWebsite.trim() }
+          : {}),
+      });
+    } catch (err) {
+      setProfileError(err.message || 'Unable to update profile.');
+      toast.error(err.message || 'Unable to update profile.');
+    }
   };
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = async (e) => {
     e.preventDefault();
+    setPwError('');
     if (!currentPw || newPw.length < 8) {
-      toast.error('Enter your current password and a new password of at least 8 characters.');
+      const msg = 'Enter your current password and a new password of at least 8 characters.';
+      setPwError(msg);
+      toast.error(msg);
       return;
     }
     if (newPw !== confirmPw) {
-      toast.error('New password and confirmation do not match.');
+      const msg = 'New password and confirmation do not match.';
+      setPwError(msg);
+      toast.error(msg);
       return;
     }
-    setCurrentPw('');
-    setNewPw('');
-    setConfirmPw('');
-    toast.success('Demo mode: password update simulated locally.');
+    try {
+      await changePassword(currentPw, newPw);
+      setCurrentPw('');
+      setNewPw('');
+      setConfirmPw('');
+    } catch (err) {
+      setPwError(err.message || 'Password update failed.');
+      toast.error(err.message || 'Password update failed.');
+    }
   };
 
   const handleToggle = (key) => {
@@ -65,8 +112,8 @@ export function SettingsPage() {
 
   return (
     <DashboardLayout
-      title="Settings"
-      subtitle="Configure your profile, security controls, notifications, and theme mode"
+      title="Profile & Account Settings"
+      subtitle="Manage your account identity, password, notification preferences, and session"
     >
       <div className="max-w-4xl">
         <Tabs defaultValue="profile" className="space-y-6">
@@ -77,11 +124,11 @@ export function SettingsPage() {
             </TabsTrigger>
             <TabsTrigger value="security" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
               <KeyRound className="w-3.5 h-3.5" />
-              Security
+              Password
             </TabsTrigger>
             <TabsTrigger value="notifications" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
               <Bell className="w-3.5 h-3.5" />
-              Notifications
+              Preferences
             </TabsTrigger>
             <TabsTrigger value="appearance" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
               <Palette className="w-3.5 h-3.5" />
@@ -97,11 +144,19 @@ export function SettingsPage() {
             <TabsContent value="profile">
               <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
                 <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">Profile Information</h2>
+                  <h2 className="text-base font-semibold text-[#F2F6F5]">Account Information</h2>
                   <p className="text-xs text-[#8F9FA6] mt-0.5">
-                    Persisted locally in your browser for this demonstration workspace
+                    Update your name, email, status, and organization tied to your account
                   </p>
                 </div>
+
+                {profileError && (
+                  <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
+                    <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
+                    <AlertDescription className="text-xs text-[#F2F6F5]">{profileError}</AlertDescription>
+                  </Alert>
+                )}
+
                 <form onSubmit={handleSaveProfile} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <FormInput
@@ -121,7 +176,7 @@ export function SettingsPage() {
                     />
                     <FormInput
                       id="set-role"
-                      label="Role / Status"
+                      label="Job Title / Status"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
                     />
@@ -131,6 +186,24 @@ export function SettingsPage() {
                       value={institution}
                       onChange={(e) => setInstitution(e.target.value)}
                     />
+                    {verifiedRole === USER_ROLES.RECRUITER && (
+                      <>
+                        <FormInput
+                          id="set-company"
+                          label="Company Name"
+                          value={companyName}
+                          onChange={(e) => setCompanyName(e.target.value)}
+                        />
+                        <FormInput
+                          id="set-website"
+                          label="Company Website"
+                          optional
+                          placeholder="https://company.com"
+                          value={companyWebsite}
+                          onChange={(e) => setCompanyWebsite(e.target.value)}
+                        />
+                      </>
+                    )}
                   </div>
                   <div className="flex justify-end pt-2">
                     <Button
@@ -147,13 +220,19 @@ export function SettingsPage() {
             <TabsContent value="security">
               <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
                 <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">
-                    Change Password (Demo UI)
-                  </h2>
+                  <h2 className="text-base font-semibold text-[#F2F6F5]">Change Password</h2>
                   <p className="text-xs text-[#8F9FA6] mt-0.5">
-                    Simulated frontend password update — no auth server is connected
+                    Verifies your current credential before updating your account password
                   </p>
                 </div>
+
+                {pwError && (
+                  <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
+                    <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
+                    <AlertDescription className="text-xs text-[#F2F6F5]">{pwError}</AlertDescription>
+                  </Alert>
+                )}
+
                 <form onSubmit={handlePasswordChange} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <FormInput
@@ -198,10 +277,10 @@ export function SettingsPage() {
               <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
                 <div className="p-6">
                   <h2 className="text-base font-semibold text-[#F2F6F5]">
-                    Notification Preferences
+                    Account Preferences
                   </h2>
                   <p className="text-xs text-[#8F9FA6] mt-0.5">
-                    Control workspace alert triggers and summary reminders
+                    Control alert triggers and report reminders for your workspace
                   </p>
                 </div>
 
@@ -213,13 +292,13 @@ export function SettingsPage() {
                   },
                   {
                     key: 'emailAlerts',
-                    label: 'Report Export Prompts (Preview)',
+                    label: 'Report Export Prompts',
                     desc: 'Enable quick report download reminders after high-risk scans.',
                   },
                   {
                     key: 'weeklyDigest',
                     label: 'Weekly Scam Awareness Digest',
-                    desc: 'Include weekly fraud pattern highlights in your awareness feed.',
+                    desc: 'Include weekly fraud pattern highlights in your safety feed.',
                   },
                 ].map((pref) => (
                   <div
@@ -313,19 +392,37 @@ export function SettingsPage() {
                 <div className="pb-4 border-b border-[#8F9FA6]/14">
                   <h2 className="text-base font-semibold text-[#F2F6F5]">Account &amp; Session</h2>
                   <p className="text-xs text-[#8F9FA6] mt-0.5">
-                    Current demo workspace metadata and session controls
+                    Current user identity, isolated workspace counts, and secure sign out
                   </p>
                 </div>
 
                 <div className="divide-y divide-[#8F9FA6]/12 border-t border-b border-[#8F9FA6]/12 text-xs text-[#8F9FA6]">
+                  <p className="py-2.5 flex justify-between">
+                    <span className="font-mono uppercase text-[11px]">Account Role</span>
+                    <span className="font-mono uppercase text-[#C8FF3D] font-semibold">
+                      {verifiedRole || user.roleType || 'student'}
+                    </span>
+                  </p>
+                  <p className="py-2.5 flex justify-between">
+                    <span className="font-mono uppercase text-[11px]">Account ID</span>
+                    <span className="font-mono text-[#F2F6F5]">{user.id}</span>
+                  </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Workspace Plan</span>
                     <span className="text-[#F2F6F5] font-medium">{user.plan}</span>
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Session State</span>
-                    <span className="text-[#F2F6F5] font-medium">
-                      {auth.isAuthenticated ? 'Active (Local Demo)' : 'Signed Out'}
+                    <span className="text-[#2EF2B8] font-medium">
+                      {auth.isAuthenticated ? 'Active Session' : 'Signed Out'}
+                    </span>
+                  </p>
+                  <p className="py-2.5 flex justify-between">
+                    <span className="font-mono uppercase text-[11px]">Stored Records</span>
+                    <span className="font-mono text-[#F2F6F5]">
+                      {verifiedRole === USER_ROLES.RECRUITER
+                        ? `${recruiterListings.length} job listings`
+                        : `${stats.total} scans · ${stats.saved} saved · ${stats.reports} reports`}
                     </span>
                   </p>
                   <p className="py-2.5 flex justify-between">
@@ -340,7 +437,7 @@ export function SettingsPage() {
                   className="rounded-md bg-[#FF4D6A]/15 hover:bg-[#FF4D6A]/25 text-[#FF4D6A] border border-[#FF4D6A]/35"
                 >
                   <LogOut className="w-4 h-4" />
-                  Sign Out of Workspace
+                  Log Out Securely
                 </Button>
               </div>
             </TabsContent>
@@ -353,8 +450,8 @@ export function SettingsPage() {
         onClose={() => setLogoutConfirm(false)}
         onConfirm={handleLogout}
         title="Sign Out"
-        message="Sign out of the ScamShield AI demo workspace and return to the sign-in screen?"
-        confirmLabel="Sign Out"
+        message="Sign out of your ScamShield AI workspace and return to the sign-in screen?"
+        confirmLabel="Log Out"
       />
     </DashboardLayout>
   );

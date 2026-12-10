@@ -225,6 +225,30 @@ export function LandingPage() {
                   </Button>
                 </div>
 
+                <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-[#8F9FA6] font-mono text-[11px] uppercase tracking-wider mr-1">
+                    Choose Portal:
+                  </span>
+                  <Link
+                    to="/login?role=student"
+                    className="px-2.5 py-1 rounded border border-[#8F9FA6]/25 bg-[#0E1318] hover:border-[#2EF2B8]/60 text-[#F2F6F5] transition-colors"
+                  >
+                    Student / User Login
+                  </Link>
+                  <Link
+                    to="/login?role=recruiter"
+                    className="px-2.5 py-1 rounded border border-[#8F9FA6]/25 bg-[#0E1318] hover:border-[#2EF2B8]/60 text-[#F2F6F5] transition-colors"
+                  >
+                    Recruiter Login
+                  </Link>
+                  <Link
+                    to="/login?role=admin"
+                    className="px-2.5 py-1 rounded border border-[#8F9FA6]/25 bg-[#0E1318] hover:border-[#C8FF3D]/60 text-[#C8FF3D] transition-colors"
+                  >
+                    Admin Login
+                  </Link>
+                </div>
+
                 <div className="pt-4 border-t border-[#8F9FA6]/16 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#8F9FA6]">
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#2EF2B8]" />

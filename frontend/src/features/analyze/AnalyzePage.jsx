@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { FormInput, FormSelect, FormTextarea } from '@/components/common/FormControls';
 import { MagneticButton } from '@/components/motion/MagneticButton';
-import { ScanningOverlay } from './components/ScanningOverlay';
+import { ScanningOverlay } from '@/features/analyze/components/ScanningOverlay';
 import {
   createEmptyOpportunityInput,
   JOB_TYPES,
@@ -29,8 +29,8 @@ import {
   RECRUITMENT_PLATFORMS,
   WORK_MODES,
 } from '@/domain/opportunity';
-import { DEMO_OPPORTUNITY_PRESETS } from './presets';
-import { analyzeOpportunity } from './services/analysisService';
+import { DEMO_OPPORTUNITY_PRESETS } from '@/domain/mockData';
+import { analyzeOpportunity } from '@/features/analyze/services/analysisService';
 import { useApp } from '@/app/providers/AppProvider';
 
 export function AnalyzePage() {
@@ -72,15 +72,32 @@ export function AnalyzePage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const isValidUrl = (val = '') => {
+    const trimmed = val.trim();
+    if (!trimmed) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
   const validate = () => {
     const next = {};
     if (!form.jobTitle.trim()) next.jobTitle = 'Job or internship title is required.';
     if (!form.companyName.trim()) next.companyName = 'Company name is required.';
+    if (form.companyWebsite.trim() && !isValidUrl(form.companyWebsite)) {
+      next.companyWebsite = 'Enter a valid website URL (e.g., https://company.com).';
+    }
     if (
       form.recruiterEmail.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.recruiterEmail.trim())
     ) {
       next.recruiterEmail = 'Enter a valid recruiter email format.';
+    }
+    if (form.applicationUrl.trim() && !isValidUrl(form.applicationUrl)) {
+      next.applicationUrl = 'Enter a valid job posting URL starting with http:// or https://';
     }
     if (!form.jobDescription.trim() || form.jobDescription.trim().length < 25) {
       next.jobDescription = 'Please provide at least 25 characters of job description text.';
@@ -137,8 +154,8 @@ export function AnalyzePage() {
 
   return (
     <DashboardLayout
-      title="Job Analysis Workspace"
-      subtitle="Submit job or internship details for simulated heuristic recruitment fraud scoring"
+      title="Check a Job"
+      subtitle="Paste a job description or posting URL for AI-assisted recruitment fraud detection"
     >
       <TooltipProvider>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -287,6 +304,7 @@ export function AnalyzePage() {
                     placeholder="https://company.com"
                     value={form.companyWebsite}
                     onChange={updateField('companyWebsite')}
+                    error={errors.companyWebsite}
                     hint="Leaving this blank or using http:// raises an unverified website indicator."
                   />
                   <FormInput
@@ -371,11 +389,12 @@ export function AnalyzePage() {
                   />
                   <FormInput
                     id="applicationUrl"
-                    label="Application URL"
+                    label="Job Posting / Application URL"
                     optional
                     placeholder="https://company.com/careers/apply"
                     value={form.applicationUrl}
                     onChange={updateField('applicationUrl')}
+                    error={errors.applicationUrl}
                     className="md:col-span-2"
                   />
                 </div>

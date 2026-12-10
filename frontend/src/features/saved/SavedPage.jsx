@@ -7,8 +7,19 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { RiskBadge } from '@/components/common/RiskBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
-import { downloadAnalysisReport } from '@/features/results/utils/reportExporter';
+import { downloadAnalysisReport } from '@/features/analyze/services/analysisService';
 import { useApp } from '@/app/providers/AppProvider';
+
+function resolveValidHttpUrl(input = {}) {
+  const candidate = (input.applicationUrl || input.companyWebsite || '').trim();
+  if (!candidate) return '';
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? candidate : '';
+  } catch {
+    return '';
+  }
+}
 
 export function SavedPage() {
   const { savedAnalyses, toggleSaveOpportunity } = useApp();
@@ -35,14 +46,14 @@ export function SavedPage() {
 
   return (
     <DashboardLayout
-      title="Saved Opportunities"
-      subtitle="Bookmarked job and internship risk reports persisted in localStorage"
+      title="Saved Jobs"
+      subtitle="Bookmarked job and internship opportunities isolated to your account"
     >
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8F9FA6]/16">
           <p className="text-xs text-[#8F9FA6]">
             <span className="text-[#F2F6F5] font-semibold font-mono">{savedAnalyses.length}</span>{' '}
-            saved {savedAnalyses.length === 1 ? 'opportunity' : 'opportunities'}
+            saved {savedAnalyses.length === 1 ? 'job' : 'jobs'}
           </p>
           <Button
             asChild
@@ -51,7 +62,7 @@ export function SavedPage() {
           >
             <Link to="/analyze">
               <ScanSearch className="w-4 h-4" />
-              Analyze Another
+              Check Another Job
             </Link>
           </Button>
         </div>
@@ -64,7 +75,7 @@ export function SavedPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search saved opportunities..."
+                placeholder="Search saved jobs..."
                 className="w-full h-9 pl-9 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-sm text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
               />
             </div>
@@ -72,7 +83,7 @@ export function SavedPage() {
             <select
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
-              aria-label="Filter saved by risk level"
+              aria-label="Filter saved jobs by risk level"
               className="h-9 px-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-xs text-[#8F9FA6] focus:outline-none focus:border-[#2EF2B8] w-fit"
             >
               <option value="all">All Risk Levels</option>
@@ -86,9 +97,9 @@ export function SavedPage() {
         {savedAnalyses.length === 0 ? (
           <EmptyState
             icon={Bookmark}
-            title="No saved opportunities yet"
-            description="Bookmark any analysed job or internship from the dashboard, history, or results screen to keep it pinned here."
-            actionLabel="Browse Analysis History"
+            title="No saved jobs yet"
+            description="Save any analysed job or internship from Scan History, Overview, or Results to keep it pinned here."
+            actionLabel="Browse Scan History"
             onAction={() => navigate('/history')}
             secondaryAction={
               <Button
@@ -96,14 +107,14 @@ export function SavedPage() {
                 variant="outline"
                 className="rounded-md border-[#8F9FA6]/25 bg-transparent text-[#F2F6F5] hover:bg-[#141B22]"
               >
-                <Link to="/analyze">Analyze a Job</Link>
+                <Link to="/analyze">Check a Job</Link>
               </Button>
             }
           />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Search}
-            title="No matching saved opportunities"
+            title="No matching saved jobs"
             description="Try clearing your search or switching the risk filter."
             actionLabel="Reset Filters"
             onAction={() => {
@@ -113,68 +124,83 @@ export function SavedPage() {
           />
         ) : (
           <div className="border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
-            {filtered.map((item) => (
-              <div
-                key={item.id}
-                className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#141B22]/65 transition-colors"
-              >
-                <div className="space-y-1.5 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <RiskBadge score={item.riskScore} level={item.riskLevel} />
-                    <span className="font-mono text-xs text-[#F2F6F5]">
-                      {item.riskScore}
-                      <span className="text-[#8F9FA6]">/100</span>
-                    </span>
-                    <span className="text-xs text-[#8F9FA6]">
-                      {item.input.companyName} · {item.input.jobType}
-                    </span>
+            {filtered.map((item) => {
+              const originalUrl = resolveValidHttpUrl(item.input);
+              return (
+                <div
+                  key={item.id}
+                  className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#141B22]/65 transition-colors"
+                >
+                  <div className="space-y-1.5 max-w-2xl">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <RiskBadge score={item.riskScore} level={item.riskLevel} />
+                      <span className="font-mono text-xs text-[#F2F6F5]">
+                        {item.riskScore}
+                        <span className="text-[#8F9FA6]">/100</span>
+                      </span>
+                      <span className="text-xs text-[#8F9FA6]">
+                        {item.input.companyName} · {item.input.jobType}
+                      </span>
+                    </div>
+
+                    <div>
+                      <Link
+                        to={`/results/${item.id}`}
+                        className="text-base font-display font-semibold text-[#F2F6F5] hover:text-[#2EF2B8] transition-colors"
+                      >
+                        {item.input.jobTitle}
+                      </Link>
+                    </div>
+
+                    <p className="text-xs text-[#8F9FA6] leading-relaxed line-clamp-1">
+                      {item.explainableReasons?.[0]}
+                    </p>
                   </div>
 
-                  <div>
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
+                    {originalUrl && (
+                      <a
+                        href={originalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#8F9FA6]/20 bg-[#080B0E] hover:border-[#2EF2B8]/45 text-xs font-medium text-[#8F9FA6] hover:text-[#F2F6F5] transition-colors"
+                      >
+                        <span>Original Job URL</span>
+                        <ExternalLink className="w-3 h-3 text-[#2EF2B8]" />
+                      </a>
+                    )}
+
                     <Link
                       to={`/results/${item.id}`}
-                      className="text-base font-display font-semibold text-[#F2F6F5] hover:text-[#2EF2B8] transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
                     >
-                      {item.input.jobTitle}
+                      <span>Open Details</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        downloadAnalysisReport(item);
+                        toast.success('Report downloaded.');
+                      }}
+                      title="Download report"
+                      className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#1A232C] transition-colors"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveTarget(item)}
+                      title="Remove from saved"
+                      className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#FF4D6A] hover:bg-[#FF4D6A]/12 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-
-                  <p className="text-xs text-[#8F9FA6] leading-relaxed line-clamp-1">
-                    {item.explainableReasons?.[0]}
-                  </p>
                 </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <Link
-                    to={`/results/${item.id}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
-                  >
-                    <span>Open Report</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      downloadAnalysisReport(item);
-                      toast.success('Report downloaded.');
-                    }}
-                    title="Download report"
-                    className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#1A232C] transition-colors"
-                  >
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRemoveTarget(item)}
-                    title="Remove from saved"
-                    className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#FF4D6A] hover:bg-[#FF4D6A]/12 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -183,10 +209,10 @@ export function SavedPage() {
         isOpen={Boolean(removeTarget)}
         onClose={() => setRemoveTarget(null)}
         onConfirm={() => removeTarget && toggleSaveOpportunity(removeTarget.id)}
-        title="Remove Saved Opportunity"
+        title="Remove Saved Job"
         message={
           removeTarget
-            ? `Remove "${removeTarget.input.jobTitle}" from Saved Opportunities? (It stays in Analysis History.)`
+            ? `Remove "${removeTarget.input.jobTitle}" from Saved Jobs? (It stays in Scan History.)`
             : ''
         }
         confirmLabel="Remove"

@@ -56,22 +56,27 @@ export function Footer() {
             <ul className="space-y-2.5 text-sm text-[#8F9FA6]">
               <li>
                 <Link to="/dashboard" className="hover:text-[#2EF2B8] transition-colors">
-                  Intelligence Dashboard
+                  Overview Dashboard
                 </Link>
               </li>
               <li>
                 <Link to="/analyze" className="hover:text-[#2EF2B8] transition-colors">
-                  Analyze a Job
+                  Check a Job
                 </Link>
               </li>
               <li>
                 <Link to="/history" className="hover:text-[#2EF2B8] transition-colors">
-                  Analysis History
+                  Scan History
                 </Link>
               </li>
               <li>
                 <Link to="/saved" className="hover:text-[#2EF2B8] transition-colors">
-                  Saved Opportunities
+                  Saved Jobs
+                </Link>
+              </li>
+              <li>
+                <Link to="/report" className="hover:text-[#2EF2B8] transition-colors">
+                  Report a Scam
                 </Link>
               </li>
             </ul>
