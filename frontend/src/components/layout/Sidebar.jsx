@@ -20,7 +20,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { StatusIndicator } from '@/components/ui/status-indicator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Logo } from '@/components/common/Logo';
+import { Logo, LogoMark } from '@/components/common/Logo';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { USER_ROLES } from '@/domain/opportunity';
 import { useApp } from '@/app/providers/AppProvider';
@@ -86,9 +86,9 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex flex-col h-full bg-[#090D11] border-r border-[#8F9FA6]/16 select-none">
+      <div className="flex flex-col h-full bg-[var(--bg-sidebar)] border-r border-border select-none">
         {/* Brand + Collapse Toggle */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[#8F9FA6]/16 shrink-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-border shrink-0">
           {!collapsed ? (
             <Link to="/" onClick={onCloseMobile} className="overflow-hidden">
               <Logo size="sm" />
@@ -98,9 +98,9 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
               to="/"
               onClick={onCloseMobile}
               title="ScamShield AI"
-              className="mx-auto flex items-center justify-center w-8 h-8 rounded-md bg-[#0E1318] border border-[#2EF2B8]/40 text-[#2EF2B8] font-display font-bold text-xs"
+              className="mx-auto"
             >
-              SS
+              <LogoMark size="sm" />
             </Link>
           )}
 
@@ -109,7 +109,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
               type="button"
               onClick={onToggleCollapse}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:inline-flex p-1.5 rounded-md text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#141B22] transition-colors"
+              className="hidden lg:inline-flex p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
             >
               {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
@@ -120,7 +120,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
         <nav className="flex-1 px-2.5 py-5 space-y-1 overflow-y-auto">
           {!collapsed && (
             <div className="px-2.5 pb-2.5 flex items-center justify-between">
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#586972]">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[var(--text-subtle)]">
                 {roleHeaderLabel}
               </span>
               <StatusIndicator state="active" size="sm" />
@@ -143,22 +143,26 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
                 className={`group relative flex items-center ${
                   collapsed ? 'justify-center px-2' : 'justify-between px-3'
                 } py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  isActive ? 'text-[#F2F6F5]' : 'text-[#8F9FA6] hover:text-[#F2F6F5]'
+                  isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="sidebar-active-indicator"
                     transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                    className="absolute inset-0 rounded-md bg-[#141B22] border border-[#2EF2B8]/40"
+                    className="absolute inset-0 rounded-md bg-secondary border border-[var(--brand-primary)]/40"
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-3 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#2EF2B8]' : ''}`} />
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 ${
+                      isActive ? 'text-[var(--brand-primary)]' : ''
+                    }`}
+                  />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
                 {!collapsed && badgeCount > 0 && (
-                  <span className="relative z-10 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#2EF2B8]/12 border border-[#2EF2B8]/35 text-[#2EF2B8]">
+                  <span className="relative z-10 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--brand-primary)]/12 border border-[var(--brand-primary)]/35 text-[var(--brand-primary)]">
                     {badgeCount}
                   </span>
                 )}
@@ -171,7 +175,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
                   <TooltipTrigger asChild>{linkNode}</TooltipTrigger>
                   <TooltipContent
                     side="right"
-                    className="bg-[#0E1318] border-[#8F9FA6]/25 text-[#F2F6F5] text-xs"
+                    className="bg-card border-[var(--border-strong)] text-foreground text-xs"
                   >
                     {item.label}
                   </TooltipContent>
@@ -183,23 +187,23 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
         </nav>
 
         {/* Bottom User Profile & Logout */}
-        <div className="p-2.5 border-t border-[#8F9FA6]/16 space-y-2 shrink-0">
+        <div className="p-2.5 border-t border-border space-y-2 shrink-0">
           <Link
             to={profileRoute}
             onClick={onCloseMobile}
             className={`flex items-center ${
               collapsed ? 'justify-center p-2' : 'gap-3 p-2.5'
-            } rounded-lg bg-[#0E1318] hover:bg-[#141B22] border border-[#8F9FA6]/16 transition-colors`}
+            } rounded-lg bg-card hover:bg-secondary border border-border transition-colors`}
           >
-            <Avatar className="w-8 h-8 rounded-md border border-[#2EF2B8]/40 shrink-0">
-              <AvatarFallback className="rounded-md bg-[#2EF2B8] text-xs font-bold text-[#080B0E]">
+            <Avatar className="w-8 h-8 rounded-md border border-[var(--brand-primary)]/40 shrink-0">
+              <AvatarFallback className="rounded-md bg-[var(--brand-primary)] text-xs font-bold text-[var(--brand-primary-ink)]">
                 {user.avatarInitials}
               </AvatarFallback>
             </Avatar>
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#F2F6F5] truncate">{user.fullName}</p>
-                <p className="text-[11px] text-[#8F9FA6] truncate">{user.email}</p>
+                <p className="text-xs font-semibold text-foreground truncate">{user.fullName}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
               </div>
             )}
           </Link>
@@ -210,7 +214,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
             title="Sign Out"
             className={`w-full flex items-center ${
               collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-md text-xs font-medium text-[#8F9FA6] hover:text-[#FF4D6A] hover:bg-[#FF4D6A]/10 transition-colors`}
+            } py-2 rounded-md text-xs font-medium text-muted-foreground hover:text-[var(--risk-high)] hover:bg-[var(--risk-high-bg)] transition-colors`}
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" />
             {!collapsed && <span>Sign Out</span>}
@@ -247,7 +251,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={(open) => !open && onCloseMobile?.()}>
-        <SheetContent side="left" showCloseButton={false} className="p-0 w-72 bg-[#090D11] border-[#8F9FA6]/20">
+        <SheetContent side="left" showCloseButton={false} className="p-0 w-72 bg-[var(--bg-sidebar)] border-border">
           <SidebarContent
             onCloseMobile={onCloseMobile}
             onLogoutClick={() => setLogoutConfirm(true)}

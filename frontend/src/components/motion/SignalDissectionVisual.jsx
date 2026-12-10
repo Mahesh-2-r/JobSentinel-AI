@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useMotionValue, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { AlertTriangle, ArrowUpRight, CheckCircle2, Crosshair, ShieldAlert } from 'lucide-react';
 import { Gauge } from '@/components/ui/gauge';
 import { StatusIndicator } from '@/components/ui/status-indicator';
@@ -16,7 +16,7 @@ const SPECIMENS = {
     score: 78,
     level: 'HIGH RISK',
     statusState: 'down',
-    badgeClass: 'bg-[#FF4D6A]/14 text-[#FF4D6A] border-[#FF4D6A]/40',
+    badgeClass: 'bg-[var(--risk-high-bg)] text-[var(--risk-high)] border-[var(--risk-high-border)]',
     signals: [
       {
         id: 'domain',
@@ -25,7 +25,7 @@ const SPECIMENS = {
         severity: 'High',
         weight: '+20 pts',
         reason: 'Outreach originates from a free Gmail inbox rather than an official corporate domain.',
-        color: '#FF4D6A',
+        color: 'var(--risk-high)',
       },
       {
         id: 'salary',
@@ -34,7 +34,7 @@ const SPECIMENS = {
         severity: 'Medium',
         weight: '+16 pts',
         reason: 'Stipend claim exceeds market norm for an entry-level 2-hour daily remote role.',
-        color: '#F5A623',
+        color: 'var(--risk-medium)',
       },
       {
         id: 'fee',
@@ -43,7 +43,7 @@ const SPECIMENS = {
         severity: 'High',
         weight: '+26 pts',
         reason: 'Explicit payment demand detected prior to offer verification.',
-        color: '#FF4D6A',
+        color: 'var(--risk-high)',
       },
       {
         id: 'pii',
@@ -52,7 +52,7 @@ const SPECIMENS = {
         severity: 'Medium',
         weight: '+16 pts',
         reason: 'Requests government identity documents prematurely via external link.',
-        color: '#F5A623',
+        color: 'var(--risk-medium)',
       },
     ],
   },
@@ -64,7 +64,7 @@ const SPECIMENS = {
     score: 14,
     level: 'LOW RISK',
     statusState: 'active',
-    badgeClass: 'bg-[#2EF2B8]/14 text-[#2EF2B8] border-[#2EF2B8]/40',
+    badgeClass: 'bg-[var(--risk-low-bg)] text-[var(--risk-low)] border-[var(--risk-low-border)]',
     signals: [
       {
         id: 'domain',
@@ -73,7 +73,7 @@ const SPECIMENS = {
         severity: 'Low',
         weight: '+4 pts',
         reason: 'Recruiter email matches the submitted HTTPS corporate domain.',
-        color: '#2EF2B8',
+        color: 'var(--risk-low)',
       },
       {
         id: 'salary',
@@ -82,7 +82,7 @@ const SPECIMENS = {
         severity: 'None',
         weight: '0 pts',
         reason: 'Stipend aligns proportionally with full-time internship expectations.',
-        color: '#2EF2B8',
+        color: 'var(--risk-low)',
       },
       {
         id: 'fee',
@@ -91,7 +91,7 @@ const SPECIMENS = {
         severity: 'None',
         weight: '0 pts',
         reason: 'No financial transaction keywords present in application terms.',
-        color: '#2EF2B8',
+        color: 'var(--risk-low)',
       },
       {
         id: 'pii',
@@ -100,7 +100,7 @@ const SPECIMENS = {
         severity: 'Low',
         weight: '+10 pts',
         reason: 'Standard engineering interview process without premature KYC capture.',
-        color: '#8BF8D6',
+        color: 'var(--brand-primary)',
       },
     ],
   },
@@ -114,6 +114,7 @@ export function SignalDissectionVisual() {
   const [specimenKey, setSpecimenKey] = useState('suspicious');
   const [activeSignalIdx, setActiveSignalIdx] = useState(0);
   const canTrack = usePointerCapability();
+  const prefersReduced = useReducedMotion();
   const containerRef = useRef(null);
 
   const px = useMotionValue(0);
@@ -142,13 +143,13 @@ export function SignalDissectionVisual() {
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
       style={canTrack ? { x: sx, y: sy } : undefined}
-      className="relative rounded-xl border border-[#8F9FA6]/22 bg-[#0E1318] overflow-hidden shadow-[0_32px_70px_-28px_rgba(0,0,0,0.9)]"
+      className="relative rounded-xl border border-[var(--border-strong)] bg-card overflow-hidden interactive-card"
     >
       {/* Top Signal Calibration Strip */}
-      <div className="px-4 sm:px-5 py-3 border-b border-[#8F9FA6]/16 bg-[#0B1014] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3 border-b border-border bg-[var(--bg-sidebar)] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Crosshair className="w-3.5 h-3.5 text-[#C8FF3D]" />
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#F2F6F5]">
+          <Crosshair className="w-3.5 h-3.5 text-[var(--brand-secondary)]" />
+          <span className="text-[11px] font-mono uppercase tracking-wider text-foreground">
             SIGNAL DISSECTION LENS
           </span>
         </div>
@@ -166,17 +167,37 @@ export function SignalDissectionVisual() {
         />
       </div>
 
+      {/* Signature Scan Sweep on Mount / Specimen Switch */}
+      {!prefersReduced && (
+        <motion.div
+          key={`sweep-${specimenKey}`}
+          aria-hidden="true"
+          initial={{ top: '8%', opacity: 0.9 }}
+          animate={{ top: '98%', opacity: 0 }}
+          transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none absolute inset-x-0 h-[2px] z-20 bg-gradient-to-r from-transparent via-[var(--brand-primary)] to-transparent shadow-[0_0_12px_var(--brand-primary)]"
+        />
+      )}
+
       {/* Main Intercepted Brief + Live Gauge Split */}
-      <div className="p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8F9FA6]/14">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={specimenKey}
+          initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="p-5 sm:p-6 space-y-5"
+        >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2">
               <StatusIndicator state={specimen.statusState} size="sm" />
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#8F9FA6]">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
                 {specimen.company}
               </span>
             </div>
-            <h3 className="text-lg font-display font-bold text-[#F2F6F5] truncate">
+            <h3 className="text-lg font-display font-bold text-foreground truncate">
               {specimen.role}
             </h3>
             <span
@@ -194,18 +215,18 @@ export function SignalDissectionVisual() {
               gapPercent={4}
               showValue
               unit="/100"
-              primary={{ 0: '#2EF2B8', 31: '#F5A623', 61: '#FF4D6A' }}
-              secondary="rgba(143, 159, 166, 0.18)"
-              className={{ textClassName: 'text-[#F2F6F5] font-display font-bold' }}
+              primary={{ 0: 'var(--risk-low)', 31: 'var(--risk-medium)', 61: 'var(--risk-high)' }}
+              secondary="var(--chart-track)"
+              className={{ textClassName: 'text-foreground font-display font-bold' }}
             />
           </div>
         </div>
 
         {/* Clickable Interactive Signal Tokens */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-[11px] font-mono text-[#8F9FA6]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
             <span>EXTRACTED PHRASE VECTORS (SELECT TO INSPECT)</span>
-            <span className="text-[#2EF2B8]">4 SIGNALS</span>
+            <span className="text-[var(--brand-primary)]">4 SIGNALS</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -218,15 +239,15 @@ export function SignalDissectionVisual() {
                   onClick={() => setActiveSignalIdx(idx)}
                   className={`text-left p-3 rounded-lg border transition-colors ${
                     isSelected
-                      ? 'bg-[#141B22] border-[#2EF2B8]/60'
-                      : 'bg-[#080B0E]/70 border-[#8F9FA6]/14 hover:border-[#8F9FA6]/35'
+                      ? 'bg-secondary border-[var(--brand-primary)]/60'
+                      : 'bg-background/70 border-border hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                     <span style={{ color: sig.color }}>{sig.tag}</span>
-                    <span className="text-[#F2F6F5] font-semibold">{sig.weight}</span>
+                    <span className="text-foreground font-semibold">{sig.weight}</span>
                   </div>
-                  <p className="text-xs font-medium text-[#F2F6F5] mt-1 truncate">{sig.token}</p>
+                  <p className="text-xs font-medium text-foreground mt-1 truncate">{sig.token}</p>
                 </button>
               );
             })}
@@ -239,37 +260,38 @@ export function SignalDissectionVisual() {
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.18 }}
-          className="p-4 rounded-lg bg-[#080B0E] border-l-2 space-y-1.5"
+          className="p-4 rounded-lg bg-background border-l-2 space-y-1.5"
           style={{ borderLeftColor: activeSignal.color }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#F2F6F5]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-foreground">
               {specimenKey === 'suspicious' ? (
-                <ShieldAlert className="w-3.5 h-3.5 text-[#FF4D6A]" />
+                <ShieldAlert className="w-3.5 h-3.5 text-[var(--risk-high)]" />
               ) : (
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#2EF2B8]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
               )}
               Pattern Finding: {activeSignal.tag}
             </span>
-            <span className="text-[11px] font-mono text-[#C8FF3D]">{activeSignal.weight}</span>
+            <span className="text-[11px] font-mono text-[var(--brand-secondary)]">{activeSignal.weight}</span>
           </div>
-          <p className="text-xs text-[#8F9FA6] leading-relaxed">{activeSignal.reason}</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">{activeSignal.reason}</p>
         </motion.div>
 
-        <div className="pt-2 border-t border-[#8F9FA6]/14 flex items-center justify-between text-[11px] text-[#8F9FA6]">
+        <div className="pt-2 border-t border-border flex items-center justify-between text-[11px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-[#F5A623]" />
+            <AlertTriangle className="w-3.5 h-3.5 text-[var(--risk-medium)]" />
             Indicative demo simulation
           </span>
           <Link
             to="/analyze"
-            className="text-[#C8FF3D] hover:text-[#2EF2B8] font-mono font-semibold inline-flex items-center gap-1"
+            className="text-[var(--brand-secondary)] hover:text-[var(--brand-primary)] font-mono font-semibold inline-flex items-center gap-1"
           >
             OPEN ANALYZER
             <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>
         </div>
-      </div>
+        </motion.div>
+      </AnimatePresence>
     </motion.div>
   );
 }

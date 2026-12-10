@@ -22,10 +22,10 @@ export function RiskGauge({ score = 0, size = 215 }) {
             31: RISK_COLORS.MEDIUM,
             61: RISK_COLORS.HIGH,
           }}
-          secondary="rgba(143, 159, 166, 0.2)"
+          secondary="var(--chart-track)"
           className={{
-            textClassName: 'text-[#F2F6F5] font-display font-bold',
-            labelClassName: 'text-[#8F9FA6]',
+            textClassName: 'text-foreground font-display font-bold',
+            labelClassName: 'text-muted-foreground',
           }}
         />
         <span
@@ -36,21 +36,21 @@ export function RiskGauge({ score = 0, size = 215 }) {
       </div>
 
       <div className="grid grid-cols-3 gap-2 w-full max-w-[276px] mt-4 text-center text-[11px]">
-        <div className="rounded-md py-1.5 px-2 bg-[#2EF2B8]/10 border border-[#2EF2B8]/30">
-          <span className="block font-mono font-semibold text-[#2EF2B8]">0–30</span>
-          <span className="text-[#8F9FA6]">LOW RISK</span>
+        <div className="rounded-md py-1.5 px-2 bg-[var(--risk-low-bg)] border border-[var(--risk-low-border)]">
+          <span className="block font-mono font-semibold text-[var(--risk-low)]">0–30</span>
+          <span className="text-muted-foreground">LOW RISK</span>
         </div>
-        <div className="rounded-md py-1.5 px-2 bg-[#F5A623]/10 border border-[#F5A623]/30">
-          <span className="block font-mono font-semibold text-[#F5A623]">31–60</span>
-          <span className="text-[#8F9FA6]">MEDIUM</span>
+        <div className="rounded-md py-1.5 px-2 bg-[var(--risk-medium-bg)] border border-[var(--risk-medium-border)]">
+          <span className="block font-mono font-semibold text-[var(--risk-medium)]">31–60</span>
+          <span className="text-muted-foreground">MEDIUM</span>
         </div>
-        <div className="rounded-md py-1.5 px-2 bg-[#FF4D6A]/10 border border-[#FF4D6A]/30">
-          <span className="block font-mono font-semibold text-[#FF4D6A]">61–100</span>
-          <span className="text-[#8F9FA6]">HIGH RISK</span>
+        <div className="rounded-md py-1.5 px-2 bg-[var(--risk-high-bg)] border border-[var(--risk-high-border)]">
+          <span className="block font-mono font-semibold text-[var(--risk-high)]">61–100</span>
+          <span className="text-muted-foreground">HIGH RISK</span>
         </div>
       </div>
 
-      <p className="text-[11px] text-[#8F9FA6] text-center mt-3">
+      <p className="text-[11px] text-muted-foreground text-center mt-3">
         Risk indicator — not definitive proof of fraud or legitimacy.
       </p>
     </div>

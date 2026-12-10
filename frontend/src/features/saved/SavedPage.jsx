@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Bookmark, Download, ExternalLink, ScanSearch, Search, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { RiskBadge } from '@/components/common/RiskBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives';
 import { downloadAnalysisReport } from '@/features/analyze/services/analysisService';
 import { useApp } from '@/app/providers/AppProvider';
 
@@ -50,15 +52,15 @@ export function SavedPage() {
       subtitle="Bookmarked job and internship opportunities isolated to your account"
     >
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8F9FA6]/16">
-          <p className="text-xs text-[#8F9FA6]">
-            <span className="text-[#F2F6F5] font-semibold font-mono">{savedAnalyses.length}</span>{' '}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
+          <p className="text-xs text-muted-foreground">
+            <span className="text-foreground font-semibold font-mono">{savedAnalyses.length}</span>{' '}
             saved {savedAnalyses.length === 1 ? 'job' : 'jobs'}
           </p>
           <Button
             asChild
             size="sm"
-            className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+            className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
           >
             <Link to="/analyze">
               <ScanSearch className="w-4 h-4" />
@@ -70,13 +72,13 @@ export function SavedPage() {
         {savedAnalyses.length > 0 && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search saved jobs..."
-                className="w-full h-9 pl-9 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-sm text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
+                className="w-full h-9 pl-9 pr-3 rounded-md bg-card border border-[var(--border-strong)] text-sm text-foreground placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -84,7 +86,7 @@ export function SavedPage() {
               value={riskFilter}
               onChange={(e) => setRiskFilter(e.target.value)}
               aria-label="Filter saved jobs by risk level"
-              className="h-9 px-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-xs text-[#8F9FA6] focus:outline-none focus:border-[#2EF2B8] w-fit"
+              className="h-9 px-3 rounded-md bg-card border border-[var(--border-strong)] text-xs text-muted-foreground focus:outline-none focus:border-[var(--brand-primary)] w-fit"
             >
               <option value="all">All Risk Levels</option>
               <option value="high">High Risk (61–100)</option>
@@ -105,7 +107,7 @@ export function SavedPage() {
               <Button
                 asChild
                 variant="outline"
-                className="rounded-md border-[#8F9FA6]/25 bg-transparent text-[#F2F6F5] hover:bg-[#141B22]"
+                className="rounded-md border-[var(--border-strong)] bg-transparent text-foreground hover:bg-secondary"
               >
                 <Link to="/analyze">Check a Job</Link>
               </Button>
@@ -123,22 +125,24 @@ export function SavedPage() {
             }}
           />
         ) : (
-          <div className="border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
+          <StaggerGroup className="border border-border rounded-lg bg-card shadow-[var(--shadow-card)] divide-y divide-border">
             {filtered.map((item) => {
               const originalUrl = resolveValidHttpUrl(item.input);
               return (
-                <div
+                <StaggerItem
                   key={item.id}
-                  className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#141B22]/65 transition-colors"
+                  className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-secondary/65 transition-colors"
                 >
                   <div className="space-y-1.5 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-3">
-                      <RiskBadge score={item.riskScore} level={item.riskLevel} />
-                      <span className="font-mono text-xs text-[#F2F6F5]">
+                      <motion.span layoutId={`risk-badge-${item.id}`} className="inline-flex">
+                        <RiskBadge score={item.riskScore} level={item.riskLevel} />
+                      </motion.span>
+                      <span className="font-mono text-xs text-foreground">
                         {item.riskScore}
-                        <span className="text-[#8F9FA6]">/100</span>
+                        <span className="text-muted-foreground">/100</span>
                       </span>
-                      <span className="text-xs text-[#8F9FA6]">
+                      <span className="text-xs text-muted-foreground">
                         {item.input.companyName} · {item.input.jobType}
                       </span>
                     </div>
@@ -146,13 +150,15 @@ export function SavedPage() {
                     <div>
                       <Link
                         to={`/results/${item.id}`}
-                        className="text-base font-display font-semibold text-[#F2F6F5] hover:text-[#2EF2B8] transition-colors"
+                        className="text-base font-display font-semibold text-foreground hover:text-[var(--brand-primary)] transition-colors"
                       >
-                        {item.input.jobTitle}
+                        <motion.span layoutId={`job-title-${item.id}`} className="inline-block">
+                          {item.input.jobTitle}
+                        </motion.span>
                       </Link>
                     </div>
 
-                    <p className="text-xs text-[#8F9FA6] leading-relaxed line-clamp-1">
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-1">
                       {item.explainableReasons?.[0]}
                     </p>
                   </div>
@@ -163,16 +169,16 @@ export function SavedPage() {
                         href={originalUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-[#8F9FA6]/20 bg-[#080B0E] hover:border-[#2EF2B8]/45 text-xs font-medium text-[#8F9FA6] hover:text-[#F2F6F5] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-background hover:border-[var(--brand-primary)]/45 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <span>Original Job URL</span>
-                        <ExternalLink className="w-3 h-3 text-[#2EF2B8]" />
+                        <ExternalLink className="w-3 h-3 text-[var(--brand-primary)]" />
                       </a>
                     )}
 
                     <Link
                       to={`/results/${item.id}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-primary)] hover:text-[var(--brand-secondary)] hover:underline"
                     >
                       <span>Open Details</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -185,7 +191,7 @@ export function SavedPage() {
                         toast.success('Report downloaded.');
                       }}
                       title="Download report"
-                      className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#1A232C] transition-colors"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-[var(--bg-hover)] transition-colors"
                     >
                       <Download className="w-4 h-4" />
                     </button>
@@ -193,15 +199,15 @@ export function SavedPage() {
                       type="button"
                       onClick={() => setRemoveTarget(item)}
                       title="Remove from saved"
-                      className="p-1.5 rounded-md text-[#8F9FA6] hover:text-[#FF4D6A] hover:bg-[#FF4D6A]/12 transition-colors"
+                      className="p-1.5 rounded-md text-muted-foreground hover:text-[var(--risk-high)] hover:bg-[var(--risk-high-bg)] transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         )}
       </div>
 

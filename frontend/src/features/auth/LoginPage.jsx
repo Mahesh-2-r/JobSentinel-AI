@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Logo } from '@/components/common/Logo';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { FormInput } from '@/components/common/FormControls';
 import { CursorSpotlightBackground } from '@/components/motion/CursorSpotlightBackground';
 import { MagneticButton } from '@/components/motion/MagneticButton';
@@ -142,23 +144,26 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-[#080B0E] text-[#F2F6F5] relative overflow-hidden">
+    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-background text-foreground relative overflow-hidden">
       <CursorSpotlightBackground />
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle showLabel />
+      </div>
 
       <PageTransition className="w-full max-w-5xl relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div className="hidden lg:flex lg:col-span-5 flex-col items-center text-center space-y-5 p-7 rounded-xl border border-[#8F9FA6]/16 bg-[#0E1318]/85">
+        <div className="hidden lg:flex lg:col-span-5 flex-col items-center text-center space-y-5 p-7 rounded-xl border border-border bg-card/85">
           <SculpturalVisual className="w-52 h-52" />
           <div className="space-y-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[#2EF2B8]">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--brand-primary)]">
               Role-Verified Access Control
             </span>
-            <p className="text-xs text-[#8F9FA6] leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Select your portal on the right. After credential verification, ScamShield checks your
               authoritative account role and routes you exclusively to your authorized dashboard.
             </p>
           </div>
-          <div className="w-full pt-3 border-t border-[#8F9FA6]/14 text-left space-y-1.5 text-[11px] font-mono text-[#8F9FA6]">
-            <p className="text-[#F2F6F5]">Demo Credentials:</p>
+          <div className="w-full pt-3 border-t border-border text-left space-y-1.5 text-[11px] font-mono text-muted-foreground">
+            <p className="text-foreground">Demo Credentials:</p>
             <p>Student: aarav.mehta@university.edu / DemoPass#2026</p>
             <p>Recruiter: talent@northstarfintech.com / Recruit#2026</p>
             <p>Admin: admin@scamshield.ai / AdminShield#2026</p>
@@ -170,10 +175,20 @@ export function LoginPage() {
             <Link to="/" className="inline-block">
               <Logo size="lg" />
             </Link>
-            <h1 className="text-2xl font-display font-bold text-[#F2F6F5] mt-5">
-              {currentPortal.headline}
-            </h1>
-            <p className="text-sm text-[#8F9FA6] mt-1">{currentPortal.subtitle}</p>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={selectedPortal}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <h1 className="text-2xl font-display font-bold text-foreground mt-5">
+                  {currentPortal.headline}
+                </h1>
+                <p className="text-sm text-muted-foreground mt-1">{currentPortal.subtitle}</p>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {/* 3 Distinct Login Experiences */}
@@ -188,35 +203,60 @@ export function LoginPage() {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleSelectPortal(portal.id)}
-                  className={`flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-lg border text-xs font-medium transition-colors ${
+                  className={`relative flex items-center justify-center sm:justify-start gap-2 px-3.5 py-2.5 rounded-lg border text-xs font-medium transition-colors ${
                     isSelected
-                      ? 'bg-[#141B22] border-[#2EF2B8] text-[#2EF2B8]'
-                      : 'bg-[#0E1318] border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5] hover:border-[#8F9FA6]/35'
+                      ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                      : 'bg-card border-border text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{portal.buttonLabel}</span>
+                  {isSelected && (
+                    <motion.span
+                      layoutId="login-portal-active"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-secondary z-0"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-4 h-4 shrink-0" />
+                  <span className="relative z-10 truncate">{portal.buttonLabel}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="border border-[#8F9FA6]/18 bg-[#0E1318] rounded-xl p-6 sm:p-7 space-y-5">
-            {authError ? (
-              <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
-                <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
-                <AlertDescription className="text-xs text-[#F2F6F5]">{authError}</AlertDescription>
-              </Alert>
-            ) : (
-              <Alert className="bg-[#141B22] border-[#2EF2B8]/30 text-[#F2F6F5]">
-                <Info className="w-4 h-4 text-[#2EF2B8]" />
-                <AlertDescription className="text-xs text-[#8F9FA6]">
-                  {selectedPortal === USER_ROLES.ADMIN
-                    ? 'Admin Portal: Accounts are provisioned by administrators only. Public registration is disabled.'
-                    : `Demo credentials pre-filled for ${currentPortal.label}: ${currentPortal.demoEmail}`}
-                </AlertDescription>
-              </Alert>
-            )}
+          <div className="border border-border bg-card shadow-[var(--shadow-card)] rounded-xl p-6 sm:p-7 space-y-5">
+            <AnimatePresence mode="wait" initial={false}>
+              {authError ? (
+                <motion.div
+                  key="auth-error"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <Alert className="bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]">
+                    <AlertCircle className="w-4 h-4 text-[var(--risk-high)]" />
+                    <AlertDescription className="text-xs text-foreground">{authError}</AlertDescription>
+                  </Alert>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`portal-info-${selectedPortal}`}
+                  initial={{ opacity: 0, y: -3 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -3 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <Alert className="bg-secondary border-[var(--brand-primary)]/30 text-foreground">
+                    <Info className="w-4 h-4 text-[var(--brand-primary)]" />
+                    <AlertDescription className="text-xs text-muted-foreground">
+                      {selectedPortal === USER_ROLES.ADMIN
+                        ? 'Admin Portal: Accounts are provisioned by administrators only. Public registration is disabled.'
+                        : `Demo credentials pre-filled for ${currentPortal.label}: ${currentPortal.demoEmail}`}
+                    </AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <FormInput
@@ -244,7 +284,7 @@ export function LoginPage() {
               />
 
               <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-[#8F9FA6] cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-muted-foreground cursor-pointer select-none">
                   <Checkbox
                     checked={rememberMe}
                     onCheckedChange={(checked) => setRememberMe(Boolean(checked))}
@@ -252,7 +292,7 @@ export function LoginPage() {
                   <span>Remember me</span>
                 </label>
 
-                <Link to="/forgot-password" className="text-[#2EF2B8] hover:underline font-medium">
+                <Link to="/forgot-password" className="text-[var(--brand-primary)] hover:underline font-medium">
                   Forgot password?
                 </Link>
               </div>
@@ -261,7 +301,7 @@ export function LoginPage() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="w-full rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+                  className="w-full rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
                 >
                   {currentPortal.buttonLabel}
                   <ArrowRight className="w-4 h-4" />
@@ -271,17 +311,17 @@ export function LoginPage() {
           </div>
 
           {currentPortal.canRegister ? (
-            <p className="text-center text-sm text-[#8F9FA6]">
+            <p className="text-center text-sm text-muted-foreground">
               New {currentPortal.label}?{' '}
               <Link
                 to={`/register?role=${selectedPortal}`}
-                className="text-[#2EF2B8] hover:underline font-semibold"
+                className="text-[var(--brand-primary)] hover:underline font-semibold"
               >
                 Register as {currentPortal.label}
               </Link>
             </p>
           ) : (
-            <p className="text-center text-xs text-[#8F9FA6]">
+            <p className="text-center text-xs text-muted-foreground">
               Administrator registration is restricted. Authorized admins must sign in with
               provisioned credentials.
             </p>

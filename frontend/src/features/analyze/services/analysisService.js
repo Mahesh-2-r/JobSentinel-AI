@@ -31,17 +31,39 @@ export async function analyzeOpportunity(opportunityInput, onStageChange) {
   }
 
   if (!ENV.USE_MOCK_ANALYSIS) {
-    if (onStageChange) onStageChange(0);
     const payload = toBackendJobRequest(opportunityInput);
-    if (onStageChange) onStageChange(2);
-    const response = await apiRequest(API_ENDPOINTS.ANALYZE, {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const stepDelay = reducedMotion ? 0 : 190;
+
+    let failed = false;
+    const apiPromise = apiRequest(API_ENDPOINTS.ANALYZE, {
       method: 'POST',
       body: JSON.stringify(payload),
+    }).catch((err) => {
+      failed = true;
+      throw err;
     });
+
+    const stagePromise = (async () => {
+      for (let i = 0; i < SCANNING_STAGES.length - 1; i += 1) {
+        if (failed) return;
+        if (onStageChange) onStageChange(i);
+        if (stepDelay > 0) {
+          await new Promise((resolve) => setTimeout(resolve, stepDelay));
+        }
+      }
+    })();
+
+    const [response] = await Promise.all([apiPromise, stagePromise]);
     if (!response || typeof response.fraud_risk_score !== 'number') {
       throw new Error('Analysis service returned an invalid response payload.');
     }
     if (onStageChange) onStageChange(SCANNING_STAGES.length - 1);
+    if (!reducedMotion) {
+      await new Promise((resolve) => setTimeout(resolve, 220));
+    }
     return fromBackendAnalysisResponse(response, opportunityInput);
   }
 

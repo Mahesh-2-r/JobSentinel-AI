@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/accordion';
 import { ContinuousTabs } from '@/components/common/continuous-tabs';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Reveal, StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives';
 import { SCAM_CATEGORIES_DATA } from '@/domain/mockData';
 
 const JOB_DESCRIPTION_RED_FLAGS = [
@@ -106,16 +107,16 @@ export function AwarenessPage() {
     >
       <div className="space-y-10">
         {/* Editorial Intro */}
-        <div className="pb-6 border-b border-[#8F9FA6]/16 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-2.5">
-            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[#FF4D6A]">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--risk-high)]">
               <AlertOctagon className="w-3.5 h-3.5" />
               <span>Job Scam Awareness Hub</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#F2F6F5] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight">
               Recognize Red Flags Before Sharing Personal Information
             </h2>
-            <p className="text-sm text-[#8F9FA6] leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Learn how fake job offers, advance payment demands, interview traps, fake agencies,
               and lookalike websites operate—plus step-by-step ways to verify recruiters safely.
             </p>
@@ -123,7 +124,7 @@ export function AwarenessPage() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button
               asChild
-              className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+              className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
             >
               <Link to="/analyze">
                 <ScanSearch className="w-4 h-4" />
@@ -133,7 +134,7 @@ export function AwarenessPage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-md border-[#8F9FA6]/25 bg-[#0E1318] text-[#F2F6F5] hover:bg-[#141B22]"
+              className="rounded-md border-[var(--border-strong)] bg-card text-foreground hover:bg-secondary"
             >
               <Link to="/report">Report a Scam</Link>
             </Button>
@@ -141,26 +142,26 @@ export function AwarenessPage() {
         </div>
 
         {/* Red Flags in Job Descriptions */}
-        <div className="border border-[#F5A623]/30 rounded-lg bg-[#0E1318] p-6">
+        <div className="border border-[var(--risk-medium-border)] rounded-lg bg-card p-6">
           <div className="flex items-center gap-2.5 mb-5">
-            <AlertTriangle className="w-4 h-4 text-[#F5A623]" />
+            <AlertTriangle className="w-4 h-4 text-[var(--risk-medium)]" />
             <div>
-              <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+              <h3 className="text-base font-display font-semibold text-foreground">
                 Red Flags in Job Descriptions
               </h3>
-              <p className="text-xs text-[#8F9FA6]">
+              <p className="text-xs text-muted-foreground">
                 If you spot any of these patterns in a job post or outreach message, pause and verify
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 gap-x-8 border-t border-[#8F9FA6]/14">
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 gap-x-8 border-t border-border">
             {JOB_DESCRIPTION_RED_FLAGS.map((flag) => (
               <div
                 key={flag}
-                className="flex items-start gap-2.5 py-3.5 border-b border-[#8F9FA6]/12 text-xs sm:text-sm text-[#F2F6F5]"
+                className="flex items-start gap-2.5 py-3.5 border-b border-border text-xs sm:text-sm text-foreground"
               >
-                <MailWarning className="w-4 h-4 text-[#F5A623] shrink-0 mt-0.5" />
+                <MailWarning className="w-4 h-4 text-[var(--risk-medium)] shrink-0 mt-0.5" />
                 <span>{flag}</span>
               </div>
             ))}
@@ -171,23 +172,23 @@ export function AwarenessPage() {
         <div className="space-y-5">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-              <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+              <h3 className="text-base font-display font-semibold text-foreground">
                 Scam Types &amp; Practical Examples
               </h3>
-              <p className="text-xs text-[#8F9FA6]">
+              <p className="text-xs text-muted-foreground">
                 Covers fake offers, advance fees, fake agencies, interviews, emails, websites, WFH &amp; identity theft
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative w-56">
-                <Search className="w-3.5 h-3.5 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search safety topics..."
-                  className="w-full h-9 pl-8 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-xs text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
+                  className="w-full h-9 pl-8 pr-3 rounded-md bg-card border border-[var(--border-strong)] text-xs text-foreground placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--brand-primary)]"
                 />
               </div>
               <ContinuousTabs
@@ -199,54 +200,54 @@ export function AwarenessPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] overflow-hidden">
+          <StaggerGroup className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-lg bg-card shadow-[var(--shadow-card)] overflow-hidden">
             {visibleCategories.map((cat) => (
-              <div
+              <StaggerItem
                 key={cat.id}
-                className="p-6 border-b border-r border-[#8F9FA6]/14 flex flex-col justify-between gap-4"
+                className="p-6 border-b border-r border-border flex flex-col justify-between gap-4 hover:bg-secondary/35 transition-colors"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="text-base font-semibold text-[#F2F6F5]">{cat.title}</h4>
+                    <h4 className="text-base font-semibold text-foreground">{cat.title}</h4>
                     <span
                       className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold border shrink-0 ${
                         cat.severity === 'Critical'
-                          ? 'bg-[#FF4D6A]/14 text-[#FF4D6A] border-[#FF4D6A]/35'
-                          : 'bg-[#F5A623]/14 text-[#F5A623] border-[#F5A623]/35'
+                          ? 'bg-[var(--risk-high-bg)] text-[var(--risk-high)] border-[var(--risk-high-border)]'
+                          : 'bg-[var(--risk-medium-bg)] text-[var(--risk-medium)] border-[var(--risk-medium-border)]'
                       }`}
                     >
                       {cat.severity} Risk
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#8F9FA6] leading-relaxed">{cat.summary}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{cat.summary}</p>
                   <ul className="space-y-1.5 pt-1">
                     {cat.redFlags.map((rf) => (
-                      <li key={rf} className="flex items-start gap-2 text-xs text-[#8F9FA6]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#FF4D6A] mt-1.5 shrink-0" />
+                      <li key={rf} className="flex items-start gap-2 text-xs text-muted-foreground">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--risk-high)] mt-1.5 shrink-0" />
                         <span>{rf}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="border-l-2 border-[#2EF2B8]/55 pl-3.5 py-1">
-                  <span className="block text-[10px] font-mono uppercase tracking-wider text-[#586972] mb-1">
+                <div className="border-l-2 border-[var(--brand-primary)]/55 pl-3.5 py-1">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-subtle)] mb-1">
                     Real-World Scam Example
                   </span>
-                  <p className="text-xs text-[#8F9FA6] italic leading-relaxed">{cat.example}</p>
+                  <p className="text-xs text-muted-foreground italic leading-relaxed">{cat.example}</p>
                 </div>
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         </div>
 
         {/* Verification & Personal Protection Playbooks */}
-        <div className="space-y-4">
+        <Reveal className="space-y-4">
           <div>
-            <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+            <h3 className="text-base font-display font-semibold text-foreground">
               Verification &amp; Identity Protection Checklists
             </h3>
-            <p className="text-xs text-[#8F9FA6] mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Expand any playbook for actionable steps to verify recruiters and protect personal data
             </p>
           </div>
@@ -255,14 +256,14 @@ export function AwarenessPage() {
             type="single"
             collapsible
             defaultValue="verify-recruiter"
-            className="border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14"
+            className="border border-border rounded-lg bg-card divide-y divide-border"
           >
             {SAFETY_PLAYBOOKS.map((mod) => (
               <AccordionItem key={mod.id} value={mod.id} className="border-none px-5">
                 <AccordionTrigger className="hover:no-underline py-4 text-left">
                   <div>
-                    <p className="text-sm font-semibold text-[#F2F6F5]">{mod.title}</p>
-                    <p className="text-xs text-[#8F9FA6] font-normal mt-0.5">{mod.summary}</p>
+                    <p className="text-sm font-semibold text-foreground">{mod.title}</p>
+                    <p className="text-xs text-muted-foreground font-normal mt-0.5">{mod.summary}</p>
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="pb-4 pt-1">
@@ -270,9 +271,9 @@ export function AwarenessPage() {
                     {mod.steps.map((step) => (
                       <li
                         key={step}
-                        className="flex items-start gap-2.5 text-xs text-[#8F9FA6] leading-relaxed"
+                        className="flex items-start gap-2.5 text-xs text-muted-foreground leading-relaxed"
                       >
-                        <CheckCircle2 className="w-4 h-4 text-[#2EF2B8] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
                         <span>{step}</span>
                       </li>
                     ))}
@@ -281,10 +282,10 @@ export function AwarenessPage() {
               </AccordionItem>
             ))}
           </Accordion>
-        </div>
+        </Reveal>
 
-        <div className="flex items-center gap-2.5 p-4 rounded-lg bg-[#0E1318] border border-[#2EF2B8]/30 text-xs text-[#F2F6F5]">
-          <Lock className="w-4 h-4 text-[#2EF2B8] shrink-0" />
+        <div className="flex items-center gap-2.5 p-4 rounded-lg bg-card border border-[var(--brand-primary)]/30 text-xs text-foreground">
+          <Lock className="w-4 h-4 text-[var(--brand-primary)] shrink-0" />
           <span>
             Golden rule: Legitimate employers invest in onboarding you—never pay for training,
             certificates, registration portals, or laptop deposits before starting employment.

@@ -35,10 +35,10 @@ export function RiskCategoryChart({ analyses }) {
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 10, right: 12, left: -20, bottom: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(143, 159, 166, 0.12)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis
             dataKey="name"
-            stroke="#8F9FA6"
+            stroke="var(--text-secondary)"
             fontSize={10}
             tickLine={false}
             axisLine={false}
@@ -48,31 +48,32 @@ export function RiskCategoryChart({ analyses }) {
             height={48}
           />
           <YAxis
-            stroke="#8F9FA6"
+            stroke="var(--text-secondary)"
             fontSize={11}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
           />
           <Tooltip
-            cursor={{ fill: 'rgba(46, 242, 184, 0.08)' }}
+            cursor={{ fill: 'var(--brand-primary-soft)' }}
             contentStyle={{
-              backgroundColor: '#0E1318',
-              borderColor: 'rgba(46, 242, 184, 0.25)',
+              backgroundColor: 'var(--card)',
+              borderColor: 'var(--border-strong)',
               borderRadius: '8px',
               fontSize: '12px',
-              color: '#F2F6F5',
+              color: 'var(--foreground)',
             }}
+            itemStyle={{ color: 'var(--foreground)' }}
           />
           <Legend
             verticalAlign="top"
             height={26}
-            wrapperStyle={{ fontSize: '11px', color: '#8F9FA6' }}
+            wrapperStyle={{ fontSize: '11px', color: 'var(--text-secondary)' }}
           />
           <Bar
             dataKey="triggered"
             name="Flagged Indicators"
-            fill="#2EF2B8"
+            fill="var(--brand-primary)"
             radius={[4, 4, 0, 0]}
             maxBarSize={32}
           />

@@ -14,6 +14,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { FormInput, FormSelect, FormTextarea } from '@/components/common/FormControls';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { StaggerGroup, StaggerItem } from '@/components/motion/MotionPrimitives';
 import { JOB_TYPES, LISTING_STATUSES, WORK_MODES } from '@/domain/opportunity';
 import { formatDisplayDate } from '@/lib/formatters';
 import { useApp } from '@/app/providers/AppProvider';
@@ -68,16 +69,16 @@ export function RecruiterListingsPage() {
       subtitle="View listing moderation status, edit opportunity details, or withdraw postings"
     >
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8F9FA6]/16">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-border">
           <div className="flex flex-wrap items-center gap-3 flex-1">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search your job listings..."
-                className="w-full h-9 pl-9 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-sm text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
+                className="w-full h-9 pl-9 pr-3 rounded-md bg-card border border-[var(--border-strong)] text-sm text-foreground placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--brand-primary)]"
               />
             </div>
 
@@ -85,7 +86,7 @@ export function RecruiterListingsPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Filter your listings by status"
-              className="h-9 px-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/22 text-xs text-[#8F9FA6] focus:outline-none focus:border-[#2EF2B8]"
+              className="h-9 px-3 rounded-md bg-card border border-[var(--border-strong)] text-xs text-muted-foreground focus:outline-none focus:border-[var(--brand-primary)]"
             >
               <option value="all">All Statuses ({recruiterListings.length})</option>
               <option value={LISTING_STATUSES.ACTIVE}>Active</option>
@@ -97,7 +98,7 @@ export function RecruiterListingsPage() {
           <Button
             asChild
             size="sm"
-            className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold shrink-0"
+            className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold shrink-0"
           >
             <Link to="/recruiter/submit">
               <PlusCircle className="w-4 h-4" />
@@ -126,47 +127,47 @@ export function RecruiterListingsPage() {
             }}
           />
         ) : (
-          <div className="border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
+          <StaggerGroup className="border border-border rounded-lg bg-card shadow-[var(--shadow-card)] divide-y divide-border">
             {filtered.map((lst) => {
               const statusTone =
                 lst.status === LISTING_STATUSES.ACTIVE
-                  ? 'bg-[#2EF2B8]/12 border-[#2EF2B8]/35 text-[#2EF2B8]'
+                  ? 'bg-[var(--risk-low-bg)] border-[var(--risk-low-border)] text-[var(--risk-low)]'
                   : lst.status === LISTING_STATUSES.REJECTED
-                  ? 'bg-[#FF4D6A]/12 border-[#FF4D6A]/35 text-[#FF4D6A]'
-                  : 'bg-[#F5A623]/12 border-[#F5A623]/35 text-[#F5A623]';
+                  ? 'bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]'
+                  : 'bg-[var(--risk-medium-bg)] border-[var(--risk-medium-border)] text-[var(--risk-medium)]';
               const validUrl =
                 lst.applicationUrl && /^https?:\/\//i.test(lst.applicationUrl)
                   ? lst.applicationUrl
                   : '';
 
               return (
-                <div
+                <StaggerItem
                   key={lst.id}
-                  className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-5"
+                  className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-5 hover:bg-secondary/45 transition-colors"
                 >
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
                       <span className={`px-2 py-0.5 rounded border ${statusTone}`}>
                         {lst.status}
                       </span>
-                      <span className="text-[#8F9FA6]">{lst.id}</span>
-                      <span className="text-[#586972]">·</span>
-                      <span className="text-[#8F9FA6]">
+                      <span className="text-muted-foreground">{lst.id}</span>
+                      <span className="text-[var(--text-subtle)]">·</span>
+                      <span className="text-muted-foreground">
                         Updated {formatDisplayDate(lst.updatedAt || lst.createdAt, true)}
                       </span>
                     </div>
 
-                    <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+                    <h3 className="text-base font-display font-semibold text-foreground">
                       {lst.jobTitle}
                     </h3>
-                    <p className="text-xs text-[#8F9FA6]">
+                    <p className="text-xs text-muted-foreground">
                       {lst.companyName} · {lst.jobType} ({lst.workMode}) ·{' '}
                       {lst.jobLocation || 'Location N/A'} ·{' '}
                       {lst.salaryAmount || 'Compensation N/A'}
                     </p>
-                    <p className="text-xs text-[#8F9FA6] leading-relaxed">{lst.jobDescription}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{lst.jobDescription}</p>
                     {lst.moderationNote && (
-                      <p className="text-[11px] font-mono text-[#586972]">
+                      <p className="text-[11px] font-mono text-[var(--text-subtle)]">
                         Review status note: {lst.moderationNote}
                       </p>
                     )}
@@ -178,44 +179,44 @@ export function RecruiterListingsPage() {
                         href={validUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#8F9FA6]/25 bg-[#080B0E] text-xs text-[#8F9FA6] hover:text-[#F2F6F5]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[var(--border-strong)] bg-background text-xs text-muted-foreground hover:text-foreground"
                       >
-                        Job URL <ExternalLink className="w-3 h-3 text-[#2EF2B8]" />
+                        Job URL <ExternalLink className="w-3 h-3 text-[var(--brand-primary)]" />
                       </a>
                     )}
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setEditTarget({ ...lst })}
-                      className="rounded-md border-[#8F9FA6]/25 bg-[#080B0E] hover:bg-[#141B22] text-[#F2F6F5]"
+                      className="rounded-md border-[var(--border-strong)] bg-background hover:bg-secondary text-foreground"
                     >
-                      <Edit3 className="w-3.5 h-3.5 text-[#2EF2B8]" />
+                      <Edit3 className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
                       Edit
                     </Button>
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(lst)}
                       title="Delete listing"
-                      className="p-2 rounded-md text-[#8F9FA6] hover:text-[#FF4D6A] hover:bg-[#FF4D6A]/12 transition-colors"
+                      className="p-2 rounded-md text-muted-foreground hover:text-[var(--risk-high)] hover:bg-[var(--risk-high-bg)] transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         )}
       </div>
 
       {/* Edit Listing Dialog */}
       <Dialog open={Boolean(editTarget)} onOpenChange={(open) => !open && setEditTarget(null)}>
-        <DialogContent className="bg-[#0E1318] border border-[#8F9FA6]/25 text-[#F2F6F5] sm:max-w-xl">
+        <DialogContent className="bg-card border border-[var(--border-strong)] text-foreground sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-semibold text-[#F2F6F5]">
+            <DialogTitle className="text-base font-semibold text-foreground">
               Update Job Listing Information
             </DialogTitle>
-            <DialogDescription className="text-xs text-[#8F9FA6]">
+            <DialogDescription className="text-xs text-muted-foreground">
               Editing a posting returns its moderation status to Pending Review.
             </DialogDescription>
           </DialogHeader>
@@ -279,13 +280,13 @@ export function RecruiterListingsPage() {
                   type="button"
                   variant="ghost"
                   onClick={() => setEditTarget(null)}
-                  className="text-[#8F9FA6] hover:text-[#F2F6F5]"
+                  className="text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+                  className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
                 >
                   Save Changes
                 </Button>

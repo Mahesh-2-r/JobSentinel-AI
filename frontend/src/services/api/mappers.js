@@ -101,9 +101,12 @@ export function fromBackendAnalysisResponse(payload, originalInput = {}) {
   const score = Number(payload.fraud_risk_score ?? 0);
   const riskMeta = getRiskMeta(score);
 
-  const indicators = (payload.suspicious_indicators || []).map((ind, idx) => ({
-    id: mapCategoryToIndicatorId(ind.category || ind.code || ''),
-    title: ind.title || ind.category || 'Risk Signal',
+  const indicators = (payload.suspicious_indicators || []).map((ind, idx) => {
+    const categoryId = mapCategoryToIndicatorId(ind.category || ind.code || '');
+    return {
+      id: `${categoryId}-${idx}`,
+      categoryId,
+      title: ind.title || ind.category || 'Risk Signal',
     status: ind.severity === 'high' ? 'Flagged' : ind.severity === 'medium' ? 'Warning' : 'Signal',
     severity: ind.severity ? ind.severity.charAt(0).toUpperCase() + ind.severity.slice(1) : 'Medium',
     scoreContribution: Number(ind.score_impact ?? 0),
@@ -114,13 +117,14 @@ export function fromBackendAnalysisResponse(payload, originalInput = {}) {
     recommendedAction:
       (payload.recommendations && payload.recommendations[idx]) ||
       'Verify employer details through official corporate channels.',
-  }));
+    };
+  });
 
   const sumBy = (targetId, max) =>
     Math.min(
       max,
       indicators
-        .filter((i) => i.id === targetId)
+        .filter((i) => (i.categoryId || i.id) === targetId)
         .reduce((acc, item) => acc + (item.scoreContribution || 0), 0)
     );
 

@@ -33,6 +33,12 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { RiskBadge, SeverityBadge } from '@/components/common/RiskBadge';
 import { EmptyState } from '@/components/common/EmptyState';
 import { MagneticButton } from '@/components/motion/MagneticButton';
+import {
+  AnimatedVerdictGlyph,
+  Reveal,
+  StaggerGroup,
+  StaggerItem,
+} from '@/components/motion/MotionPrimitives';
 import { RiskGauge } from '@/features/results/components/RiskGauge';
 import { BreakdownBarChart } from '@/components/charts/BreakdownBarChart';
 import { downloadAnalysisReport } from '@/features/analyze/services/analysisService';
@@ -69,7 +75,7 @@ export function ResultsPage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-md border-[#8F9FA6]/25 bg-transparent text-[#F2F6F5] hover:bg-[#141B22]"
+              className="rounded-md border-[var(--border-strong)] bg-transparent text-foreground hover:bg-secondary"
             >
               <Link to="/analyze">Analyze New Opportunity</Link>
             </Button>
@@ -88,7 +94,7 @@ export function ResultsPage() {
     const ratio = max > 0 ? score / max : 0;
     if (ratio >= 0.6) return RISK_COLORS.HIGH;
     if (ratio >= 0.3) return RISK_COLORS.MEDIUM;
-    if (score > 0) return '#2EF2B8';
+    if (score > 0) return 'var(--risk-low)';
     return RISK_COLORS.LOW;
   };
 
@@ -101,19 +107,19 @@ export function ResultsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/history"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8F9FA6] hover:text-[#2EF2B8] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-[var(--brand-primary)] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Analysis History
           </Link>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#0E1318] border border-[#8F9FA6]/20 text-xs text-[#8F9FA6]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-card border border-border text-xs text-muted-foreground">
             <span className="font-mono">ID: {analysis.id}</span>
             <CopyButton
               content={analysis.id}
               size="xs"
               variant="ghost"
-              className="text-[#8F9FA6] hover:text-[#2EF2B8]"
+              className="text-muted-foreground hover:text-[var(--brand-primary)]"
               onCopiedChange={(copied) => {
                 if (copied) toast.success('Report ID copied to clipboard.');
               }}
@@ -122,18 +128,23 @@ export function ResultsPage() {
         </div>
 
         {/* Verdict Header Strip */}
-        <div className="pb-6 border-b border-[#8F9FA6]/16 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div className="pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
-              <RiskBadge score={analysis.riskScore} level={analysis.riskLevel} size="md" />
-              <span className="text-xs font-mono text-[#8F9FA6]">
+              <motion.span layoutId={`risk-badge-${analysis.id}`} className="inline-flex">
+                <RiskBadge score={analysis.riskScore} level={analysis.riskLevel} size="md" />
+              </motion.span>
+              <span className="text-xs font-mono text-muted-foreground">
                 Analysed {formatDisplayDate(analysis.analyzedAt, true)}
               </span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#F2F6F5] tracking-tight">
+            <motion.h2
+              layoutId={`job-title-${analysis.id}`}
+              className="text-2xl sm:text-3xl font-display font-bold text-foreground tracking-tight"
+            >
               {analysis.input.jobTitle}
-            </h2>
-            <p className="text-sm text-[#8F9FA6]">
+            </motion.h2>
+            <p className="text-sm text-muted-foreground">
               {analysis.input.companyName} · {analysis.input.jobType} ({analysis.input.workMode})
               {analysis.input.jobLocation ? ` · ${analysis.input.jobLocation}` : ''}
             </p>
@@ -142,7 +153,7 @@ export function ResultsPage() {
                 href={originalJobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline pt-0.5"
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--brand-primary)] hover:text-[var(--brand-secondary)] hover:underline pt-0.5"
               >
                 <span>Original Posting URL</span>
                 <ExternalLink className="w-3 h-3" />
@@ -156,17 +167,17 @@ export function ResultsPage() {
               onClick={() => toggleSaveOpportunity(analysis.id)}
               className={
                 isSaved
-                  ? 'rounded-md bg-[#141B22] text-[#2EF2B8] border border-[#2EF2B8]/50'
-                  : 'rounded-md border-[#8F9FA6]/25 bg-[#0E1318] text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#141B22]'
+                  ? 'rounded-md bg-secondary text-[var(--brand-primary)] border border-[var(--brand-primary)]/50'
+                  : 'rounded-md border-[var(--border-strong)] bg-card text-muted-foreground hover:text-foreground hover:bg-secondary'
               }
             >
-              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current text-[#2EF2B8]' : ''}`} />
+              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current text-[var(--brand-primary)]' : ''}`} />
               {isSaved ? 'Saved' : 'Save Job'}
             </Button>
             <Button
               asChild
               variant="outline"
-              className="rounded-md border-[#FF4D6A]/35 bg-[#0E1318] hover:bg-[#FF4D6A]/12 text-[#FF4D6A]"
+              className="rounded-md border-[var(--risk-high-border)] bg-card hover:bg-[var(--risk-high-bg)] text-[var(--risk-high)]"
             >
               <Link to={`/report?from=${analysis.id}`}>
                 <Flag className="w-4 h-4" />
@@ -179,7 +190,7 @@ export function ResultsPage() {
                 downloadAnalysisReport(analysis);
                 toast.success('Report downloaded.');
               }}
-              className="rounded-md bg-[#0E1318] hover:bg-[#141B22] text-[#F2F6F5] border-[#8F9FA6]/25"
+              className="rounded-md bg-card hover:bg-secondary text-foreground border-[var(--border-strong)]"
             >
               <Download className="w-4 h-4" />
               Download Report
@@ -187,7 +198,7 @@ export function ResultsPage() {
             <MagneticButton strength={0.14}>
               <Button
                 asChild
-                className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+                className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
               >
                 <Link to="/analyze">
                   <ScanSearch className="w-4 h-4" />
@@ -199,11 +210,11 @@ export function ResultsPage() {
         </div>
 
         {/* Risk Gauge + Explainable Reasoning & Contribution Breakdown */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y lg:divide-y-0 lg:divide-x divide-[#8F9FA6]/14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 border border-border rounded-lg bg-card divide-y lg:divide-y-0 lg:divide-x divide-border">
           <div className="lg:col-span-4 p-6 sm:p-7 flex flex-col items-center justify-between gap-6">
             <div className="w-full">
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">Overall Risk Gauge</h3>
-              <p className="text-xs text-[#8F9FA6] mt-0.5">
+              <h3 className="text-sm font-semibold text-foreground">Overall Risk Gauge</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Simulated heuristic score (0–100)
               </p>
             </div>
@@ -213,21 +224,25 @@ export function ResultsPage() {
             </div>
 
             <div
-              className={`w-full p-3.5 rounded-md border text-xs leading-relaxed ${riskMeta.bgClass} ${riskMeta.borderClass} ${riskMeta.textClass}`}
+              className={`w-full p-3.5 rounded-md border text-xs leading-relaxed flex items-start gap-2.5 ${riskMeta.bgClass} ${riskMeta.borderClass} ${riskMeta.textClass}`}
             >
-              {riskMeta.summary}
+              <AnimatedVerdictGlyph
+                variant={analysis.riskScore < 31 ? 'safe' : 'warn'}
+                className="w-4 h-4 shrink-0 mt-0.5"
+              />
+              <span>{riskMeta.summary}</span>
             </div>
           </div>
 
-          <div className="lg:col-span-8 divide-y divide-[#8F9FA6]/14">
+          <div className="lg:col-span-8 divide-y divide-border">
             <div className="p-6 sm:p-7">
               <div className="flex items-center gap-2.5 mb-4">
-                <BrainCircuit className="w-4 h-4 text-[#2EF2B8]" />
+                <BrainCircuit className="w-4 h-4 text-[var(--brand-primary)]" />
                 <div>
-                  <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+                  <h3 className="text-base font-display font-semibold text-foreground">
                     Why did ScamShield AI give this score?
                   </h3>
-                  <p className="text-xs text-[#8F9FA6]">
+                  <p className="text-xs text-muted-foreground">
                     Expand each factor to inspect how it influenced the total score
                   </p>
                 </div>
@@ -237,19 +252,19 @@ export function ResultsPage() {
                 type="single"
                 collapsible
                 defaultValue="reason-0"
-                className="divide-y divide-[#8F9FA6]/14 border-t border-b border-[#8F9FA6]/14"
+                className="divide-y divide-border border-t border-b border-border"
               >
                 {analysis.explainableReasons.map((reason, idx) => (
                   <AccordionItem key={idx} value={`reason-${idx}`} className="border-none px-1">
-                    <AccordionTrigger className="hover:no-underline py-3.5 text-left text-xs sm:text-sm font-medium text-[#F2F6F5]">
+                    <AccordionTrigger className="hover:no-underline py-3.5 text-left text-xs sm:text-sm font-medium text-foreground">
                       <span className="flex items-center gap-3">
-                        <span className="font-mono text-[11px] text-[#C8FF3D] shrink-0">
+                        <span className="font-mono text-[11px] text-[var(--brand-secondary)] shrink-0">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span className="line-clamp-1">{reason}</span>
                       </span>
                     </AccordionTrigger>
-                    <AccordionContent className="text-xs text-[#8F9FA6] leading-relaxed pb-4 pl-7">
+                    <AccordionContent className="text-xs text-muted-foreground leading-relaxed pb-4 pl-7">
                       {reason}
                     </AccordionContent>
                   </AccordionItem>
@@ -259,10 +274,10 @@ export function ResultsPage() {
 
             <div className="p-6 sm:p-7 space-y-5">
               <div>
-                <h3 className="text-sm font-semibold text-[#F2F6F5]">
+                <h3 className="text-sm font-semibold text-foreground">
                   Risk Contribution Breakdown
                 </h3>
-                <p className="text-xs text-[#8F9FA6] mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Score impact across compensation, recruiter, payment, description, and PII checks
                 </p>
               </div>
@@ -274,12 +289,12 @@ export function ResultsPage() {
                   return (
                     <div key={item.category} className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#8F9FA6]">{item.category}</span>
-                        <span className="font-mono text-[#F2F6F5]">
+                        <span className="text-muted-foreground">{item.category}</span>
+                        <span className="font-mono text-foreground">
                           +{item.score}/{item.max} pts
                         </span>
                       </div>
-                      <div className="h-1 bg-[#141B22] overflow-hidden rounded-full">
+                      <div className="h-1 bg-secondary overflow-hidden rounded-full">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${pct}%` }}
@@ -299,112 +314,112 @@ export function ResultsPage() {
         </div>
 
         {/* 6 Indicator Matrix */}
-        <div className="space-y-4">
+        <Reveal className="space-y-4">
           <div>
-            <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+            <h3 className="text-base font-display font-semibold text-foreground">
               Indicator Breakdown Matrix
             </h3>
-            <p className="text-xs text-[#8F9FA6]">
+            <p className="text-xs text-muted-foreground">
               Status, severity, submitted evidence, and recommended action per detection pillar
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] overflow-hidden">
+          <StaggerGroup className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border border-border rounded-lg bg-card shadow-[var(--shadow-card)] overflow-hidden">
             {analysis.indicators.map((ind) => {
-              const Icon = INDICATOR_ICONS[ind.id] || ShieldCheck;
+              const Icon = INDICATOR_ICONS[ind.categoryId || ind.id] || ShieldCheck;
               const isHigh = ind.severity === 'High';
               const isMed = ind.severity === 'Medium';
               const iconColor = isHigh
-                ? 'text-[#FF4D6A]'
+                ? 'text-[var(--risk-high)]'
                 : isMed
-                ? 'text-[#F5A623]'
-                : 'text-[#2EF2B8]';
+                ? 'text-[var(--risk-medium)]'
+                : 'text-[var(--risk-low)]';
 
               return (
-                <div
+                <StaggerItem
                   key={ind.id}
-                  className="p-6 border-b border-r border-[#8F9FA6]/14 flex flex-col justify-between gap-5"
+                  className="p-6 border-b border-r border-border flex flex-col justify-between gap-5 hover:bg-secondary/50 transition-all duration-200 hover:-translate-y-0.5"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} />
                         <div>
-                          <h4 className="text-sm font-semibold text-[#F2F6F5]">{ind.title}</h4>
-                          <p className="text-xs text-[#8F9FA6]">{ind.status}</p>
+                          <h4 className="text-sm font-semibold text-foreground">{ind.title}</h4>
+                          <p className="text-xs text-muted-foreground">{ind.status}</p>
                         </div>
                       </div>
                       <SeverityBadge severity={ind.severity} />
                     </div>
 
-                    <p className="text-xs text-[#8F9FA6] leading-relaxed">{ind.explanation}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{ind.explanation}</p>
                   </div>
 
-                  <div className="space-y-3 pt-3 border-t border-[#8F9FA6]/14">
+                  <div className="space-y-3 pt-3 border-t border-border">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-mono uppercase tracking-wider text-[#586972] mb-0.5">
+                        <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-subtle)] mb-0.5">
                           Evidence
                         </span>
-                        <p className="text-xs text-[#F2F6F5] break-words">{ind.evidence}</p>
+                        <p className="text-xs text-foreground break-words">{ind.evidence}</p>
                       </div>
                       <CopyButton
                         content={ind.evidence}
                         size="xs"
                         variant="ghost"
-                        className="text-[#8F9FA6] hover:text-[#2EF2B8] shrink-0"
+                        className="text-muted-foreground hover:text-[var(--brand-primary)] shrink-0"
                         onCopiedChange={(copied) => {
                           if (copied) toast.success('Evidence copied.');
                         }}
                       />
                     </div>
-                    <div className="border-l-2 border-[#2EF2B8]/50 pl-3 py-0.5">
-                      <span className="block text-[10px] font-mono uppercase tracking-wider text-[#2EF2B8] mb-0.5">
+                    <div className="border-l-2 border-[var(--brand-primary)]/50 pl-3 py-0.5">
+                      <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--brand-primary)] mb-0.5">
                         Recommendation
                       </span>
-                      <p className="text-[11px] text-[#8F9FA6] leading-relaxed">
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
                         {ind.recommendedAction}
                       </p>
                     </div>
                   </div>
-                </div>
+                </StaggerItem>
               );
             })}
-          </div>
-        </div>
+          </StaggerGroup>
+        </Reveal>
 
         {/* Safety Recommendations + Disclaimer */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-7 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] p-6">
-            <div className="mb-4 pb-3 border-b border-[#8F9FA6]/14">
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">Safety Recommendations</h3>
-              <p className="text-xs text-[#8F9FA6] mt-0.5">
+          <div className="lg:col-span-7 border border-border rounded-lg bg-card p-6">
+            <div className="mb-4 pb-3 border-b border-border">
+              <h3 className="text-sm font-semibold text-foreground">Safety Recommendations</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Verification steps before sharing documents or accepting an offer
               </p>
             </div>
             <ul className="space-y-3">
               {analysis.recommendedActions.map((action, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-sm text-[#8F9FA6]">
-                  <CheckCircle2 className="w-4 h-4 text-[#2EF2B8] shrink-0 mt-0.5" />
+                <li key={idx} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                  <CheckCircle2 className="w-4 h-4 text-[var(--brand-primary)] shrink-0 mt-0.5" />
                   <span>{action}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="lg:col-span-5 rounded-lg p-6 bg-[#F5A623]/[0.08] border border-[#F5A623]/35 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-5 rounded-lg p-6 bg-[var(--risk-medium)]/[0.08] border border-[var(--risk-medium-border)] flex flex-col justify-between gap-4">
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[#F5A623]">
+              <div className="flex items-center gap-2 text-[var(--risk-medium)]">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <h3 className="text-sm font-semibold">Indicative Assessment Disclaimer</h3>
               </div>
-              <p className="text-sm text-[#F2F6F5]/90 leading-relaxed">
+              <p className="text-sm text-foreground/90 leading-relaxed">
                 This score is an indicative heuristic signal—not definitive proof of fraud or
                 legitimacy. Always independently verify employers and recruiters before sharing
                 personal documents.
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs text-[#F5A623]/85 pt-3 border-t border-[#F5A623]/20">
+            <div className="flex items-center gap-2 text-xs text-[var(--risk-medium)]/85 pt-3 border-t border-[var(--risk-medium)]/20">
               <Info className="w-4 h-4 shrink-0" />
               <span>Simulated Demo Engine · Results stored locally</span>
             </div>

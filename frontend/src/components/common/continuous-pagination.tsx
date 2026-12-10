@@ -23,7 +23,7 @@ const PageButton: FC<PageButtonProps> = ({ children, onClick, disabled, ariaLabe
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
-      className="h-9 w-9 rounded-md flex items-center justify-center text-[#8F9FA6] hover:text-[#F2F6F5] border border-[#8F9FA6]/20 bg-[#0E1318] disabled:opacity-40 disabled:pointer-events-none"
+      className="h-9 w-9 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground border border-border bg-card disabled:opacity-40 disabled:pointer-events-none"
       whileHover={disabled ? {} : { scale: 1.06, y: -1 }}
       whileTap={disabled ? {} : { scale: 0.94 }}
       transition={{ type: "spring", stiffness: 400, damping: 22 }}
@@ -72,8 +72,8 @@ export const ContinuousPagination: FC<ContinuousPaginationProps> = ({
               onClick={() => paginate(pageNum)}
               className={`relative z-10 h-9 w-9 rounded-md flex items-center justify-center text-xs font-medium transition-colors border ${
                 isActive
-                  ? "text-[#080B0E] border-[#2EF2B8]"
-                  : "text-[#8F9FA6] hover:text-[#F2F6F5] bg-[#0E1318] border-[#8F9FA6]/20"
+                  ? "text-[var(--brand-primary-ink)] border-[var(--brand-primary)]"
+                  : "text-muted-foreground hover:text-foreground bg-card border-border"
               }`}
               whileHover={!isActive ? { y: -1 } : {}}
               whileTap={{ scale: 0.94 }}
@@ -83,7 +83,7 @@ export const ContinuousPagination: FC<ContinuousPaginationProps> = ({
                 {isActive && (
                   <motion.div
                     layoutId="scamshield-active-page"
-                    className="absolute inset-0 rounded-md overflow-hidden bg-[#2EF2B8]"
+                    className="absolute inset-0 rounded-md overflow-hidden bg-[var(--brand-primary)]"
                     initial={{ scale: 0.9, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.9, opacity: 0 }}

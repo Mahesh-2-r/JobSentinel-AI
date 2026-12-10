@@ -21,13 +21,14 @@ export default function App() {
           <ScrollToTop />
           <AppRoutes />
           <Toaster
-            position="top-right"
+            position="bottom-right"
             toastOptions={{
               duration: 3500,
               style: {
-                background: '#0E1318',
-                color: '#F2F6F5',
-                border: '1px solid rgba(46, 242, 184, 0.3)',
+                background: 'var(--card)',
+                color: 'var(--foreground)',
+                border: '1px solid var(--border-strong)',
+                boxShadow: 'var(--shadow-card)',
                 fontSize: '13px',
                 borderRadius: '8px',
               },

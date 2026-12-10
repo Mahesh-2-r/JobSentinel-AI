@@ -22,24 +22,24 @@ export function ConfirmDialog({
 }) {
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="bg-[#0E1318] border border-[#8F9FA6]/25 text-[#F2F6F5]">
+      <AlertDialogContent className="bg-card border border-[var(--border-strong)] text-foreground">
         <AlertDialogHeader>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#FF4D6A]/12 border border-[#FF4D6A]/35 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5 text-[#FF4D6A]" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--risk-high-bg)] border border-[var(--risk-high-border)] flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5 text-[var(--risk-high)]" />
             </div>
-            <AlertDialogTitle className="text-base font-semibold text-[#F2F6F5]">
+            <AlertDialogTitle className="text-base font-semibold text-foreground">
               {title}
             </AlertDialogTitle>
           </div>
-          <AlertDialogDescription className="text-sm text-[#8F9FA6] leading-relaxed pt-2">
+          <AlertDialogDescription className="text-sm text-muted-foreground leading-relaxed pt-2">
             {message}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel
             onClick={onClose}
-            className="bg-transparent border-[#8F9FA6]/25 text-[#8F9FA6] hover:bg-[#141B22] hover:text-[#F2F6F5]"
+            className="bg-transparent border-[var(--border-strong)] text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {cancelLabel}
           </AlertDialogCancel>
@@ -48,7 +48,7 @@ export function ConfirmDialog({
               onConfirm();
               onClose();
             }}
-            className="bg-[#FF4D6A] hover:bg-[#FF4D6A]/90 text-[#080B0E] font-semibold"
+            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground font-semibold"
           >
             {confirmLabel}
           </AlertDialogAction>

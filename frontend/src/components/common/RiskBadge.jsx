@@ -3,16 +3,16 @@ import { ShieldAlert, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
 export function RiskBadge({ score, level, showIcon = true, size = 'sm' }) {
-  let style = 'bg-[#2EF2B8]/12 text-[#2EF2B8] border-[#2EF2B8]/35';
+  let style = 'bg-[var(--brand-primary)]/12 text-[var(--brand-primary)] border-[var(--brand-primary)]/35';
   let Icon = ShieldCheck;
   let label = level || 'LOW RISK';
 
   if (score >= 61 || level === 'High Risk') {
-    style = 'bg-[#FF4D6A]/12 text-[#FF4D6A] border-[#FF4D6A]/35';
+    style = 'bg-[var(--risk-high-bg)] text-[var(--risk-high)] border-[var(--risk-high-border)]';
     Icon = ShieldAlert;
     label = level || 'HIGH RISK';
   } else if (score >= 31 || level === 'Medium Risk') {
-    style = 'bg-[#F5A623]/12 text-[#F5A623] border-[#F5A623]/35';
+    style = 'bg-[var(--risk-medium-bg)] text-[var(--risk-medium)] border-[var(--risk-medium-border)]';
     Icon = AlertTriangle;
     label = level || 'MEDIUM RISK';
   }
@@ -32,10 +32,10 @@ export function RiskBadge({ score, level, showIcon = true, size = 'sm' }) {
 
 export function SeverityBadge({ severity }) {
   const styles = {
-    High: 'bg-[#FF4D6A]/12 text-[#FF4D6A] border-[#FF4D6A]/35',
-    Medium: 'bg-[#F5A623]/12 text-[#F5A623] border-[#F5A623]/35',
-    Low: 'bg-[#141B22] text-[#8F9FA6] border-[#8F9FA6]/35',
-    None: 'bg-[#2EF2B8]/12 text-[#2EF2B8] border-[#2EF2B8]/35',
+    High: 'bg-[var(--risk-high-bg)] text-[var(--risk-high)] border-[var(--risk-high-border)]',
+    Medium: 'bg-[var(--risk-medium-bg)] text-[var(--risk-medium)] border-[var(--risk-medium-border)]',
+    Low: 'bg-secondary text-muted-foreground border-[var(--border-strong)]',
+    None: 'bg-[var(--brand-primary)]/12 text-[var(--brand-primary)] border-[var(--brand-primary)]/35',
   };
 
   return (

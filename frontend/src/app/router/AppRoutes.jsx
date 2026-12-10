@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getRoleHomePath, USER_ROLES } from '@/domain/opportunity';
 import { useApp } from '@/app/providers/AppProvider';
 import { LandingPage } from '@/features/landing/LandingPage';
+import { WorkspaceShell } from '@/components/layout/DashboardLayout';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
@@ -77,19 +79,19 @@ function RoleRedirect() {
 
 function NotFoundPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#080B0E] text-[#F2F6F5] px-4 text-center">
-      <div className="w-14 h-14 rounded-lg bg-[#0E1318] border border-[#FF4D6A]/35 flex items-center justify-center mb-4">
-        <ShieldAlert className="w-7 h-7 text-[#FF4D6A]" />
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground px-4 text-center">
+      <div className="w-14 h-14 rounded-lg bg-card border border-[var(--risk-high-border)] flex items-center justify-center mb-4">
+        <ShieldAlert className="w-7 h-7 text-[var(--risk-high)]" />
       </div>
-      <h1 className="text-3xl font-display font-bold text-[#F2F6F5]">404 — Page Not Found</h1>
-      <p className="text-sm text-[#8F9FA6] mt-2 max-w-md">
+      <h1 className="text-3xl font-display font-bold text-foreground">404 — Page Not Found</h1>
+      <p className="text-sm text-muted-foreground mt-2 max-w-md">
         The route you requested does not exist in ScamShield AI.
       </p>
       <div className="flex items-center gap-3 mt-6">
-        <Button asChild variant="outline" className="rounded-md border-[#8F9FA6]/25 bg-transparent text-[#F2F6F5] hover:bg-[#141B22]">
+        <Button asChild variant="outline" className="rounded-md border-[var(--border-strong)] bg-transparent text-foreground hover:bg-secondary">
           <Link to="/">Back to Home</Link>
         </Button>
-        <Button asChild className="rounded-md bg-[#2EF2B8] hover:bg-[#1CD6A0] text-[#080B0E] font-semibold">
+        <Button asChild className="rounded-md bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-[var(--brand-primary-ink)] font-semibold">
           <Link to="/dashboard">Open Dashboard</Link>
         </Button>
       </div>
@@ -97,9 +99,20 @@ function NotFoundPage() {
   );
 }
 
+const PUBLIC_PATHS = new Set([
+  APP_PATHS.HOME,
+  APP_PATHS.LOGIN,
+  APP_PATHS.REGISTER,
+  APP_PATHS.FORGOT_PASSWORD,
+]);
+
 export function AppRoutes() {
+  const location = useLocation();
+  const routeGroupKey = PUBLIC_PATHS.has(location.pathname) ? location.pathname : 'app-shell';
+
   return (
-    <Routes>
+    <AnimatePresence mode="wait" initial={false}>
+      <Routes location={location} key={routeGroupKey}>
       {/* Public Routes */}
       <Route path={APP_PATHS.HOME} element={<LandingPage />} />
       <Route path={APP_PATHS.LOGIN} element={<LoginPage />} />
@@ -109,39 +122,43 @@ export function AppRoutes() {
       {/* Authoritative Role Redirector */}
       <Route path={APP_PATHS.DASHBOARD} element={<RoleRedirect />} />
 
-      {/* Student / User Protected Routes */}
-      <Route path={APP_PATHS.STUDENT_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><DashboardPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.ANALYZE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AnalyzePage /></RoleProtectedRoute>} />
-      <Route path="/student/analyze" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AnalyzePage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.RESULTS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ResultsPage /></RoleProtectedRoute>} />
-      <Route path="/student/results/:id" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ResultsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.HISTORY} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><HistoryPage /></RoleProtectedRoute>} />
-      <Route path="/student/history" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><HistoryPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.SAVED} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SavedPage /></RoleProtectedRoute>} />
-      <Route path="/student/saved" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SavedPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.REPORT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ReportScamPage /></RoleProtectedRoute>} />
-      <Route path="/student/report" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ReportScamPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.AWARENESS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AwarenessPage /></RoleProtectedRoute>} />
-      <Route path="/student/awareness" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AwarenessPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.SETTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
-      <Route path="/student/profile" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.SUPPORT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SupportPage /></RoleProtectedRoute>} />
+      {/* Persistent Anchored Workspace Shell across Student, Admin & Recruiter Portals */}
+      <Route element={<WorkspaceShell />}>
+        {/* Student / User Protected Routes */}
+        <Route path={APP_PATHS.STUDENT_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><DashboardPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.ANALYZE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AnalyzePage /></RoleProtectedRoute>} />
+        <Route path="/student/analyze" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AnalyzePage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.RESULTS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ResultsPage /></RoleProtectedRoute>} />
+        <Route path="/student/results/:id" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ResultsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.HISTORY} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><HistoryPage /></RoleProtectedRoute>} />
+        <Route path="/student/history" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><HistoryPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.SAVED} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SavedPage /></RoleProtectedRoute>} />
+        <Route path="/student/saved" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SavedPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.REPORT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ReportScamPage /></RoleProtectedRoute>} />
+        <Route path="/student/report" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><ReportScamPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.AWARENESS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AwarenessPage /></RoleProtectedRoute>} />
+        <Route path="/student/awareness" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><AwarenessPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.SETTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
+        <Route path="/student/profile" element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SettingsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.SUPPORT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.STUDENT]}><SupportPage /></RoleProtectedRoute>} />
 
-      {/* Admin Protected Routes */}
-      <Route path={APP_PATHS.ADMIN_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminDashboardPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.ADMIN_USERS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUsersPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.ADMIN_REPORTS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminReportsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.ADMIN_LISTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminListingsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.ADMIN_PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><SettingsPage /></RoleProtectedRoute>} />
+        {/* Admin Protected Routes */}
+        <Route path={APP_PATHS.ADMIN_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminDashboardPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.ADMIN_USERS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminUsersPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.ADMIN_REPORTS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminReportsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.ADMIN_LISTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><AdminListingsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.ADMIN_PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}><SettingsPage /></RoleProtectedRoute>} />
 
-      {/* Recruiter Protected Routes */}
-      <Route path={APP_PATHS.RECRUITER_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboardPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.RECRUITER_SUBMIT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterSubmitJobPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.RECRUITER_LISTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterListingsPage /></RoleProtectedRoute>} />
-      <Route path={APP_PATHS.RECRUITER_PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><SettingsPage /></RoleProtectedRoute>} />
+        {/* Recruiter Protected Routes */}
+        <Route path={APP_PATHS.RECRUITER_DASHBOARD} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterDashboardPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.RECRUITER_SUBMIT} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterSubmitJobPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.RECRUITER_LISTINGS} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><RecruiterListingsPage /></RoleProtectedRoute>} />
+        <Route path={APP_PATHS.RECRUITER_PROFILE} element={<RoleProtectedRoute allowedRoles={[USER_ROLES.RECRUITER]}><SettingsPage /></RoleProtectedRoute>} />
+      </Route>
 
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </AnimatePresence>
   );
 }

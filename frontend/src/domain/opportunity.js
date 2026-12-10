@@ -35,9 +35,9 @@ export const SEVERITY_LEVELS = {
 };
 
 export const RISK_COLORS = {
-  LOW: '#2EF2B8',
-  MEDIUM: '#F5A623',
-  HIGH: '#FF4D6A',
+  LOW: 'var(--risk-low)',
+  MEDIUM: 'var(--risk-medium)',
+  HIGH: 'var(--risk-high)',
 };
 
 export const JOB_TYPES = ['Full-time', 'Part-time', 'Internship', 'Remote'];
@@ -64,9 +64,9 @@ export function getRiskMeta(score) {
       level: RISK_LEVELS.HIGH,
       key: 'high',
       color: RISK_COLORS.HIGH,
-      textClass: 'text-[#FF4D6A]',
-      bgClass: 'bg-[#FF4D6A]/12',
-      borderClass: 'border-[#FF4D6A]/35',
+      textClass: 'text-[var(--risk-high)]',
+      bgClass: 'bg-[var(--risk-high-bg)]',
+      borderClass: 'border-[var(--risk-high-border)]',
       summary: 'Multiple strong fraud indicators detected. Proceed with extreme caution.',
     };
   }
@@ -75,9 +75,9 @@ export function getRiskMeta(score) {
       level: RISK_LEVELS.MEDIUM,
       key: 'medium',
       color: RISK_COLORS.MEDIUM,
-      textClass: 'text-[#F5A623]',
-      bgClass: 'bg-[#F5A623]/12',
-      borderClass: 'border-[#F5A623]/35',
+      textClass: 'text-[var(--risk-medium)]',
+      bgClass: 'bg-[var(--risk-medium-bg)]',
+      borderClass: 'border-[var(--risk-medium-border)]',
       summary: 'Some suspicious or unverified patterns found. Independent verification advised.',
     };
   }
@@ -85,9 +85,9 @@ export function getRiskMeta(score) {
     level: RISK_LEVELS.LOW,
     key: 'low',
     color: RISK_COLORS.LOW,
-    textClass: 'text-[#2EF2B8]',
-    bgClass: 'bg-[#2EF2B8]/12',
-    borderClass: 'border-[#2EF2B8]/35',
+    textClass: 'text-[var(--risk-low)]',
+    bgClass: 'bg-[var(--risk-low-bg)]',
+    borderClass: 'border-[var(--risk-low-border)]',
     summary: 'Few risk signals detected by heuristic rules. Still verify independently.',
   };
 }

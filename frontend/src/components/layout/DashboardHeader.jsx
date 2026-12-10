@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
   Bookmark,
@@ -26,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CommandSearch } from '@/components/common/command-search';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { USER_ROLES } from '@/domain/opportunity';
 import { useApp } from '@/app/providers/AppProvider';
 
@@ -205,23 +207,34 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 border-b border-[#8F9FA6]/16 bg-[#080B0E]/92 backdrop-blur-xl flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 lg:px-8 border-b border-border bg-background/92 backdrop-blur-xl flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileSidebar}
           aria-label="Open menu"
-          className="lg:hidden p-2 rounded-md text-[#8F9FA6] hover:text-[#F2F6F5] hover:bg-[#141B22]"
+          className="lg:hidden p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
         >
           <Menu className="w-5 h-5" />
         </button>
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-display font-semibold text-[#F2F6F5] truncate">
-            {title || `Welcome back, ${user.fullName.split(' ')[0]}`}
-          </h1>
-          {subtitle && (
-            <p className="text-xs text-[#8F9FA6] truncate hidden sm:block">{subtitle}</p>
-          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={`${title || 'welcome'}`}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="min-w-0"
+            >
+              <h1 className="text-sm sm:text-base font-display font-semibold text-foreground truncate">
+                {title || `Welcome back, ${user.fullName.split(' ')[0]}`}
+              </h1>
+              {subtitle && (
+                <p className="text-xs text-muted-foreground truncate hidden sm:block">{subtitle}</p>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
@@ -232,48 +245,54 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
 
         {verifiedRole === USER_ROLES.STUDENT && (
           <form onSubmit={handleSearchSubmit} className="relative hidden md:block lg:hidden w-48">
-            <Search className="w-3.5 h-3.5 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Search scans..."
-              className="w-full h-9 pl-8 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/20 text-xs text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
+              className="w-full h-9 pl-8 pr-3 rounded-md bg-card border border-border text-xs text-foreground placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--brand-primary)]"
             />
           </form>
         )}
 
-        <div className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0E1318] border border-[#8F9FA6]/16 text-xs text-[#8F9FA6]">
-          <Calendar className="w-3.5 h-3.5 text-[#2EF2B8]" />
+        <div className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-card border border-border text-xs text-muted-foreground">
+          <Calendar className="w-3.5 h-3.5 text-[var(--brand-primary)]" />
           <span>{todayLabel}</span>
         </div>
+
+        <ThemeToggle showLabel className="hidden sm:inline-flex" />
+        <ThemeToggle className="sm:hidden" />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
               aria-label="Notifications"
-              className="relative p-2 rounded-md bg-[#0E1318] hover:bg-[#141B22] border border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5] transition-colors focus:outline-none"
+              className="relative p-2 rounded-md bg-card hover:bg-secondary border border-border text-muted-foreground hover:text-foreground transition-colors focus:outline-none"
             >
               <Bell className="w-4 h-4" />
               {alertItems.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF4D6A]" />
+                <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--risk-high)] opacity-60" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--risk-high)]" />
+                </span>
               )}
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-80 bg-[#0E1318] border-[#8F9FA6]/25 text-[#F2F6F5] p-2"
+            className="w-80 bg-card border-[var(--border-strong)] text-foreground p-2"
           >
-            <DropdownMenuLabel className="flex items-center justify-between text-xs font-semibold text-[#F2F6F5]">
+            <DropdownMenuLabel className="flex items-center justify-between text-xs font-semibold text-foreground">
               <span>High-Risk Alerts</span>
-              <span className="text-[11px] font-mono text-[#FF4D6A]">
+              <span className="text-[11px] font-mono text-[var(--risk-high)]">
                 {alertItems.length} flagged
               </span>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator className="bg-[#8F9FA6]/15" />
+            <DropdownMenuSeparator className="bg-border" />
             {alertItems.length === 0 ? (
-              <div className="py-4 text-center text-xs text-[#8F9FA6]">
+              <div className="py-4 text-center text-xs text-muted-foreground">
                 No high-risk scan alerts right now.
               </div>
             ) : (
@@ -285,14 +304,14 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
                       verifiedRole === USER_ROLES.ADMIN ? '/admin/listings' : `/results/${item.id}`
                     )
                   }
-                  className="flex items-start gap-2.5 p-2 rounded-md cursor-pointer focus:bg-[#141B22]"
+                  className="flex items-start gap-2.5 p-2 rounded-md cursor-pointer focus:bg-secondary"
                 >
-                  <ShieldAlert className="w-4 h-4 text-[#FF4D6A] shrink-0 mt-0.5" />
+                  <ShieldAlert className="w-4 h-4 text-[var(--risk-high)] shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#F2F6F5] truncate">
+                    <p className="text-xs font-medium text-foreground truncate">
                       {item.input.jobTitle}
                     </p>
-                    <p className="text-[11px] text-[#8F9FA6] truncate">
+                    <p className="text-[11px] text-muted-foreground truncate">
                       {item.input.companyName} • Score {item.riskScore}/100
                     </p>
                   </div>
@@ -302,9 +321,13 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Link to={profileRoute} title={`${user.fullName} (${verifiedRole || 'guest'})`}>
-          <Avatar className="w-9 h-9 rounded-md border border-[#2EF2B8]/40">
-            <AvatarFallback className="rounded-md bg-[#2EF2B8] text-xs font-bold text-[#080B0E]">
+        <Link
+          to={profileRoute}
+          title={`${user.fullName} (${verifiedRole || 'guest'})`}
+          className="transition-transform duration-150 hover:scale-[1.04] active:scale-[0.97]"
+        >
+          <Avatar className="w-9 h-9 rounded-md border border-[var(--brand-primary)]/40">
+            <AvatarFallback className="rounded-md bg-[var(--brand-primary)] text-xs font-bold text-[var(--brand-primary-ink)]">
               {user.avatarInitials}
             </AvatarFallback>
           </Avatar>

@@ -42,8 +42,66 @@ const GUEST_USER = {
   avatarInitials: '?',
 };
 
+const THEME_STORAGE_KEY = 'scamshield_theme_v1';
+
+function getSystemTheme() {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function readInitialThemePreference() {
+  try {
+    if (typeof localStorage === 'undefined') return 'system';
+    const raw = localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'system';
+}
+
 export function AppProvider({ children }) {
   const [auth, setAuth] = useState(() => storageService.loadVerifiedSession());
+  const [themePreference, setThemePreferenceState] = useState(() => readInitialThemePreference());
+  const [systemTheme, setSystemTheme] = useState(() => getSystemTheme());
+
+  const resolvedTheme = themePreference === 'system' ? systemTheme : themePreference;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = (e) => setSystemTheme(e.matches ? 'dark' : 'light');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', handler);
+      return () => mq.removeEventListener('change', handler);
+    }
+    mq.addListener(handler);
+    return () => mq.removeListener(handler);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const root = document.documentElement;
+      root.classList.toggle('dark', resolvedTheme === 'dark');
+      root.dataset.theme = resolvedTheme;
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+      }
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [themePreference, resolvedTheme]);
+
+  const setThemePreference = (nextPref) => {
+    const valid = nextPref === 'light' || nextPref === 'dark' || nextPref === 'system' ? nextPref : 'system';
+    setThemePreferenceState(valid);
+  };
+
+  const toggleTheme = () => {
+    setThemePreferenceState(resolvedTheme === 'dark' ? 'light' : 'dark');
+  };
 
   const activeUserId = auth.isAuthenticated ? auth.userId : null;
   const verifiedRole = auth.isAuthenticated ? auth.role : null;
@@ -433,6 +491,10 @@ export function AppProvider({ children }) {
     signInAccount,
     registerAccount,
     signOutDemo,
+    themePreference,
+    resolvedTheme,
+    setThemePreference,
+    toggleTheme,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

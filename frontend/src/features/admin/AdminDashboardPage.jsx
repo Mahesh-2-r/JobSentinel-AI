@@ -17,6 +17,7 @@ import { StatCard } from '@/components/common/StatCard';
 import { RiskBadge } from '@/components/common/RiskBadge';
 import { RiskDistributionChart } from '@/components/charts/RiskDistributionChart';
 import { RiskCategoryChart } from '@/components/charts/RiskCategoryChart';
+import { Reveal } from '@/components/motion/MotionPrimitives';
 import { formatDisplayDate } from '@/lib/formatters';
 import { useApp } from '@/app/providers/AppProvider';
 
@@ -73,14 +74,14 @@ export function AdminDashboardPage() {
     >
       <div className="space-y-8">
         {/* Admin Management Quick Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#8F9FA6]/16">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-border">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[#C8FF3D]">
+            <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--brand-secondary)]">
               <span>Administrator Console</span>
-              <span className="text-[#586972]">·</span>
-              <span className="text-[#2EF2B8]">Authorized Platform View</span>
+              <span className="text-[var(--text-subtle)]">·</span>
+              <span className="text-[var(--brand-primary)]">Authorized Platform View</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-[#F2F6F5] tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground tracking-tight">
               Monitor accounts, scam reports, and job listing moderation
             </h2>
           </div>
@@ -88,7 +89,7 @@ export function AdminDashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button
               asChild
-              className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+              className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
             >
               <Link to="/admin/users">
                 <Users className="w-4 h-4" />
@@ -98,20 +99,20 @@ export function AdminDashboardPage() {
             <Button
               asChild
               variant="outline"
-              className="rounded-md border-[#8F9FA6]/25 bg-[#0E1318] hover:bg-[#141B22] text-[#F2F6F5]"
+              className="rounded-md border-[var(--border-strong)] bg-card hover:bg-secondary text-foreground"
             >
               <Link to="/admin/reports">
-                <Flag className="w-4 h-4 text-[#FF4D6A]" />
+                <Flag className="w-4 h-4 text-[var(--risk-high)]" />
                 Scam Reports ({metrics.reportedScams})
               </Link>
             </Button>
             <Button
               asChild
               variant="outline"
-              className="rounded-md border-[#8F9FA6]/25 bg-[#0E1318] hover:bg-[#141B22] text-[#F2F6F5]"
+              className="rounded-md border-[var(--border-strong)] bg-card hover:bg-secondary text-foreground"
             >
               <Link to="/admin/listings">
-                <ClipboardList className="w-4 h-4 text-[#2EF2B8]" />
+                <ClipboardList className="w-4 h-4 text-[var(--brand-primary)]" />
                 Job Listings ({listings.length})
               </Link>
             </Button>
@@ -179,54 +180,56 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Platform Analytics */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y lg:divide-y-0 lg:divide-x divide-[#8F9FA6]/14">
-          <div className="lg:col-span-5 p-6 flex flex-col justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">
-                Platform Prediction Distribution
-              </h3>
-              <p className="text-xs text-[#8F9FA6] mt-0.5">
-                Genuine (Low Risk) vs Medium vs Fraudulent (High Risk) scans
-              </p>
+        <Reveal>
+          <div className="grid grid-cols-1 lg:grid-cols-12 border border-border rounded-lg bg-card shadow-[var(--shadow-card)] divide-y lg:divide-y-0 lg:divide-x divide-border">
+            <div className="lg:col-span-5 p-6 flex flex-col justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Platform Prediction Distribution
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Genuine (Low Risk) vs Medium vs Fraudulent (High Risk) scans
+                </p>
+              </div>
+              <RiskDistributionChart stats={platformChartStats} />
             </div>
-            <RiskDistributionChart stats={platformChartStats} />
-          </div>
 
-          <div className="lg:col-span-7 p-6 space-y-3">
-            <div>
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">
-                Platform-Wide Triggered Fraud Indicators
-              </h3>
-              <p className="text-xs text-[#8F9FA6] mt-0.5">
-                Frequency of flagged detection rules across all user scans
-              </p>
+            <div className="lg:col-span-7 p-6 space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">
+                  Platform-Wide Triggered Fraud Indicators
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Frequency of flagged detection rules across all user scans
+                </p>
+              </div>
+              <RiskCategoryChart analyses={analyses} />
             </div>
-            <RiskCategoryChart analyses={analyses} />
           </div>
-        </div>
+        </Reveal>
 
         {/* Recent Platform Activity */}
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+              <h3 className="text-base font-display font-semibold text-foreground">
                 Recent Platform Activity
               </h3>
-              <p className="text-xs text-[#8F9FA6] mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Latest scans, reported scams, and recruiter job submissions across all accounts
               </p>
             </div>
             <Link
               to="/admin/listings"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-primary)] hover:text-[var(--brand-secondary)] hover:underline"
             >
               Monitor Listings <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
+          <div className="border border-border rounded-lg bg-card divide-y divide-border">
             {activityFeed.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#8F9FA6]">
+              <div className="p-8 text-center text-xs text-muted-foreground">
                 No platform activity recorded yet.
               </div>
             ) : (
@@ -237,20 +240,20 @@ export function AdminDashboardPage() {
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 text-[11px] font-mono">
-                      <span className="px-2 py-0.5 rounded bg-[#141B22] border border-[#8F9FA6]/25 text-[#2EF2B8]">
+                      <span className="px-2 py-0.5 rounded bg-secondary border border-[var(--border-strong)] text-[var(--brand-primary)]">
                         {evt.type}
                       </span>
-                      <span className="text-[#8F9FA6] truncate">{evt.actor}</span>
+                      <span className="text-muted-foreground truncate">{evt.actor}</span>
                     </div>
-                    <p className="text-sm font-medium text-[#F2F6F5] truncate">{evt.title}</p>
-                    <p className="text-xs text-[#8F9FA6]">{evt.detail}</p>
+                    <p className="text-sm font-medium text-foreground truncate">{evt.title}</p>
+                    <p className="text-xs text-muted-foreground">{evt.detail}</p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     {evt.badgeScore !== undefined && (
                       <RiskBadge score={evt.badgeScore} level={evt.badgeLevel} />
                     )}
-                    <span className="text-xs font-mono text-[#8F9FA6]">
+                    <span className="text-xs font-mono text-muted-foreground">
                       {formatDisplayDate(evt.timestamp, true)}
                     </span>
                   </div>

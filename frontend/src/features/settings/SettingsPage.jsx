@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Bell, KeyRound, LogOut, Palette, Shield, User } from 'lucide-react';
+import { AlertCircle, Bell, KeyRound, LogOut, Monitor, Moon, Palette, Shield, Sun, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -24,6 +24,9 @@ export function SettingsPage() {
     changePassword,
     updateSettings,
     signOutDemo,
+    themePreference,
+    resolvedTheme,
+    setThemePreference,
   } = useApp();
   const navigate = useNavigate();
 
@@ -117,24 +120,24 @@ export function SettingsPage() {
     >
       <div className="max-w-4xl">
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="bg-[#0E1318] border border-[#8F9FA6]/18 p-1 h-auto flex-wrap w-full sm:w-fit rounded-md">
-            <TabsTrigger value="profile" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
+          <TabsList className="bg-card border border-border p-1 h-auto flex-wrap w-full sm:w-fit rounded-md">
+            <TabsTrigger value="profile" className="text-xs px-3 py-2 text-muted-foreground data-[state=active]:text-[var(--brand-primary)]">
               <User className="w-3.5 h-3.5" />
               Profile
             </TabsTrigger>
-            <TabsTrigger value="security" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
+            <TabsTrigger value="security" className="text-xs px-3 py-2 text-muted-foreground data-[state=active]:text-[var(--brand-primary)]">
               <KeyRound className="w-3.5 h-3.5" />
               Password
             </TabsTrigger>
-            <TabsTrigger value="notifications" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
+            <TabsTrigger value="notifications" className="text-xs px-3 py-2 text-muted-foreground data-[state=active]:text-[var(--brand-primary)]">
               <Bell className="w-3.5 h-3.5" />
               Preferences
             </TabsTrigger>
-            <TabsTrigger value="appearance" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
+            <TabsTrigger value="appearance" className="text-xs px-3 py-2 text-muted-foreground data-[state=active]:text-[var(--brand-primary)]">
               <Palette className="w-3.5 h-3.5" />
               Appearance
             </TabsTrigger>
-            <TabsTrigger value="account" className="text-xs px-3 py-2 text-[#8F9FA6] data-[state=active]:text-[#2EF2B8]">
+            <TabsTrigger value="account" className="text-xs px-3 py-2 text-muted-foreground data-[state=active]:text-[var(--brand-primary)]">
               <Shield className="w-3.5 h-3.5" />
               Account
             </TabsTrigger>
@@ -142,18 +145,18 @@ export function SettingsPage() {
 
           <TabsContents>
             <TabsContent value="profile">
-              <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
-                <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">Account Information</h2>
-                  <p className="text-xs text-[#8F9FA6] mt-0.5">
+              <div className="border border-border rounded-lg bg-card p-6 space-y-5">
+                <div className="pb-4 border-b border-border">
+                  <h2 className="text-base font-semibold text-foreground">Account Information</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Update your name, email, status, and organization tied to your account
                   </p>
                 </div>
 
                 {profileError && (
-                  <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
-                    <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
-                    <AlertDescription className="text-xs text-[#F2F6F5]">{profileError}</AlertDescription>
+                  <Alert className="bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]">
+                    <AlertCircle className="w-4 h-4 text-[var(--risk-high)]" />
+                    <AlertDescription className="text-xs text-foreground">{profileError}</AlertDescription>
                   </Alert>
                 )}
 
@@ -208,7 +211,7 @@ export function SettingsPage() {
                   <div className="flex justify-end pt-2">
                     <Button
                       type="submit"
-                      className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+                      className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
                     >
                       Save Profile
                     </Button>
@@ -218,18 +221,18 @@ export function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="security">
-              <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
-                <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">Change Password</h2>
-                  <p className="text-xs text-[#8F9FA6] mt-0.5">
+              <div className="border border-border rounded-lg bg-card p-6 space-y-5">
+                <div className="pb-4 border-b border-border">
+                  <h2 className="text-base font-semibold text-foreground">Change Password</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Verifies your current credential before updating your account password
                   </p>
                 </div>
 
                 {pwError && (
-                  <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
-                    <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
-                    <AlertDescription className="text-xs text-[#F2F6F5]">{pwError}</AlertDescription>
+                  <Alert className="bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]">
+                    <AlertCircle className="w-4 h-4 text-[var(--risk-high)]" />
+                    <AlertDescription className="text-xs text-foreground">{pwError}</AlertDescription>
                   </Alert>
                 )}
 
@@ -264,7 +267,7 @@ export function SettingsPage() {
                     <Button
                       type="submit"
                       variant="outline"
-                      className="rounded-md bg-[#080B0E] hover:bg-[#141B22] text-[#F2F6F5] border-[#8F9FA6]/25"
+                      className="rounded-md bg-background hover:bg-secondary text-foreground border-[var(--border-strong)]"
                     >
                       Update Password
                     </Button>
@@ -274,12 +277,12 @@ export function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="notifications">
-              <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] divide-y divide-[#8F9FA6]/14">
+              <div className="border border-border rounded-lg bg-card divide-y divide-border">
                 <div className="p-6">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">
+                  <h2 className="text-base font-semibold text-foreground">
                     Account Preferences
                   </h2>
-                  <p className="text-xs text-[#8F9FA6] mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Control alert triggers and report reminders for your workspace
                   </p>
                 </div>
@@ -306,8 +309,8 @@ export function SettingsPage() {
                     className="flex items-center justify-between gap-4 px-6 py-4"
                   >
                     <div>
-                      <p className="text-sm font-medium text-[#F2F6F5]">{pref.label}</p>
-                      <p className="text-xs text-[#8F9FA6] mt-0.5">{pref.desc}</p>
+                      <p className="text-sm font-medium text-foreground">{pref.label}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{pref.desc}</p>
                     </div>
                     <Switch
                       checked={Boolean(settings[pref.key])}
@@ -319,68 +322,91 @@ export function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="appearance">
-              <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
-                <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">
-                    Theme &amp; Brand Accent
-                  </h2>
-                  <p className="text-xs text-[#8F9FA6] mt-0.5">
-                    Select surface contrast and primary highlight accent across your workspace
-                  </p>
+              <div className="border border-border rounded-lg bg-card p-6 space-y-6">
+                <div className="pb-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-foreground">
+                      Appearance &amp; Brand System
+                    </h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Switch seamlessly between Warm Ivory Light Mode and Deep Charcoal Dark Mode
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-secondary border border-border text-muted-foreground">
+                    Active: <strong className="text-foreground capitalize">{resolvedTheme}</strong>
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     {
-                      id: 'hybrid',
-                      name: 'Midnight + Daylight Methodology',
-                      desc: 'Midnight charcoal shell with ice-mint landing contrast',
-                      swatch: 'bg-[#F2F6F5] border border-[#2EF2B8]',
+                      id: 'light',
+                      name: 'Light Mode',
+                      desc: 'Champagne Ivory & Lavender-Greige with Rich Plum & Jade',
+                      icon: Sun,
+                      preview: 'bg-[#EEE5D8] border-[#5E1D3F]',
                     },
                     {
                       id: 'dark',
-                      name: 'Pure Midnight Charcoal',
-                      desc: 'Unified dark cybersecurity workspace across screens',
-                      swatch: 'bg-[#080B0E] border border-[#2EF2B8]',
+                      name: 'Dark Mode',
+                      desc: 'Deep Charcoal surfaces with Aubergine & Champagne',
+                      icon: Moon,
+                      preview: 'bg-[#121114] border-[#DFC086]',
                     },
-                  ].map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => updateSettings({ themeMode: mode.id })}
-                      className={`p-4 rounded-md border text-left transition-colors ${
-                        (settings.themeMode || 'hybrid') === mode.id
-                          ? 'bg-[#141B22] border-[#2EF2B8]/60 text-[#F2F6F5]'
-                          : 'bg-[#080B0E] border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5]'
-                      }`}
-                    >
-                      <span className={`block w-4 h-4 rounded-full ${mode.swatch} mb-2`} />
-                      <span className="block text-sm font-medium">{mode.name}</span>
-                      <span className="block text-xs text-[#8F9FA6] mt-0.5">{mode.desc}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="pt-4 border-t border-[#8F9FA6]/14">
-                  <p className="text-xs font-medium text-[#8F9FA6] mb-2.5">Highlight Accent</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {[
-                      { id: 'arctic-mint', name: 'Fresh Mint (#2EF2B8)', swatch: 'bg-[#2EF2B8]' },
-                      { id: 'electric-lime', name: 'Electric Lime (#C8FF3D)', swatch: 'bg-[#C8FF3D]' },
-                    ].map((theme) => (
+                    {
+                      id: 'system',
+                      name: 'System Default',
+                      desc: 'Automatically match your operating system theme',
+                      icon: Monitor,
+                      preview: 'bg-gradient-to-br from-[#EEE5D8] to-[#121114] border-[var(--brand-primary)]',
+                    },
+                  ].map((mode) => {
+                    const ModeIcon = mode.icon;
+                    const active = themePreference === mode.id;
+                    return (
                       <button
-                        key={theme.id}
+                        key={mode.id}
                         type="button"
-                        onClick={() => updateSettings({ themeAccent: theme.id })}
-                        className={`p-3.5 rounded-md border text-left transition-colors ${
-                          settings.themeAccent === theme.id
-                            ? 'bg-[#141B22] border-[#2EF2B8]/55 text-[#F2F6F5]'
-                            : 'bg-[#080B0E] border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5]'
+                        onClick={() => {
+                          setThemePreference(mode.id);
+                          updateSettings({ themePreference: mode.id });
+                        }}
+                        className={`p-4 rounded-md border text-left transition-colors ${
+                          active
+                            ? 'bg-secondary border-[var(--brand-primary)] text-foreground'
+                            : 'bg-background border-border text-muted-foreground hover:text-foreground'
                         }`}
                       >
-                        <span className={`block w-4 h-4 rounded-full ${theme.swatch} mb-2`} />
-                        <span className="text-xs font-medium">{theme.name}</span>
+                        <div className="flex items-center justify-between mb-3">
+                          <span className={`w-5 h-5 rounded-full border-2 ${mode.preview}`} />
+                          <ModeIcon className={`w-4 h-4 ${active ? 'text-[var(--brand-primary)]' : 'text-muted-foreground'}`} />
+                        </div>
+                        <span className="block text-sm font-medium text-foreground">{mode.name}</span>
+                        <span className="block text-xs text-muted-foreground mt-0.5">{mode.desc}</span>
                       </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-4 border-t border-border">
+                  <p className="text-xs font-medium text-muted-foreground mb-3">
+                    ScamShield Brand &amp; Risk Color Reference
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-[11px]">
+                    {[
+                      { label: 'Brand Plum', dot: 'bg-[var(--brand-primary)]' },
+                      { label: 'Champagne', dot: 'bg-[var(--brand-secondary)]' },
+                      { label: 'Low Risk · Jade', dot: 'bg-[var(--risk-low)]' },
+                      { label: 'Medium · Amber', dot: 'bg-[var(--risk-medium)]' },
+                      { label: 'High Risk · Coral', dot: 'bg-[var(--risk-high)]' },
+                    ].map((swatch) => (
+                      <div
+                        key={swatch.label}
+                        className="flex items-center gap-2 px-3 py-2 rounded-md bg-background border border-border text-foreground"
+                      >
+                        <span className={`w-3 h-3 rounded-full shrink-0 ${swatch.dot}`} />
+                        <span className="truncate font-mono">{swatch.label}</span>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -388,38 +414,38 @@ export function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="account">
-              <div className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 space-y-5">
-                <div className="pb-4 border-b border-[#8F9FA6]/14">
-                  <h2 className="text-base font-semibold text-[#F2F6F5]">Account &amp; Session</h2>
-                  <p className="text-xs text-[#8F9FA6] mt-0.5">
+              <div className="border border-border rounded-lg bg-card p-6 space-y-5">
+                <div className="pb-4 border-b border-border">
+                  <h2 className="text-base font-semibold text-foreground">Account &amp; Session</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Current user identity, isolated workspace counts, and secure sign out
                   </p>
                 </div>
 
-                <div className="divide-y divide-[#8F9FA6]/12 border-t border-b border-[#8F9FA6]/12 text-xs text-[#8F9FA6]">
+                <div className="divide-y divide-border border-t border-b border-border text-xs text-muted-foreground">
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Account Role</span>
-                    <span className="font-mono uppercase text-[#C8FF3D] font-semibold">
+                    <span className="font-mono uppercase text-[var(--brand-secondary)] font-semibold">
                       {verifiedRole || user.roleType || 'student'}
                     </span>
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Account ID</span>
-                    <span className="font-mono text-[#F2F6F5]">{user.id}</span>
+                    <span className="font-mono text-foreground">{user.id}</span>
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Workspace Plan</span>
-                    <span className="text-[#F2F6F5] font-medium">{user.plan}</span>
+                    <span className="text-foreground font-medium">{user.plan}</span>
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Session State</span>
-                    <span className="text-[#2EF2B8] font-medium">
+                    <span className="text-[var(--brand-primary)] font-medium">
                       {auth.isAuthenticated ? 'Active Session' : 'Signed Out'}
                     </span>
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Stored Records</span>
-                    <span className="font-mono text-[#F2F6F5]">
+                    <span className="font-mono text-foreground">
                       {verifiedRole === USER_ROLES.RECRUITER
                         ? `${recruiterListings.length} job listings`
                         : `${stats.total} scans · ${stats.saved} saved · ${stats.reports} reports`}
@@ -427,14 +453,14 @@ export function SettingsPage() {
                   </p>
                   <p className="py-2.5 flex justify-between">
                     <span className="font-mono uppercase text-[11px]">Member Since</span>
-                    <span className="text-[#F2F6F5] font-medium">{user.joinedAt}</span>
+                    <span className="text-foreground font-medium">{user.joinedAt}</span>
                   </p>
                 </div>
 
                 <Button
                   variant="destructive"
                   onClick={() => setLogoutConfirm(true)}
-                  className="rounded-md bg-[#FF4D6A]/15 hover:bg-[#FF4D6A]/25 text-[#FF4D6A] border border-[#FF4D6A]/35"
+                  className="rounded-md bg-[var(--risk-high)]/15 hover:bg-[var(--risk-high)]/25 text-[var(--risk-high)] border border-[var(--risk-high-border)]"
                 >
                   <LogOut className="w-4 h-4" />
                   Log Out Securely

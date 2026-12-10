@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Briefcase, Info, PlusCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -98,30 +99,39 @@ export function RecruiterSubmitJobPage() {
       subtitle="Create a new recruitment opportunity for administrative moderation"
     >
       <div className="max-w-4xl space-y-5">
-        <Alert className="bg-[#0E1318] border-[#2EF2B8]/30 text-[#F2F6F5]">
-          <Info className="w-4 h-4 text-[#2EF2B8]" />
-          <AlertDescription className="text-xs text-[#8F9FA6]">
-            Newly submitted listings enter <strong className="text-[#F5A623]">Pending</strong> review
+        <Alert className="bg-card border-[var(--brand-primary)]/30 text-foreground">
+          <Info className="w-4 h-4 text-[var(--brand-primary)]" />
+          <AlertDescription className="text-xs text-muted-foreground">
+            Newly submitted listings enter <strong className="text-[var(--risk-medium)]">Pending</strong> review
             status until reviewed by an administrator. ScamShield does not mark external employers
             as verified without authorized verification.
           </AlertDescription>
         </Alert>
 
-        {submitError && (
-          <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
-            <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
-            <AlertDescription className="text-xs text-[#F2F6F5]">{submitError}</AlertDescription>
-          </Alert>
-        )}
+        <AnimatePresence initial={false}>
+          {submitError && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18 }}
+            >
+              <Alert className="bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]">
+                <AlertCircle className="w-4 h-4 text-[var(--risk-high)]" />
+                <AlertDescription className="text-xs text-foreground">{submitError}</AlertDescription>
+              </Alert>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="border border-[#8F9FA6]/18 rounded-lg bg-[#0E1318] p-6 sm:p-8 space-y-6"
+          className="border border-border rounded-lg bg-card shadow-[var(--shadow-card)] p-6 sm:p-8 space-y-6"
         >
-          <div className="flex items-center gap-2.5 pb-4 border-b border-[#8F9FA6]/14">
-            <Briefcase className="w-4 h-4 text-[#2EF2B8]" />
-            <h2 className="text-sm font-semibold text-[#F2F6F5]">Opportunity Details</h2>
+          <div className="flex items-center gap-2.5 pb-4 border-b border-border">
+            <Briefcase className="w-4 h-4 text-[var(--brand-primary)]" />
+            <h2 className="text-sm font-semibold text-foreground">Opportunity Details</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -235,7 +245,7 @@ export function RecruiterSubmitJobPage() {
             <Button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold px-6"
+              className="rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold px-6"
             >
               <PlusCircle className="w-4 h-4" />
               {submitting ? 'Submitting...' : 'Submit Listing for Review'}

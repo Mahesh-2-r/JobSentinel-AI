@@ -46,8 +46,8 @@ export const ContinuousTabs: FC<ContinuousTabsProps> = ({
       <nav
         className={`relative inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border ${
           isLight
-            ? "border-[#080B0E]/15 bg-[#E4ECEA]"
-            : "border-[#8F9FA6]/20 bg-[#080B0E]"
+            ? "border-border bg-secondary"
+            : "border-border bg-background"
         }`}
       >
         {tabs.map((tab) => {
@@ -70,8 +70,8 @@ export const ContinuousTabs: FC<ContinuousTabsProps> = ({
                   }}
                   className={`absolute inset-0 rounded-md ${
                     isLight
-                      ? "bg-[#FFFFFF] border border-[#080B0E]/15"
-                      : "bg-[#141B22] border border-[#2EF2B8]/45"
+                      ? "bg-card border border-[var(--border-strong)]"
+                      : "bg-secondary border border-[var(--brand-primary-border)]"
                   }`}
                 />
               )}
@@ -79,11 +79,9 @@ export const ContinuousTabs: FC<ContinuousTabsProps> = ({
                 className={`relative z-10 text-xs font-medium transition-colors duration-200 ${
                   isActive
                     ? isLight
-                      ? "text-[#080B0E]"
-                      : "text-[#2EF2B8]"
-                    : isLight
-                    ? "text-[#3B4D54] hover:text-[#080B0E]"
-                    : "text-[#8F9FA6] hover:text-[#F2F6F5]"
+                      ? "text-foreground"
+                      : "text-[var(--brand-primary)]"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {tab.label}

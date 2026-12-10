@@ -118,13 +118,13 @@ export const CommandSearch: FC<Props> = ({
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="group flex h-9 w-full max-w-[230px] items-center justify-between gap-2 rounded-md border border-[#8F9FA6]/20 bg-[#080B0E] px-3 text-xs text-[#8F9FA6] hover:border-[#2EF2B8]/55 hover:text-[#F2F6F5] transition-colors"
+        className="group flex h-9 w-full max-w-[230px] items-center justify-between gap-2 rounded-md border border-border bg-background px-3 text-xs text-muted-foreground hover:border-[var(--brand-primary)]/55 hover:text-foreground transition-colors"
       >
         <span className="flex items-center gap-2 truncate">
-          <Search className="w-3.5 h-3.5 text-[#8F9FA6] group-hover:text-[#2EF2B8] shrink-0" />
+          <Search className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[var(--brand-primary)] shrink-0" />
           <span className="truncate">Quick command...</span>
         </span>
-        <kbd className="rounded border border-[#8F9FA6]/20 bg-[#141B22] px-1.5 py-0.5 text-[10px] font-mono text-[#8F9FA6]">
+        <kbd className="rounded border border-border bg-secondary px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
           ⌘K
         </kbd>
       </button>
@@ -145,35 +145,35 @@ export const CommandSearch: FC<Props> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -10 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
-              className="relative z-10 flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[#8F9FA6]/25 bg-[#0E1318] shadow-2xl"
+              className="relative z-10 flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-[var(--border-strong)] bg-card shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center border-b border-[#8F9FA6]/15 px-4 py-3">
-                <Search className="w-4 h-4 mr-3 text-[#2EF2B8] shrink-0" />
+              <div className="flex items-center border-b border-border px-4 py-3">
+                <Search className="w-4 h-4 mr-3 text-[var(--brand-primary)] shrink-0" />
                 <input
                   ref={inputRef}
                   type="text"
                   placeholder={placeholder}
-                  className="w-full bg-transparent text-sm text-[#F2F6F5] placeholder:text-[#586972] outline-none"
+                  className="w-full bg-transparent text-sm text-foreground placeholder:text-[var(--text-subtle)] outline-none"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
                 />
-                <kbd className="ml-2 rounded border border-[#8F9FA6]/20 bg-[#080B0E] px-1.5 py-0.5 text-[10px] font-mono text-[#8F9FA6]">
+                <kbd className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
                   ESC
                 </kbd>
               </div>
 
               <div className="max-h-80 overflow-y-auto p-2">
                 {filteredItems.length === 0 ? (
-                  <div className="py-10 text-center text-xs text-[#8F9FA6]">
+                  <div className="py-10 text-center text-xs text-muted-foreground">
                     No matching commands or reports for &ldquo;{query}&rdquo;
                   </div>
                 ) : (
                   <div className="space-y-3 py-1">
                     {sections.map((section) => (
                       <div key={section.name} className="space-y-1">
-                        <h3 className="px-2.5 py-1 text-[10px] font-mono font-semibold tracking-wider text-[#586972] uppercase">
+                        <h3 className="px-2.5 py-1 text-[10px] font-mono font-semibold tracking-wider text-[var(--text-subtle)] uppercase">
                           {section.name}
                         </h3>
                         <div className="space-y-0.5">
@@ -189,8 +189,8 @@ export const CommandSearch: FC<Props> = ({
                                 type="button"
                                 className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left transition-colors ${
                                   isActive
-                                    ? 'bg-[#141B22] text-[#F2F6F5] border border-[#2EF2B8]/40'
-                                    : 'text-[#8F9FA6] hover:bg-[#141B22]/60 border border-transparent'
+                                    ? 'bg-secondary text-foreground border border-[var(--brand-primary)]/40'
+                                    : 'text-muted-foreground hover:bg-secondary/60 border border-transparent'
                                 }`}
                                 onMouseEnter={() => setActiveIndex(globalIndex)}
                                 onClick={() => {
@@ -200,20 +200,20 @@ export const CommandSearch: FC<Props> = ({
                                 }}
                               >
                                 <div className="flex items-center gap-3 min-w-0">
-                                  <span className={isActive ? 'text-[#2EF2B8]' : 'text-[#8F9FA6]'}>
+                                  <span className={isActive ? 'text-[var(--brand-primary)]' : 'text-muted-foreground'}>
                                     {item.icon}
                                   </span>
                                   <div className="min-w-0">
                                     <p className="text-xs font-medium truncate">{item.title}</p>
                                     {item.subtitle && (
-                                      <p className="text-[11px] text-[#8F9FA6]/75 truncate">
+                                      <p className="text-[11px] text-muted-foreground/75 truncate">
                                         {item.subtitle}
                                       </p>
                                     )}
                                   </div>
                                 </div>
                                 {item.shortcut && (
-                                  <kbd className="rounded border border-[#8F9FA6]/20 bg-[#080B0E] px-1.5 py-0.5 text-[10px] font-mono text-[#8F9FA6] shrink-0">
+                                  <kbd className="rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
                                     {item.shortcut}
                                   </kbd>
                                 )}

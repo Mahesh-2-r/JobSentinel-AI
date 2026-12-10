@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowRight,
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Logo } from '@/components/common/Logo';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { FormInput } from '@/components/common/FormControls';
 import { CursorSpotlightBackground } from '@/components/motion/CursorSpotlightBackground';
 import { MagneticButton } from '@/components/motion/MagneticButton';
@@ -111,18 +113,21 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-[#080B0E] text-[#F2F6F5] relative overflow-hidden">
+    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-background text-foreground relative overflow-hidden">
       <CursorSpotlightBackground />
+      <div className="fixed top-4 right-4 z-20">
+        <ThemeToggle showLabel />
+      </div>
 
       <PageTransition className="w-full max-w-md relative z-10 space-y-6">
         <div className="text-center">
           <Link to="/" className="inline-block">
             <Logo size="lg" />
           </Link>
-          <h1 className="text-2xl font-display font-bold text-[#F2F6F5] mt-5">
+          <h1 className="text-2xl font-display font-bold text-foreground mt-5">
             {isRecruiter ? 'Recruiter Registration' : 'Student / User Registration'}
           </h1>
-          <p className="text-sm text-[#8F9FA6] mt-1.5">
+          <p className="text-sm text-muted-foreground mt-1.5">
             {isRecruiter
               ? 'Register your hiring profile to submit and manage job listings'
               : 'Start with a private workspace for AI fraud scanning and saved jobs'}
@@ -136,14 +141,21 @@ export function RegisterPage() {
             role="tab"
             aria-selected={!isRecruiter}
             onClick={() => switchRole(USER_ROLES.STUDENT)}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors ${
+            className={`relative flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors ${
               !isRecruiter
-                ? 'bg-[#141B22] border-[#2EF2B8] text-[#2EF2B8]'
-                : 'bg-[#0E1318] border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5]'
+                ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                : 'bg-card border-border text-muted-foreground hover:text-foreground'
             }`}
           >
-            <GraduationCap className="w-4 h-4 shrink-0" />
-            <span>Student / User</span>
+            {!isRecruiter && (
+              <motion.span
+                layoutId="register-role-active"
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-lg bg-secondary z-0"
+              />
+            )}
+            <GraduationCap className="relative z-10 w-4 h-4 shrink-0" />
+            <span className="relative z-10">Student / User</span>
           </button>
 
           <button
@@ -151,29 +163,36 @@ export function RegisterPage() {
             role="tab"
             aria-selected={isRecruiter}
             onClick={() => switchRole(USER_ROLES.RECRUITER)}
-            className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors ${
+            className={`relative flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-colors ${
               isRecruiter
-                ? 'bg-[#141B22] border-[#2EF2B8] text-[#2EF2B8]'
-                : 'bg-[#0E1318] border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5]'
+                ? 'border-[var(--brand-primary)] text-[var(--brand-primary)]'
+                : 'bg-card border-border text-muted-foreground hover:text-foreground'
             }`}
           >
-            <Building2 className="w-4 h-4 shrink-0" />
-            <span>Recruiter</span>
+            {isRecruiter && (
+              <motion.span
+                layoutId="register-role-active"
+                transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                className="absolute inset-0 rounded-lg bg-secondary z-0"
+              />
+            )}
+            <Building2 className="relative z-10 w-4 h-4 shrink-0" />
+            <span className="relative z-10">Recruiter</span>
           </button>
         </div>
 
-        <div className="border border-[#8F9FA6]/18 bg-[#0E1318] rounded-xl p-6 sm:p-7 space-y-5">
+        <div className="border border-border bg-card shadow-[var(--shadow-card)] rounded-xl p-6 sm:p-7 space-y-5">
           {regError ? (
-            <Alert className="bg-[#FF4D6A]/12 border-[#FF4D6A]/40 text-[#FF4D6A]">
-              <AlertCircle className="w-4 h-4 text-[#FF4D6A]" />
-              <AlertDescription className="text-xs text-[#F2F6F5]">{regError}</AlertDescription>
+            <Alert className="bg-[var(--risk-high-bg)] border-[var(--risk-high-border)] text-[var(--risk-high)]">
+              <AlertCircle className="w-4 h-4 text-[var(--risk-high)]" />
+              <AlertDescription className="text-xs text-foreground">{regError}</AlertDescription>
             </Alert>
           ) : (
-            <Alert className="bg-[#141B22] border-[#2EF2B8]/30 text-[#F2F6F5]">
-              <Info className="w-4 h-4 text-[#2EF2B8]" />
-              <AlertDescription className="text-xs text-[#8F9FA6]">
+            <Alert className="bg-secondary border-[var(--brand-primary)]/30 text-foreground">
+              <Info className="w-4 h-4 text-[var(--brand-primary)]" />
+              <AlertDescription className="text-xs text-muted-foreground">
                 Registration automatically assigns the{' '}
-                <strong className="text-[#F2F6F5]">{isRecruiter ? 'Recruiter' : 'Student'}</strong>{' '}
+                <strong className="text-foreground">{isRecruiter ? 'Recruiter' : 'Student'}</strong>{' '}
                 role. Admin accounts cannot be self-registered.
               </AlertDescription>
             </Alert>
@@ -191,18 +210,29 @@ export function RegisterPage() {
               required
             />
 
-            {isRecruiter && (
-              <FormInput
-                id="reg-company"
-                label="Company Name"
-                icon={Building2}
-                placeholder="Northstar FinTech Labs"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                error={errors.companyName}
-                required
-              />
-            )}
+            <AnimatePresence initial={false}>
+              {isRecruiter && (
+                <motion.div
+                  key="recruiter-company-field"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <FormInput
+                    id="reg-company"
+                    label="Company Name"
+                    icon={Building2}
+                    placeholder="Northstar FinTech Labs"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    error={errors.companyName}
+                    required
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <FormInput
               id="reg-email"
@@ -241,7 +271,7 @@ export function RegisterPage() {
             />
 
             <div>
-              <label className="flex items-start gap-2.5 text-xs text-[#8F9FA6] cursor-pointer select-none">
+              <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer select-none">
                 <Checkbox
                   checked={acceptTerms}
                   onCheckedChange={(checked) => setAcceptTerms(Boolean(checked))}
@@ -253,7 +283,7 @@ export function RegisterPage() {
                 </span>
               </label>
               {errors.acceptTerms && (
-                <p className="text-xs text-[#FF4D6A] mt-1.5">{errors.acceptTerms}</p>
+                <p className="text-xs text-[var(--risk-high)] mt-1.5">{errors.acceptTerms}</p>
               )}
             </div>
 
@@ -261,7 +291,7 @@ export function RegisterPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full rounded-md bg-[#C8FF3D] hover:bg-[#2EF2B8] text-[#080B0E] font-semibold"
+                className="w-full rounded-md bg-[var(--cta-bg)] hover:bg-[var(--cta-hover)] text-[var(--cta-text)] font-semibold"
               >
                 Create {isRecruiter ? 'Recruiter' : 'Student'} Account
                 <ArrowRight className="w-4 h-4" />
@@ -270,9 +300,9 @@ export function RegisterPage() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-[#8F9FA6]">
+        <p className="text-center text-sm text-muted-foreground">
           Already have an account?{' '}
-          <Link to={`/login?role=${roleType}`} className="text-[#2EF2B8] hover:underline font-semibold">
+          <Link to={`/login?role=${roleType}`} className="text-[var(--brand-primary)] hover:underline font-semibold">
             Sign in
           </Link>
         </p>
