@@ -1,0 +1,63 @@
+{
+  "root": "/Users/maheshraut/JobSentinel-AI",
+  "layers": [
+    {
+      "name": "react",
+      "version": "18.3.1",
+      "confidence": 1.0,
+      "evidence": [
+        "package.json at 'frontend/package.json' declares dependency 'react': '^18.3.1'",
+        "Found 73 JSX/TSX component files (e.g., frontend/src/context/AppContext.jsx, frontend/src/components/ui/alert-dialog.tsx, frontend/src/components/ui/tabs.tsx)"
+      ]
+    },
+    {
+      "name": "fastapi",
+      "version": "0.115.0",
+      "confidence": 1.0,
+      "evidence": [
+        "Requirements file at 'backend/requirements.txt' lists 'fastapi'",
+        "Source file 'backend/app/core/security.py' contains FastAPI import/initialization"
+      ]
+    },
+    {
+      "name": "python-ml",
+      "version": null,
+      "confidence": 0.85,
+      "evidence": [
+        "Dependency manifest 'backend/requirements.txt' includes ML libraries: scikit-learn, pandas, numpy"
+      ]
+    }
+  ],
+  "languages": [
+    "css",
+    "html",
+    "javascript",
+    "python",
+    "typescript"
+  ],
+  "package_managers": [
+    "npm"
+  ],
+  "test_frameworks": [
+    "pytest"
+  ],
+  "confidence": {
+    "react": 1.0,
+    "fastapi": 1.0,
+    "python-ml": 0.85
+  },
+  "evidence": {
+    "react": [
+      "package.json at 'frontend/package.json' declares dependency 'react': '^18.3.1'",
+      "Found 73 JSX/TSX component files (e.g., frontend/src/context/AppContext.jsx, frontend/src/components/ui/alert-dialog.tsx, frontend/src/components/ui/tabs.tsx)"
+    ],
+    "fastapi": [
+      "Requirements file at 'backend/requirements.txt' lists 'fastapi'",
+      "Source file 'backend/app/core/security.py' contains FastAPI import/initialization"
+    ],
+    "python-ml": [
+      "Dependency manifest 'backend/requirements.txt' includes ML libraries: scikit-learn, pandas, numpy"
+    ]
+  },
+  "suggested_profile": "react-fastapi"
+}
