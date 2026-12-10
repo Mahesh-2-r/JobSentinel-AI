@@ -12,8 +12,10 @@ import {
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { FormInput, FormTextarea } from '../../components/shared/FormControls';
 import { SUPPORT_FAQS } from '../../data/mockData';
+import { useApp } from '../../context/AppContext';
 
 export function SupportPage() {
+  const { addReport } = useApp();
   const [supportSubject, setSupportSubject] = useState('');
   const [supportMessage, setSupportMessage] = useState('');
   const [reportCompany, setReportCompany] = useState('');
@@ -30,15 +32,29 @@ export function SupportPage() {
     toast.success('Support ticket logged (Demo UI preview).');
   };
 
-  const handleReportSubmit = (e) => {
+  const handleReportSubmit = async (e) => {
     e.preventDefault();
     if (!reportCompany.trim() || !reportDetails.trim()) {
       toast.error('Please enter the company/sender and details of the suspicious offer.');
       return;
     }
-    setReportCompany('');
-    setReportDetails('');
-    toast.success('Suspicious opportunity report recorded locally (Demo UI).');
+    try {
+      const saved = await addReport({
+        companyName: reportCompany.trim(),
+        jobTitle: 'Reported via Help & Support',
+        jobUrl: '',
+        recruiterName: '',
+        contactInfo: reportCompany.trim(),
+        description: reportDetails.trim(),
+        evidenceNotes: '',
+        attachmentName: '',
+      });
+      setReportCompany('');
+      setReportDetails('');
+      toast.success(`Report ${saved.id} saved to your Report a Scam log.`);
+    } catch (err) {
+      toast.error(err.message || 'Unable to submit scam report.');
+    }
   };
 
   return (
@@ -155,14 +171,22 @@ export function SupportPage() {
                 value={reportDetails}
                 onChange={(e) => setReportDetails(e.target.value)}
               />
-              <Button
-                type="submit"
-                variant="destructive"
-                className="rounded-md bg-[#FF4D6A]/18 hover:bg-[#FF4D6A]/28 text-[#FF4D6A] border border-[#FF4D6A]/40"
-              >
-                <Flag className="w-4 h-4" />
-                Submit Report Preview
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  className="rounded-md bg-[#FF4D6A]/18 hover:bg-[#FF4D6A]/28 text-[#FF4D6A] border border-[#FF4D6A]/40"
+                >
+                  <Flag className="w-4 h-4" />
+                  Submit Quick Report
+                </Button>
+                <Link
+                  to="/report"
+                  className="text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
+                >
+                  Open Full Report a Scam Form →
+                </Link>
+              </div>
             </form>
           </div>
         </div>

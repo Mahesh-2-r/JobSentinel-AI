@@ -4,14 +4,17 @@ import {
   Bell,
   Bookmark,
   Calendar,
+  ClipboardList,
   FileText,
   History,
   LayoutDashboard,
   Menu,
+  PlusCircle,
   ScanSearch,
   Search,
   Settings,
   ShieldAlert,
+  Users,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -23,14 +26,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CommandSearch } from '@/components/command-search';
+import { USER_ROLES } from '../../models/opportunity';
 import { useApp } from '../../context/AppContext';
 
 export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
-  const { user, analyses } = useApp();
+  const { user, verifiedRole, analyses, adminOverview } = useApp();
   const [searchText, setSearchText] = useState('');
   const navigate = useNavigate();
 
-  const highRiskItems = analyses.filter((a) => a.riskScore >= 61).slice(0, 4);
+  const alertItems =
+    verifiedRole === USER_ROLES.ADMIN
+      ? (adminOverview?.analyses || []).filter((a) => a.riskScore >= 61).slice(0, 4)
+      : verifiedRole === USER_ROLES.STUDENT
+      ? analyses.filter((a) => a.riskScore >= 61).slice(0, 4)
+      : [];
+
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -38,21 +48,102 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
     year: 'numeric',
   });
 
+  const profileRoute =
+    verifiedRole === USER_ROLES.ADMIN
+      ? '/admin/profile'
+      : verifiedRole === USER_ROLES.RECRUITER
+      ? '/recruiter/profile'
+      : '/settings';
+
   const commandItems = useMemo(() => {
+    if (verifiedRole === USER_ROLES.ADMIN) {
+      return [
+        {
+          id: 'adm-overview',
+          title: 'Admin Overview',
+          subtitle: 'Platform totals & analytics',
+          section: 'Admin Console',
+          icon: <LayoutDashboard className="w-4 h-4" />,
+          action: () => navigate('/admin/dashboard'),
+        },
+        {
+          id: 'adm-users',
+          title: 'User Management',
+          subtitle: 'Manage student & recruiter accounts',
+          section: 'Admin Console',
+          icon: <Users className="w-4 h-4" />,
+          action: () => navigate('/admin/users'),
+        },
+        {
+          id: 'adm-reports',
+          title: 'Scam Reports',
+          subtitle: 'Moderate user incident reports',
+          section: 'Admin Console',
+          icon: <ShieldAlert className="w-4 h-4" />,
+          action: () => navigate('/admin/reports'),
+        },
+        {
+          id: 'adm-listings',
+          title: 'Job Listings Monitor',
+          subtitle: 'Review recruiter job postings',
+          section: 'Admin Console',
+          icon: <ClipboardList className="w-4 h-4" />,
+          action: () => navigate('/admin/listings'),
+        },
+      ];
+    }
+
+    if (verifiedRole === USER_ROLES.RECRUITER) {
+      return [
+        {
+          id: 'rec-overview',
+          title: 'Recruiter Overview',
+          subtitle: 'Company & listing summary',
+          section: 'Recruiter Portal',
+          icon: <LayoutDashboard className="w-4 h-4" />,
+          action: () => navigate('/recruiter/dashboard'),
+        },
+        {
+          id: 'rec-submit',
+          title: 'Submit Job Listing',
+          subtitle: 'Post a new opportunity for review',
+          section: 'Recruiter Portal',
+          icon: <PlusCircle className="w-4 h-4" />,
+          action: () => navigate('/recruiter/submit'),
+        },
+        {
+          id: 'rec-listings',
+          title: 'Manage Listings',
+          subtitle: 'View status & edit listings',
+          section: 'Recruiter Portal',
+          icon: <ClipboardList className="w-4 h-4" />,
+          action: () => navigate('/recruiter/listings'),
+        },
+        {
+          id: 'rec-profile',
+          title: 'Profile & Company Info',
+          subtitle: 'Update recruiter and company details',
+          section: 'Recruiter Portal',
+          icon: <Settings className="w-4 h-4" />,
+          action: () => navigate('/recruiter/profile'),
+        },
+      ];
+    }
+
     const navItems = [
       {
         id: 'nav-overview',
-        title: 'Security Overview',
-        subtitle: 'Dashboard analytics & metrics',
+        title: 'Overview',
+        subtitle: 'Dashboard metrics & risk distribution',
         section: 'Navigation',
         icon: <LayoutDashboard className="w-4 h-4" />,
         shortcut: 'G O',
-        action: () => navigate('/dashboard'),
+        action: () => navigate('/student/dashboard'),
       },
       {
         id: 'nav-analyze',
-        title: 'Analyze Opportunity',
-        subtitle: 'Run simulated fraud risk evaluation',
+        title: 'Check a Job',
+        subtitle: 'Run AI fraud risk detection',
         section: 'Navigation',
         icon: <ScanSearch className="w-4 h-4" />,
         shortcut: 'G A',
@@ -60,24 +151,32 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
       },
       {
         id: 'nav-history',
-        title: 'Analysis History',
-        subtitle: 'Browse stored risk assessments',
+        title: 'Scan History',
+        subtitle: 'Browse previously checked jobs',
         section: 'Navigation',
         icon: <History className="w-4 h-4" />,
         action: () => navigate('/history'),
       },
       {
         id: 'nav-saved',
-        title: 'Saved Opportunities',
-        subtitle: 'View bookmarked reports',
+        title: 'Saved Jobs',
+        subtitle: 'View saved opportunities & URLs',
         section: 'Navigation',
         icon: <Bookmark className="w-4 h-4" />,
         action: () => navigate('/saved'),
       },
       {
+        id: 'nav-report',
+        title: 'Report a Scam',
+        subtitle: 'Submit suspicious postings & evidence',
+        section: 'Navigation',
+        icon: <ShieldAlert className="w-4 h-4" />,
+        action: () => navigate('/report'),
+      },
+      {
         id: 'nav-settings',
-        title: 'Workspace Settings',
-        subtitle: 'Profile, notifications, preferences',
+        title: 'Profile',
+        subtitle: 'Account details, password, preferences',
         section: 'Navigation',
         icon: <Settings className="w-4 h-4" />,
         action: () => navigate('/settings'),
@@ -88,18 +187,20 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
       id: `rep-${a.id}`,
       title: a.input.jobTitle,
       subtitle: `${a.input.companyName} • Score ${a.riskScore}/100 (${a.riskLevel})`,
-      section: 'Recent Reports',
+      section: 'Recent Scans',
       icon: <FileText className="w-4 h-4" />,
       action: () => navigate(`/results/${a.id}`),
     }));
 
     return [...navItems, ...reportItems];
-  }, [analyses, navigate]);
+  }, [verifiedRole, analyses, navigate]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (!searchText.trim()) return;
-    navigate(`/history?q=${encodeURIComponent(searchText.trim())}`);
+    if (verifiedRole === USER_ROLES.STUDENT) {
+      navigate(`/history?q=${encodeURIComponent(searchText.trim())}`);
+    }
     setSearchText('');
   };
 
@@ -129,16 +230,18 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
           <CommandSearch items={commandItems} />
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="relative hidden md:block lg:hidden w-48">
-          <Search className="w-3.5 h-3.5 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search..."
-            className="w-full h-9 pl-8 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/20 text-xs text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
-          />
-        </form>
+        {verifiedRole === USER_ROLES.STUDENT && (
+          <form onSubmit={handleSearchSubmit} className="relative hidden md:block lg:hidden w-48">
+            <Search className="w-3.5 h-3.5 text-[#8F9FA6] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Search scans..."
+              className="w-full h-9 pl-8 pr-3 rounded-md bg-[#0E1318] border border-[#8F9FA6]/20 text-xs text-[#F2F6F5] placeholder:text-[#586972] focus:outline-none focus:border-[#2EF2B8]"
+            />
+          </form>
+        )}
 
         <div className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0E1318] border border-[#8F9FA6]/16 text-xs text-[#8F9FA6]">
           <Calendar className="w-3.5 h-3.5 text-[#2EF2B8]" />
@@ -153,7 +256,7 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
               className="relative p-2 rounded-md bg-[#0E1318] hover:bg-[#141B22] border border-[#8F9FA6]/18 text-[#8F9FA6] hover:text-[#F2F6F5] transition-colors focus:outline-none"
             >
               <Bell className="w-4 h-4" />
-              {highRiskItems.length > 0 && (
+              {alertItems.length > 0 && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF4D6A]" />
               )}
             </button>
@@ -165,19 +268,23 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
             <DropdownMenuLabel className="flex items-center justify-between text-xs font-semibold text-[#F2F6F5]">
               <span>High-Risk Alerts</span>
               <span className="text-[11px] font-mono text-[#FF4D6A]">
-                {highRiskItems.length} flagged
+                {alertItems.length} flagged
               </span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-[#8F9FA6]/15" />
-            {highRiskItems.length === 0 ? (
+            {alertItems.length === 0 ? (
               <div className="py-4 text-center text-xs text-[#8F9FA6]">
-                No high-risk alerts in recent history.
+                No high-risk scan alerts right now.
               </div>
             ) : (
-              highRiskItems.map((item) => (
+              alertItems.map((item) => (
                 <DropdownMenuItem
                   key={item.id}
-                  onClick={() => navigate(`/results/${item.id}`)}
+                  onClick={() =>
+                    navigate(
+                      verifiedRole === USER_ROLES.ADMIN ? '/admin/listings' : `/results/${item.id}`
+                    )
+                  }
                   className="flex items-start gap-2.5 p-2 rounded-md cursor-pointer focus:bg-[#141B22]"
                 >
                   <ShieldAlert className="w-4 h-4 text-[#FF4D6A] shrink-0 mt-0.5" />
@@ -195,7 +302,7 @@ export function DashboardHeader({ title, subtitle, onOpenMobileSidebar }) {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <Link to="/settings" title={user.fullName}>
+        <Link to={profileRoute} title={`${user.fullName} (${verifiedRole || 'guest'})`}>
           <Avatar className="w-9 h-9 rounded-md border border-[#2EF2B8]/40">
             <AvatarFallback className="rounded-md bg-[#2EF2B8] text-xs font-bold text-[#080B0E]">
               {user.avatarInitials}

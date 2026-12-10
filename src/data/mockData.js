@@ -173,11 +173,25 @@ export const WEEKLY_ACTIVITY_DATA = [
 
 export const SCAM_CATEGORIES_DATA = [
   {
-    id: 'pay-to-apply',
-    title: 'Pay-to-Apply Scams',
+    id: 'fake-offers',
+    title: 'Fake Job Offers & Unsolicited Appointments',
     severity: 'Critical',
     summary:
-      'Fraudsters demand upfront registration, training, laptop security, or certificate fees before issuing an offer.',
+      'Fraudsters send unsolicited "selected" letters or instant offers without any real application or evaluation process.',
+    redFlags: [
+      'Receiving an offer letter for a role you never applied to',
+      'Claims of "direct selection" or 100% job guarantee with zero technical review',
+      'Generic greetings ("Dear Candidate") and mismatched PDF letterheads',
+    ],
+    example:
+      '"Dear Candidate, your profile from a job board has been shortlisted for direct joining—sign the attached offer within 24 hours."',
+  },
+  {
+    id: 'pay-to-apply',
+    title: 'Advance Payment & Deposit Scams',
+    severity: 'Critical',
+    summary:
+      'Fraudsters demand upfront registration, training, laptop security, or certificate fees before issuing an offer or onboarding.',
     redFlags: [
       'Requests for UPI, wire transfer, gift cards, or crypto deposits',
       'Claims that fees are "100% refundable after first salary"',
@@ -187,60 +201,88 @@ export const SCAM_CATEGORIES_DATA = [
       '"Congratulations! You are selected. Pay Rs. 1,499 registration fee via UPI within 3 hours to activate your onboarding portal."',
   },
   {
-    id: 'fake-company',
-    title: 'Fake Recruiters & Impersonation',
+    id: 'fake-agencies',
+    title: 'Fake Recruitment Agencies & Certificate Mills',
     severity: 'High',
     summary:
-      'Scammers impersonate well-known firms or invent shell companies with lookalike domains and free webmail.',
+      'Bogus consultancies and paid internship mills collect placement fees from students with promises of guaranteed corporate interviews.',
     redFlags: [
-      'Recruiter emails from @gmail.com, @yahoo.com, or misspelled domains (e.g., @company-careers-hr.com)',
-      'No verifiable careers listing on the real company website',
-      'Interviews conducted solely over WhatsApp text or Telegram',
+      'Consultancies guaranteeing MNC placements after an upfront placement retainer',
+      'Selling "ISO-certified internship completion letters" for course credits',
+      'Refusal to disclose the actual hiring client company name',
+    ],
+    example:
+      '"Pay our Rs. 2,500 placement registration charge to unlock guaranteed interviews with top tier IT companies."',
+  },
+  {
+    id: 'interview-scams',
+    title: 'Interview Scams & Chat-Only Screening',
+    severity: 'High',
+    summary:
+      'Scammers skip live video/technical evaluation and stage brief text-only chats on messaging apps or distribute malicious assignment archives.',
+    redFlags: [
+      'Interviews conducted purely via Telegram, WhatsApp, or Signal messages',
+      'Downloading compiled .exe / password-protected project binaries as a "test"',
+      'Instant approval in 10 minutes with zero engineering or behavioral questions',
+    ],
+    example:
+      '"Our HR manager is conducting all final interviews right now on Telegram text chat (@hr_desk_official)."',
+  },
+  {
+    id: 'fake-company',
+    title: 'Suspicious Recruiter Emails',
+    severity: 'High',
+    summary:
+      'Impersonators reach out using free personal webmail accounts or deceptive lookalike sender addresses that fail corporate domain checks.',
+    redFlags: [
+      'Recruiter emails from @gmail.com, @yahoo.com, or free webmail providers',
+      'Extra hyphens or subtle typos in sender domain (@company-careers-hr.com)',
+      'Display name says an MNC brand while the underlying @domain is unrelated',
     ],
     example:
       '"From: hr.novatech.careers@gmail.com — We reviewed your profile and selected you directly for Remote Intern."',
   },
   {
-    id: 'unrealistic-salary',
-    title: 'Unrealistic Salary Promises',
+    id: 'fake-websites',
+    title: 'Fake Company Websites & Lookalike Portals',
     severity: 'High',
     summary:
-      'Luring students with abnormally high stipends or daily payouts for minimal effort and zero experience.',
+      'Cloned career portals imitate established tech brands on newly registered domains or unsecured HTTP links to harvest credentials.',
     redFlags: [
-      'Stipends 3x–5x above market rates for 1–2 hours of daily work',
-      '"Earn Rs. 5,000/day by reviewing apps or simple data entry"',
-      'Guaranteed placement without technical evaluation',
+      'Missing HTTPS, broken links, or copied generic marketing text across pages',
+      'Shortened URLs (bit.ly / tinyurl) hiding the true destination portal',
+      'Career page domain differs from the official corporate homepage',
+    ],
+    example:
+      '"Apply exclusively through https://bit.ly/corp-onboarding-portal or http://techcorp-careers-verify.example"',
+  },
+  {
+    id: 'wfh-scams',
+    title: 'Work-from-Home & Task-Payment Traps',
+    severity: 'High',
+    summary:
+      'Inflated daily-payout remote listings lure students into fake data-entry, app-rating, or money/package-forwarding schemes.',
+    redFlags: [
+      '"Earn Rs. 5,000/day by liking posts, data entry, or reviewing apps"',
+      'Stipends 3x–5x above market rates for 1–2 hours of daily effort',
+      'Prepaid "task recharge" schemes where payouts lock until you deposit more',
     ],
     example:
       '"Part-time Remote Intern: Earn Rs. 90,000/month working just 2 hours a day. No skills or interview required."',
   },
   {
     id: 'pii-theft',
-    title: 'Personal Information Theft',
+    title: 'Identity Theft & Sensitive Document Harvesting',
     severity: 'Critical',
     summary:
-      'Harvesting sensitive government IDs, banking credentials, or OTPs disguised as KYC or background verification.',
+      'Harvesting sensitive government IDs, banking credentials, or OTPs disguised as mandatory pre-interview KYC verification.',
     redFlags: [
-      'Asking for Aadhaar, PAN, SSN, or passport scans prior to any interview',
+      'Asking for Aadhaar, PAN, SSN, or passport scans prior to any formal offer',
       'Requesting bank login credentials, card CVVs, or verification OTPs',
-      'Links to unencrypted forms asking for financial details',
+      'Links to Google Forms / third-party sheets collecting tax & bank numbers',
     ],
     example:
       '"Upload front/back of Aadhaar, PAN, and cancelled cheque to complete pre-interview HR verification."',
-  },
-  {
-    id: 'fake-certificate',
-    title: 'Fake Internship Certificates',
-    severity: 'Medium',
-    summary:
-      'Targeting college students who need mandatory internship credits by selling worthless certificates.',
-    redFlags: [
-      'Selling "guaranteed internship completion certificates" for a fee',
-      'No real engineering/product mentorship or project deliverables',
-      'Pressure tactics targeting academic submission deadlines',
-    ],
-    example:
-      '"Complete our 15-day self-paced program for Rs. 2,500 and receive an ISO-certified industry internship letter."',
   },
 ];
 

@@ -3,6 +3,24 @@
  * Aligns frontend payloads with future FastAPI Pydantic schemas & MongoDB documents.
  */
 
+export const USER_ROLES = {
+  ADMIN: 'admin',
+  STUDENT: 'student',
+  RECRUITER: 'recruiter',
+};
+
+export const LISTING_STATUSES = {
+  PENDING: 'Pending',
+  ACTIVE: 'Active',
+  REJECTED: 'Rejected',
+};
+
+export function getRoleHomePath(role) {
+  if (role === USER_ROLES.ADMIN) return '/admin/dashboard';
+  if (role === USER_ROLES.RECRUITER) return '/recruiter/dashboard';
+  return '/student/dashboard';
+}
+
 export const RISK_LEVELS = {
   LOW: 'Low Risk',
   MEDIUM: 'Medium Risk',

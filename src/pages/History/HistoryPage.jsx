@@ -18,14 +18,14 @@ export function HistoryPage() {
 
   return (
     <DashboardLayout
-      title="Analysis History"
-      subtitle="Search, filter, sort, and manage all stored opportunity assessments"
+      title="Scan History"
+      subtitle="Search, filter, sort, and manage all previously checked job opportunities"
     >
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#8F9FA6]/16">
           <p className="text-xs text-[#8F9FA6]">
             <span className="text-[#F2F6F5] font-semibold font-mono">{analyses.length}</span> stored{' '}
-            {analyses.length === 1 ? 'analysis' : 'analyses'} in local workspace
+            {analyses.length === 1 ? 'scan' : 'scans'} in your account
           </p>
           <Button
             asChild
@@ -34,7 +34,7 @@ export function HistoryPage() {
           >
             <Link to="/analyze">
               <ScanSearch className="w-4 h-4" />
-              New Analysis
+              Check a Job
             </Link>
           </Button>
         </div>

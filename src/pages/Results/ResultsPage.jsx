@@ -10,8 +10,10 @@ import {
   Building2,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileText,
   Fingerprint,
+  Flag,
   Info,
   ScanSearch,
   ShieldAlert,
@@ -79,6 +81,8 @@ export function ResultsPage() {
 
   const isSaved = savedIds.includes(analysis.id);
   const riskMeta = getRiskMeta(analysis.riskScore);
+  const rawOriginalUrl = (analysis.input.applicationUrl || analysis.input.companyWebsite || '').trim();
+  const originalJobUrl = /^https?:\/\//i.test(rawOriginalUrl) ? rawOriginalUrl : '';
 
   const getContributionColor = (score, max) => {
     const ratio = max > 0 ? score / max : 0;
@@ -133,6 +137,17 @@ export function ResultsPage() {
               {analysis.input.companyName} · {analysis.input.jobType} ({analysis.input.workMode})
               {analysis.input.jobLocation ? ` · ${analysis.input.jobLocation}` : ''}
             </p>
+            {originalJobUrl && (
+              <a
+                href={originalJobUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-mono text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline pt-0.5"
+              >
+                <span>Original Posting URL</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -146,7 +161,17 @@ export function ResultsPage() {
               }
             >
               <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current text-[#2EF2B8]' : ''}`} />
-              {isSaved ? 'Saved' : 'Save Opportunity'}
+              {isSaved ? 'Saved' : 'Save Job'}
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              className="rounded-md border-[#FF4D6A]/35 bg-[#0E1318] hover:bg-[#FF4D6A]/12 text-[#FF4D6A]"
+            >
+              <Link to={`/report?from=${analysis.id}`}>
+                <Flag className="w-4 h-4" />
+                Report Scam
+              </Link>
             </Button>
             <Button
               variant="outline"

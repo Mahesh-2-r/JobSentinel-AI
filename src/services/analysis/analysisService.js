@@ -1,6 +1,6 @@
 /**
- * Opportunity Analysis Service
- * Provides an async service boundary between UI and the scoring engine / future FastAPI backend.
+ * Opportunity Analysis & Scam Reporting Service
+ * Provides an async service boundary between UI and the scoring engine / FastAPI backend.
  */
 
 import { API_CONFIG } from '../../config/api';
@@ -17,16 +17,24 @@ export const SCANNING_STAGES = [
 ];
 
 export async function analyzeOpportunity(opportunityInput, onStageChange) {
+  if (!opportunityInput || !opportunityInput.jobDescription?.trim()) {
+    throw new Error('Job description text is required to run fraud detection.');
+  }
+
   if (!API_CONFIG.USE_MOCK_ANALYSIS) {
-    return apiRequest(API_CONFIG.ENDPOINTS.ANALYZE_OPPORTUNITY, {
+    const response = await apiRequest(API_CONFIG.ENDPOINTS.ANALYZE_OPPORTUNITY, {
       method: 'POST',
       body: JSON.stringify(opportunityInput),
     });
+    if (!response || typeof response.riskScore !== 'number') {
+      throw new Error('Analysis service returned an invalid response payload.');
+    }
+    return response;
   }
 
   for (let i = 0; i < SCANNING_STAGES.length; i += 1) {
     if (onStageChange) onStageChange(i);
-    await new Promise((resolve) => setTimeout(resolve, 420));
+    await new Promise((resolve) => setTimeout(resolve, 360));
   }
 
   const evaluation = evaluateOpportunityRisk(opportunityInput);
@@ -35,15 +43,41 @@ export async function analyzeOpportunity(opportunityInput, onStageChange) {
   return {
     id,
     analyzedAt: new Date().toISOString(),
-    input: opportunityInput,
+    input: { ...opportunityInput },
     ...evaluation,
+  };
+}
+
+export async function submitScamReport(reportInput) {
+  if (!reportInput?.companyName?.trim() || !reportInput?.jobTitle?.trim() || !reportInput?.description?.trim()) {
+    throw new Error('Company name, job title, and suspicious activity description are required.');
+  }
+
+  if (!API_CONFIG.USE_MOCK_ANALYSIS) {
+    const response = await apiRequest(API_CONFIG.ENDPOINTS.SCAM_REPORTS, {
+      method: 'POST',
+      body: JSON.stringify(reportInput),
+    });
+    if (!response || !response.id) {
+      throw new Error('Scam report submission failed on server.');
+    }
+    return response;
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 320));
+
+  return {
+    id: `rep-${Date.now().toString().slice(-6)}`,
+    submittedAt: new Date().toISOString(),
+    status: 'Recorded Locally',
+    ...reportInput,
   };
 }
 
 export function downloadAnalysisReport(analysis) {
   const lines = [
     '============================================================',
-    'SCAMSHIELD AI — INDICATIVE RECRUITMENT RISK REPORT (DEMO)',
+    'SCAMSHIELD AI — INDICATIVE RECRUITMENT RISK REPORT',
     '============================================================',
     `Report ID      : ${analysis.id}`,
     `Analyzed Date  : ${new Date(analysis.analyzedAt).toLocaleString()}`,
@@ -51,6 +85,7 @@ export function downloadAnalysisReport(analysis) {
     `Company        : ${analysis.input.companyName}`,
     `Job Type       : ${analysis.input.jobType} (${analysis.input.workMode})`,
     `Location       : ${analysis.input.jobLocation || 'Not specified'}`,
+    `Job URL        : ${analysis.input.applicationUrl || analysis.input.companyWebsite || 'Not provided'}`,
     `Recruiter      : ${analysis.input.recruiterName || 'N/A'} <${analysis.input.recruiterEmail || 'N/A'}>`,
     `Compensation   : ${analysis.input.salaryAmount || 'Not specified'} (${analysis.input.paymentFrequency})`,
     '------------------------------------------------------------',

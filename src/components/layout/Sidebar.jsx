@@ -3,15 +3,18 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  Flag,
   History,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
+  PlusCircle,
   ScanSearch,
-  Settings,
-  ShieldAlert,
+  UserCircle,
+  Users,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -19,21 +22,67 @@ import { StatusIndicator } from '@/components/ui/status-indicator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Logo } from '../shared/Logo';
 import { ConfirmDialog } from '../shared/ConfirmDialog';
+import { USER_ROLES } from '../../models/opportunity';
 import { useApp } from '../../context/AppContext';
 
-const SIDEBAR_ITEMS = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/analyze', label: 'Analyze Opportunity', icon: ScanSearch },
-  { to: '/history', label: 'Analysis History', icon: History },
-  { to: '/saved', label: 'Saved Opportunities', icon: Bookmark },
-  { to: '/awareness', label: 'Scam Awareness', icon: ShieldAlert },
-  { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '/support', label: 'Help & Support', icon: HelpCircle },
+const STUDENT_NAV = [
+  { to: '/student/dashboard', aliases: ['/dashboard'], label: 'Overview', icon: LayoutDashboard },
+  { to: '/analyze', aliases: ['/student/analyze'], label: 'Check a Job', icon: ScanSearch },
+  { to: '/history', aliases: ['/student/history'], label: 'Scan History', icon: History },
+  { to: '/saved', aliases: ['/student/saved'], label: 'Saved Jobs', icon: Bookmark },
+  { to: '/report', aliases: ['/student/report'], label: 'Report a Scam', icon: Flag },
+  { to: '/awareness', aliases: ['/student/awareness'], label: 'Safety Guide', icon: BookOpen },
+  { to: '/settings', aliases: ['/profile', '/student/profile'], label: 'Profile', icon: UserCircle },
+];
+
+const RECRUITER_NAV = [
+  { to: '/recruiter/dashboard', label: 'Recruiter Overview', icon: LayoutDashboard },
+  { to: '/recruiter/submit', label: 'Submit Job Listing', icon: PlusCircle },
+  { to: '/recruiter/listings', label: 'Manage Listings', icon: ClipboardList },
+  { to: '/recruiter/profile', label: 'Profile & Company', icon: UserCircle },
+];
+
+const ADMIN_NAV = [
+  { to: '/admin/dashboard', label: 'Admin Overview', icon: LayoutDashboard },
+  { to: '/admin/users', label: 'User Management', icon: Users },
+  { to: '/admin/reports', label: 'Scam Reports', icon: Flag },
+  { to: '/admin/listings', label: 'Job Listings', icon: ClipboardList },
+  { to: '/admin/profile', label: 'Profile', icon: UserCircle },
 ];
 
 function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, onLogoutClick }) {
-  const { user, savedIds } = useApp();
+  const { user, verifiedRole, savedIds, reports, recruiterListings, adminOverview } = useApp();
   const location = useLocation();
+
+  const navItems =
+    verifiedRole === USER_ROLES.ADMIN
+      ? ADMIN_NAV
+      : verifiedRole === USER_ROLES.RECRUITER
+      ? RECRUITER_NAV
+      : STUDENT_NAV;
+
+  const profileRoute =
+    verifiedRole === USER_ROLES.ADMIN
+      ? '/admin/profile'
+      : verifiedRole === USER_ROLES.RECRUITER
+      ? '/recruiter/profile'
+      : '/settings';
+
+  const roleHeaderLabel =
+    verifiedRole === USER_ROLES.ADMIN
+      ? 'Admin Console'
+      : verifiedRole === USER_ROLES.RECRUITER
+      ? 'Recruiter Portal'
+      : 'Student Console';
+
+  const getBadgeCount = (to) => {
+    if (to === '/saved') return savedIds.length;
+    if (to === '/report') return reports.length;
+    if (to === '/recruiter/listings') return recruiterListings.length;
+    if (to === '/admin/reports') return adminOverview?.metrics?.reportedScams || 0;
+    if (to === '/admin/listings') return adminOverview?.listings?.length || 0;
+    return 0;
+  };
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -72,15 +121,19 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
           {!collapsed && (
             <div className="px-2.5 pb-2.5 flex items-center justify-between">
               <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-[#586972]">
-                Command Console
+                {roleHeaderLabel}
               </span>
               <StatusIndicator state="active" size="sm" />
             </div>
           )}
 
-          {SIDEBAR_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.to;
+            const isActive =
+              location.pathname === item.to ||
+              (item.aliases && item.aliases.includes(location.pathname));
+
+            const badgeCount = getBadgeCount(item.to);
 
             const linkNode = (
               <NavLink
@@ -101,16 +154,12 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
                   />
                 )}
                 <span className="relative z-10 flex items-center gap-3 min-w-0">
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#2EF2B8]' : ''
-                    }`}
-                  />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#2EF2B8]' : ''}`} />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && item.to === '/saved' && savedIds.length > 0 && (
+                {!collapsed && badgeCount > 0 && (
                   <span className="relative z-10 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#2EF2B8]/12 border border-[#2EF2B8]/35 text-[#2EF2B8]">
-                    {savedIds.length}
+                    {badgeCount}
                   </span>
                 )}
               </NavLink>
@@ -136,7 +185,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
         {/* Bottom User Profile & Logout */}
         <div className="p-2.5 border-t border-[#8F9FA6]/16 space-y-2 shrink-0">
           <Link
-            to="/settings"
+            to={profileRoute}
             onClick={onCloseMobile}
             className={`flex items-center ${
               collapsed ? 'justify-center p-2' : 'gap-3 p-2.5'
@@ -150,7 +199,7 @@ function SidebarContent({ collapsed = false, onToggleCollapse, onCloseMobile, on
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-[#F2F6F5] truncate">{user.fullName}</p>
-                <p className="text-[11px] text-[#8F9FA6] truncate">{user.role}</p>
+                <p className="text-[11px] text-[#8F9FA6] truncate">{user.email}</p>
               </div>
             )}
           </Link>
@@ -211,7 +260,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         onClose={() => setLogoutConfirm(false)}
         onConfirm={handleConfirmLogout}
         title="Sign Out"
-        message="Sign out of the ScamShield AI demo workspace and return to the login screen?"
+        message="Sign out of your ScamShield AI session and return to the sign-in screen?"
         confirmLabel="Sign Out"
       />
     </>

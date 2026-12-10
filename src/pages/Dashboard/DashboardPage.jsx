@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
   ArrowRight,
+  Bookmark,
   BookOpen,
+  ExternalLink,
+  Flag,
   History,
   Layers,
   RotateCcw,
@@ -14,22 +16,31 @@ import {
 import { Button } from '@/components/ui/button';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { StatCard } from '../../components/shared/StatCard';
+import { RiskBadge } from '../../components/shared/RiskBadge';
+import { EmptyState } from '../../components/shared/EmptyState';
 import { ConfirmDialog } from '../../components/shared/ConfirmDialog';
 import { MagneticButton } from '../../components/motion/MagneticButton';
 import { RiskDistributionChart } from '../../components/charts/RiskDistributionChart';
 import { WeeklyActivityChart } from '../../components/charts/WeeklyActivityChart';
 import { RiskCategoryChart } from '../../components/charts/RiskCategoryChart';
 import { AnalysesTable } from '../../components/tables/AnalysesTable';
-import { WEEKLY_ACTIVITY_DATA } from '../../data/mockData';
 import { useApp } from '../../context/AppContext';
 
 export function DashboardPage() {
-  const { analyses, savedIds, stats, toggleSaveOpportunity, deleteAnalysis } = useApp();
+  const {
+    analyses,
+    savedIds,
+    savedAnalyses,
+    stats,
+    weeklyActivity,
+    toggleSaveOpportunity,
+    deleteAnalysis,
+  } = useApp();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [riskFilter, setRiskFilter] = useState('all');
   const navigate = useNavigate();
 
-  const highPct = stats.total > 0 ? Math.round((stats.high / stats.total) * 100) : 0;
+  const fraudPct = stats.total > 0 ? Math.round((stats.high / stats.total) * 100) : 0;
   const lowPct = stats.total > 0 ? Math.round((stats.low / stats.total) * 100) : 0;
 
   const toggleStatFilter = (filterKey) => {
@@ -38,20 +49,20 @@ export function DashboardPage() {
 
   return (
     <DashboardLayout
-      title="Threat Intelligence Command Center"
-      subtitle="Monitor analysed opportunities, risk distributions, and detected fraud patterns"
+      title="Overview"
+      subtitle="Live workspace metrics, risk distribution, saved jobs, and scan activity"
     >
       <div className="space-y-8">
-        {/* Command Action Header */}
+        {/* Quick Access Command Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-[#8F9FA6]/16">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#2EF2B8]">
-              <span>Workspace Overview</span>
+              <span>Workspace Summary</span>
               <span className="text-[#586972]">·</span>
-              <span className="text-[#C8FF3D]">Live Demo Telemetry</span>
+              <span className="text-[#C8FF3D]">Calculated From Account Data</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-display font-bold text-[#F2F6F5] tracking-tight">
-              Evaluate an opportunity or filter stored reports below
+              Check a new job opportunity or inspect recent risk trends
             </h2>
           </div>
 
@@ -63,7 +74,7 @@ export function DashboardPage() {
               >
                 <Link to="/analyze">
                   <ScanSearch className="w-4 h-4" />
-                  Analyze a Job
+                  Check a Job
                 </Link>
               </Button>
             </MagneticButton>
@@ -72,9 +83,9 @@ export function DashboardPage() {
               variant="outline"
               className="rounded-md border-[#8F9FA6]/25 bg-[#0E1318] hover:bg-[#141B22] text-[#F2F6F5]"
             >
-              <Link to="/history">
-                <History className="w-4 h-4 text-[#2EF2B8]" />
-                History
+              <Link to="/report">
+                <Flag className="w-4 h-4 text-[#FF4D6A]" />
+                Report a Scam
               </Link>
             </Button>
             <Button
@@ -84,30 +95,30 @@ export function DashboardPage() {
             >
               <Link to="/awareness">
                 <BookOpen className="w-4 h-4" />
-                Scam Guide
+                Safety Guide
               </Link>
             </Button>
           </div>
         </div>
 
-        {/* 4 Interactive KPI Tiles */}
+        {/* 4 Exact Dashboard Statistics (Calculated From Real Data) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard
-            title="Total Analyses"
+            title="Jobs Scanned"
             value={stats.total}
-            subtitle="Click to show all records"
-            trend="+3 this week"
-            trendUp
+            subtitle="Total opportunities analysed"
+            trend={stats.total === 0 ? 'No scans yet' : `${stats.medium} medium risk`}
+            trendUp={stats.total > 0}
             icon={Layers}
             tone="mint"
             active={riskFilter === 'all'}
             onClick={() => setRiskFilter('all')}
           />
           <StatCard
-            title="High Risk"
+            title="Fraud Detected"
             value={stats.high}
-            subtitle="Score 61–100 (click to filter)"
-            trend={`${highPct}% of total`}
+            subtitle="High-risk results (61–100)"
+            trend={`${fraudPct}% of scans`}
             trendUp={false}
             icon={ShieldAlert}
             tone="red"
@@ -115,21 +126,20 @@ export function DashboardPage() {
             onClick={() => toggleStatFilter('high')}
           />
           <StatCard
-            title="Medium Risk"
-            value={stats.medium}
-            subtitle="Score 31–60 (click to filter)"
-            trend="Verify sources"
-            trendUp={false}
-            icon={AlertTriangle}
-            tone="amber"
-            active={riskFilter === 'medium'}
-            onClick={() => toggleStatFilter('medium')}
+            title="Saved Jobs"
+            value={stats.saved}
+            subtitle="Bookmarked opportunities"
+            trend="Open Saved Jobs"
+            trendUp
+            icon={Bookmark}
+            tone="blue"
+            onClick={() => navigate('/saved')}
           />
           <StatCard
-            title="Low Risk"
+            title="Low-risk Results"
             value={stats.low}
-            subtitle="Score 0–30 (click to filter)"
-            trend={`${lowPct}% of total`}
+            subtitle="Opportunities scored 0–30"
+            trend={`${lowPct}% of scans`}
             trendUp
             icon={ShieldCheck}
             tone="emerald"
@@ -138,13 +148,13 @@ export function DashboardPage() {
           />
         </div>
 
-        {/* Unified Telemetry Grid */}
+        {/* Risk Distribution & Dynamic Telemetry Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y lg:divide-y-0 lg:divide-x divide-[#8F9FA6]/14">
           <div className="lg:col-span-4 p-5 sm:p-6 flex flex-col justify-between gap-2">
             <div className="mb-2">
               <h3 className="text-sm font-semibold text-[#F2F6F5]">Risk Distribution</h3>
               <p className="text-xs text-[#8F9FA6] mt-0.5">
-                Low, medium, and high risk proportions
+                Low, medium, and high risk breakdown
               </p>
             </div>
             <RiskDistributionChart stats={stats} />
@@ -152,35 +162,109 @@ export function DashboardPage() {
 
           <div className="lg:col-span-4 p-5 sm:p-6 gap-2">
             <div className="mb-3">
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">Weekly Activity</h3>
+              <h3 className="text-sm font-semibold text-[#F2F6F5]">7-Day Scan Activity</h3>
               <p className="text-xs text-[#8F9FA6] mt-0.5">
-                Illustrative 7-day scanning volume
+                Derived from your actual scan timestamps
               </p>
             </div>
-            <WeeklyActivityChart data={WEEKLY_ACTIVITY_DATA} />
+            <WeeklyActivityChart data={weeklyActivity} />
           </div>
 
           <div className="lg:col-span-4 p-5 sm:p-6 gap-2">
             <div className="mb-3">
-              <h3 className="text-sm font-semibold text-[#F2F6F5]">Risk Category Breakdown</h3>
+              <h3 className="text-sm font-semibold text-[#F2F6F5]">Triggered Risk Pillars</h3>
               <p className="text-xs text-[#8F9FA6] mt-0.5">
-                Triggered rules across stored reports
+                Indicators detected across your scans
               </p>
             </div>
             <RiskCategoryChart analyses={analyses} />
           </div>
         </div>
 
-        {/* Recent Analyses Section */}
+        {/* Recently Saved Jobs */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
+                Recently Saved Jobs
+              </h3>
+              <p className="text-xs text-[#8F9FA6] mt-0.5">
+                Pinned opportunities with direct report and original link access
+              </p>
+            </div>
+            <Link
+              to="/saved"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
+            >
+              All Saved Jobs <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {savedAnalyses.length === 0 ? (
+            <EmptyState
+              icon={Bookmark}
+              title="No saved jobs yet"
+              description="Save analysed opportunities from Scan History or Result reports to access them quickly here."
+              actionLabel="Check a Job"
+              onAction={() => navigate('/analyze')}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 border border-[#8F9FA6]/16 rounded-lg bg-[#0E1318] divide-y md:divide-y-0 md:divide-x divide-[#8F9FA6]/14">
+              {savedAnalyses.slice(0, 3).map((item) => {
+                const rawUrl = item.input.applicationUrl || item.input.companyWebsite || '';
+                const validUrl = /^https?:\/\//i.test(rawUrl.trim()) ? rawUrl.trim() : '';
+                return (
+                  <div key={item.id} className="p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <RiskBadge score={item.riskScore} level={item.riskLevel} />
+                        <span className="font-mono text-xs text-[#F2F6F5]">
+                          {item.riskScore}/100
+                        </span>
+                      </div>
+                      <Link
+                        to={`/results/${item.id}`}
+                        className="block text-sm font-semibold text-[#F2F6F5] hover:text-[#2EF2B8] transition-colors truncate"
+                      >
+                        {item.input.jobTitle}
+                      </Link>
+                      <p className="text-xs text-[#8F9FA6] truncate">{item.input.companyName}</p>
+                    </div>
+                    <div className="pt-3 border-t border-[#8F9FA6]/12 flex items-center justify-between gap-2 text-xs">
+                      <Link
+                        to={`/results/${item.id}`}
+                        className="text-[#2EF2B8] hover:text-[#C8FF3D] font-medium"
+                      >
+                        View Result →
+                      </Link>
+                      {validUrl && (
+                        <a
+                          href={validUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[#8F9FA6] hover:text-[#F2F6F5]"
+                        >
+                          Job URL <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Recent Job Analyses Table */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <div>
                 <h3 className="text-base font-display font-semibold text-[#F2F6F5]">
-                  Recent Analysis History
+                  Recent Job Analyses
                 </h3>
                 <p className="text-xs text-[#8F9FA6] mt-0.5">
-                  Search, filter, sort, and inspect full risk reports
+                  Search, filter, sort, and inspect your scanned opportunities
                 </p>
               </div>
               {riskFilter !== 'all' && (
@@ -198,7 +282,8 @@ export function DashboardPage() {
               to="/history"
               className="inline-flex items-center gap-1 text-xs font-medium text-[#2EF2B8] hover:text-[#C8FF3D] hover:underline"
             >
-              Full History <ArrowRight className="w-3.5 h-3.5" />
+              <History className="w-3.5 h-3.5" />
+              Scan History <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -211,6 +296,7 @@ export function DashboardPage() {
             onDeleteRequest={(item) => setDeleteTarget(item)}
             pageSize={5}
             onEmptyAction={() => navigate('/analyze')}
+            emptyActionLabel="Check a Job"
           />
         </div>
       </div>
@@ -219,13 +305,13 @@ export function DashboardPage() {
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => deleteTarget && deleteAnalysis(deleteTarget.id)}
-        title="Delete Analysis Entry"
+        title="Delete Scan Record"
         message={
           deleteTarget
-            ? `Remove "${deleteTarget.input.jobTitle}" at ${deleteTarget.input.companyName} from your analysis history?`
+            ? `Remove "${deleteTarget.input.jobTitle}" at ${deleteTarget.input.companyName} from your scan history?`
             : ''
         }
-        confirmLabel="Delete Entry"
+        confirmLabel="Delete Scan"
       />
     </DashboardLayout>
   );
