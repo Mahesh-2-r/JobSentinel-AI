@@ -1,0 +1,151 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root,
+.dark {
+  --radius: 0.5rem;
+
+  /* ScamShield Futuristic Cyber-Intelligence Palette */
+  --bg-midnight: #080B0E;
+  --bg-charcoal: #0E1318;
+  --bg-elevated: #141B22;
+  --bg-hover: #1A232C;
+  --accent-mint: #2EF2B8;
+  --accent-mint-hover: #1CD6A0;
+  --accent-mint-soft: #8BF8D6;
+  --accent-lime: #C8FF3D;
+  --text-primary: #F2F6F5;
+  --text-secondary: #8F9FA6;
+  --text-muted: #586972;
+
+  /* Risk Classification Palette */
+  --risk-low: #2EF2B8;
+  --risk-medium: #F5A623;
+  --risk-high: #FF4D6A;
+
+  /* Semantic Mapping */
+  --background: #080B0E;
+  --foreground: #F2F6F5;
+  --card: #0E1318;
+  --card-foreground: #F2F6F5;
+  --popover: #0E1318;
+  --popover-foreground: #F2F6F5;
+  --primary: #2EF2B8;
+  --primary-foreground: #080B0E;
+  --secondary: #141B22;
+  --secondary-foreground: #F2F6F5;
+  --muted: #141B22;
+  --muted-foreground: #8F9FA6;
+  --accent: #141B22;
+  --accent-foreground: #F2F6F5;
+  --destructive: #FF4D6A;
+  --destructive-foreground: #080B0E;
+  --border: rgba(143, 159, 166, 0.16);
+  --input: rgba(143, 159, 166, 0.22);
+  --ring: rgba(46, 242, 184, 0.45);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #080B0E;
+    color: #F2F6F5;
+  }
+
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: #080B0E;
+    color: #F2F6F5;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #080B0E;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #1A232C;
+    border-radius: 9999px;
+    border: 2px solid #080B0E;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2EF2B8;
+  }
+}
+
+/* Crisp Cyber-Editorial Surfaces */
+.surface-panel {
+  background-color: #0E1318;
+  border: 1px solid rgba(143, 159, 166, 0.16);
+}
+
+.surface-elevated {
+  background-color: #141B22;
+  border: 1px solid rgba(143, 159, 166, 0.2);
+}
+
+.signal-grid {
+  background-image:
+    linear-gradient(to right, rgba(46, 242, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(46, 242, 184, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.signal-dots {
+  background-image: radial-gradient(rgba(143, 159, 166, 0.14) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.text-gradient-mint {
+  background: linear-gradient(110deg, #F2F6F5 0%, #8BF8D6 55%, #C8FF3D 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
