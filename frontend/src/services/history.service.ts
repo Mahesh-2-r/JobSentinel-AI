@@ -1,13 +1,13 @@
 import { getDashboardHistoryFromApi, USE_MOCK } from '@/services/api';
 import { createSeedHistoryRecords } from '@/mocks/history.mock';
-import { STUDENT_SAFETY_TIPS } from '@/mocks/dashboard.mock';
+import { JOB_SEEKER_SAFETY_TIPS } from '@/mocks/dashboard.mock';
 import { getCachedScans } from '@/services/job.service';
 import type { AnalysisResult } from '@/types/analysis.types';
 
 const HISTORY_STORAGE_KEY = 'jobsentinel_scans_v1';
 
-export function getStudentSafetyTips() {
-  return STUDENT_SAFETY_TIPS;
+export function getJobSeekerSafetyTips() {
+  return JOB_SEEKER_SAFETY_TIPS;
 }
 
 export function loadInitialHistoryScans(): AnalysisResult[] {

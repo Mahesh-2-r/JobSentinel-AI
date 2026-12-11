@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2, ShieldAlert } from 'lucide-react';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
@@ -44,12 +44,12 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('@/pages/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 );
-const StudentDashboardPage = lazy(() =>
+const JobSeekerDashboardPage = lazy(() =>
   import('@/pages/student/StudentDashboardPage').then((m) => ({
     default: m.StudentDashboardPage,
   }))
 );
-const StudentHistoryPage = lazy(() =>
+const JobSeekerHistoryPage = lazy(() =>
   import('@/pages/student/StudentHistoryPage').then((m) => ({
     default: m.StudentHistoryPage,
   }))
@@ -83,7 +83,7 @@ function RouteFallback() {
       className="flex min-h-[60vh] items-center justify-center px-4"
     >
       <div className="inline-flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-medium text-[#475569] shadow-2xs">
-        <Loader2 className="h-4 w-4 animate-spin text-[#315EF5]" />
+        <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
         <span>Loading view...</span>
       </div>
     </div>
@@ -97,7 +97,7 @@ function NotFoundPage() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FEF3F2] border border-[#FECDCA] text-[#E5484D]">
           <ShieldAlert className="w-7 h-7" />
         </div>
-        <h1 className="text-3xl font-bold text-[#101B36]">404 — Page Not Found</h1>
+        <h1 className="text-3xl font-bold text-[#111827]">404 — Page Not Found</h1>
         <p className="text-sm text-[#475569]">
           The page you requested does not exist on JobSentinel AI.
         </p>
@@ -115,7 +115,7 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        {/* Pure Public Static / Marketing Pages (no axios, no mocks, no motion on initial load) */}
+        {/* Pure Public Static / Marketing Pages */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
@@ -131,55 +131,55 @@ export function AppRoutes() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/admin/login" element={<AdminLoginPage />} />
 
-          {/* Role-Protected Student Workspace */}
+          {/* Role-Protected Job Seeker Workspace */}
           <Route
-            path="/student/dashboard"
+            path="/job-seeker/dashboard"
             element={
-              <ProtectedRoute allowedRole="student">
-                <StudentDashboardPage />
+              <ProtectedRoute allowedRole="job_seeker">
+                <JobSeekerDashboardPage />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/scan"
+            path="/job-seeker/scan"
             element={
-              <ProtectedRoute allowedRole="student">
-                <ScanPage variant="student" />
+              <ProtectedRoute allowedRole="job_seeker">
+                <ScanPage variant="job_seeker" />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/analysis/:id"
+            path="/job-seeker/analysis/:id"
             element={
-              <ProtectedRoute allowedRole="student">
-                <AnalysisResultPage variant="student" />
+              <ProtectedRoute allowedRole="job_seeker">
+                <AnalysisResultPage variant="job_seeker" />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/history"
+            path="/job-seeker/history"
             element={
-              <ProtectedRoute allowedRole="student">
-                <StudentHistoryPage />
+              <ProtectedRoute allowedRole="job_seeker">
+                <JobSeekerHistoryPage />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/report-scam"
+            path="/job-seeker/report-scam"
             element={
-              <ProtectedRoute allowedRole="student">
+              <ProtectedRoute allowedRole="job_seeker">
                 <ReportScamPage />
               </ProtectedRoute>
             }
           />
 
-          {/* Coming Soon Secondary Student Pages */}
+          {/* Coming Soon Secondary Job Seeker Pages */}
           <Route
-            path="/student/saved-jobs"
+            path="/job-seeker/saved-jobs"
             element={
-              <ProtectedRoute allowedRole="student">
+              <ProtectedRoute allowedRole="job_seeker">
                 <ComingSoonPage
-                  variant="student"
+                  variant="job_seeker"
                   title="Saved Jobs"
                   phaseLabel="Coming soon"
                   description="Dedicated saved jobs library and comparison view is coming soon."
@@ -188,37 +188,37 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="/student/safety-guidelines"
+            path="/job-seeker/safety-guidelines"
             element={
-              <ProtectedRoute allowedRole="student">
+              <ProtectedRoute allowedRole="job_seeker">
                 <ComingSoonPage
-                  variant="student"
+                  variant="job_seeker"
                   title="Safety Guidelines"
                   phaseLabel="Coming soon"
-                  description="Interactive student safety checklist and guides inside the portal are coming soon."
+                  description="Interactive job seeker safety checklist and guides inside the portal are coming soon."
                 />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/profile"
+            path="/job-seeker/profile"
             element={
-              <ProtectedRoute allowedRole="student">
+              <ProtectedRoute allowedRole="job_seeker">
                 <ComingSoonPage
-                  variant="student"
+                  variant="job_seeker"
                   title="My Profile"
                   phaseLabel="Coming soon"
-                  description="Student profile editor is coming soon."
+                  description="Job Seeker profile editor is coming soon."
                 />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/student/settings"
+            path="/job-seeker/settings"
             element={
-              <ProtectedRoute allowedRole="student">
+              <ProtectedRoute allowedRole="job_seeker">
                 <ComingSoonPage
-                  variant="student"
+                  variant="job_seeker"
                   title="Settings"
                   phaseLabel="Coming soon"
                   description="Notification and account settings are coming soon."
@@ -226,6 +226,16 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+
+          {/* Legacy /student/* redirects to /job-seeker/* */}
+          <Route path="/student/dashboard" element={<Navigate to="/job-seeker/dashboard" replace />} />
+          <Route path="/student/scan" element={<Navigate to="/job-seeker/scan" replace />} />
+          <Route path="/student/history" element={<Navigate to="/job-seeker/history" replace />} />
+          <Route path="/student/report-scam" element={<Navigate to="/job-seeker/report-scam" replace />} />
+          <Route path="/student/saved-jobs" element={<Navigate to="/job-seeker/saved-jobs" replace />} />
+          <Route path="/student/safety-guidelines" element={<Navigate to="/job-seeker/safety-guidelines" replace />} />
+          <Route path="/student/profile" element={<Navigate to="/job-seeker/profile" replace />} />
+          <Route path="/student/settings" element={<Navigate to="/job-seeker/settings" replace />} />
 
           {/* Role-Protected Admin Workspace */}
           <Route

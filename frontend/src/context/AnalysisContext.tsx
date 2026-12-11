@@ -135,7 +135,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   );
 
   const submitReport = useCallback(async (input: CreateScamReportInput) => {
-    const created = await submitScamReport(input, 'student');
+    const created = await submitScamReport(input, 'job_seeker');
     setReports((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
     return created;
   }, []);

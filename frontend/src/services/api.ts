@@ -371,7 +371,7 @@ function inferReportReason(description: string, jobUrl?: string): string {
 
 export function buildFastApiReportPayload(
   input: Omit<ScamReport, 'id' | 'status' | 'submittedAt'>,
-  reporterRole = 'student'
+  reporterRole = 'job_seeker'
 ): BackendReportCreatePayload {
   const detailsParts = [
     input.description.trim(),
@@ -410,7 +410,7 @@ export async function getDashboardHistoryFromApi(limit = 50): Promise<BackendHis
  */
 export async function postReportToApi(
   input: Omit<ScamReport, 'id' | 'status' | 'submittedAt'>,
-  reporterRole = 'student'
+  reporterRole = 'job_seeker'
 ): Promise<BackendReportResponseDTO> {
   try {
     const payload = buildFastApiReportPayload(input, reporterRole);

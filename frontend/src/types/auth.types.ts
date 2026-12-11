@@ -1,4 +1,4 @@
-export type UserRole = 'student' | 'admin';
+export type UserRole = 'job_seeker' | 'admin';
 
 export interface AuthSession {
   isAuthenticated: boolean;

@@ -4,25 +4,27 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315EF5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F8FC] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-[transform,background-color,border-color,color,opacity] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer',
   {
     variants: {
       variant: {
-        primary: 'bg-[#315EF5] text-white hover:bg-[#254EDB]',
-        navy: 'bg-[#101B36] text-white hover:bg-[#192952]',
+        primary:
+          'bg-[#2563EB] text-white hover:bg-[#1D4ED8] dark:bg-[#2563EB] dark:hover:bg-[#3B82F6] shadow-xs',
+        navy:
+          'bg-[#111827] text-white hover:bg-[#1F2937] dark:bg-[#1E293B] dark:hover:bg-[#334155]',
         secondary:
-          'bg-white text-[#101B36] border border-[#CBD5E1] hover:bg-[#F8FAFC] hover:border-[#94A3B8]',
+          'bg-[var(--surface-card)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--surface-alt)] hover:border-[#94A3B8]',
         outline:
-          'border border-[#CBD5E1] bg-transparent text-[#101B36] hover:bg-white hover:border-[#94A3B8]',
+          'border border-[var(--border-strong)] bg-transparent text-[var(--text-primary)] hover:bg-[var(--surface-muted)] hover:border-[#94A3B8]',
         ghost:
-          'bg-transparent text-[#475569] hover:text-[#101B36] hover:bg-[#E2E8F0]/55',
+          'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)]',
         danger: 'bg-[#E5484D] text-white hover:bg-[#D1373C]',
       },
       size: {
-        sm: 'h-9 px-3.5 text-xs',
-        md: 'h-10 px-4.5 text-sm',
-        lg: 'h-11.5 px-6 text-sm',
-        icon: 'h-9 w-9',
+        sm: 'min-h-9 px-3.5 py-2 text-xs',
+        md: 'min-h-10 px-4.5 py-2 text-sm',
+        lg: 'min-h-11 px-6 py-2.5 text-sm',
+        icon: 'h-10 w-10',
       },
     },
     defaultVariants: {

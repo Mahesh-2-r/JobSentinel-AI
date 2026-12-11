@@ -25,7 +25,7 @@ export function ProtectedRoute({ allowedRole, children }: ProtectedRouteProps) {
 
   if (session.role !== allowedRole) {
     const fallbackPath =
-      session.role === 'admin' ? '/admin/dashboard' : '/student/dashboard';
+      session.role === 'admin' ? '/admin/dashboard' : '/job-seeker/dashboard';
     return <Navigate to={fallbackPath} replace />;
   }
 

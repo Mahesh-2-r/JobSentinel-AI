@@ -3,14 +3,14 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
 
 interface DashboardLayoutProps {
-  role?: 'student' | 'admin';
+  role?: 'job_seeker' | 'admin';
   title: string;
   subtitle?: string;
   children: ReactNode;
 }
 
 export function DashboardLayout({
-  role = 'student',
+  role = 'job_seeker',
   title,
   subtitle,
   children,
@@ -18,7 +18,7 @@ export function DashboardLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="min-h-screen flex bg-[#F6F8FC] text-[#101B36]">
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#111827] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
       <Sidebar
         role={role}
         mobileOpen={mobileOpen}

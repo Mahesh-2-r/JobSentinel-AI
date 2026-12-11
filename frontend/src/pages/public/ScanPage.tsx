@@ -59,7 +59,7 @@ function isValidHttpOrDomain(value?: string): boolean {
   }
 }
 
-export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'student' }) {
+export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_seeker' }) {
   const navigate = useNavigate();
   const { recordScan } = useAnalysisContext();
   const presets = useMemo(() => getSampleJobPresets(), []);
@@ -148,7 +148,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'student
       const result = await analyzeJobOpportunity(form, (stage) => setScanStage(stage));
       recordScan(result);
       toast.success(`Scan complete: ${result.riskLevel} Risk (${result.riskScore}/100)`);
-      navigate(variant === 'student' ? `/student/analysis/${result.id}` : `/analysis/${result.id}`);
+      navigate(variant === 'job_seeker' ? `/job-seeker/analysis/${result.id}` : `/analysis/${result.id}`);
     } catch (err) {
       setIsScanning(false);
       if (err instanceof ApiRequestError) {
@@ -186,7 +186,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'student
 
   const content = (
     <>
-      <section className={variant === 'student' ? '' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'}>
+      <section className={variant === 'job_seeker' ? '' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'}>
         {/* Page Header */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -456,7 +456,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'student
     </>
   );
 
-  if (variant === 'student') {
+  if (variant === 'job_seeker') {
     return (
       <DashboardLayout
         title="Scan a Job"

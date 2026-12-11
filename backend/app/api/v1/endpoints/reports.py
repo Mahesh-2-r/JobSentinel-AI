@@ -21,7 +21,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
     response_model=ReportResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Submit a suspicious job report",
-    description="Allows students and job seekers to report suspected fraudulent job postings.",
+    description="Allows job seekers to report suspected fraudulent job postings.",
 )
 async def create_report(
     payload: ReportCreateRequest,

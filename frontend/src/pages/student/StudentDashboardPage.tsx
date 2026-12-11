@@ -20,7 +20,7 @@ import {
   ScanActivityChart,
 } from '@/components/dashboard/ActivityCharts';
 import { useAnalysisContext } from '@/context/AnalysisContext';
-import { getStudentSafetyTips } from '@/services/history.service';
+import { getJobSeekerSafetyTips } from '@/services/history.service';
 
 function formatShortDate(iso: string): string {
   const dt = new Date(iso);
@@ -30,7 +30,7 @@ function formatShortDate(iso: string): string {
 
 export function StudentDashboardPage() {
   const { scans, stats, reports } = useAnalysisContext();
-  const safetyTips = useMemo(() => getStudentSafetyTips(), []);
+  const safetyTips = useMemo(() => getJobSeekerSafetyTips(), []);
   const recentScans = useMemo(() => scans.slice(0, 5), [scans]);
 
   const statCards = [
@@ -70,7 +70,7 @@ export function StudentDashboardPage() {
 
   return (
     <DashboardLayout
-      title="Student Overview"
+      title="Job Seeker Dashboard"
       subtitle="Monitor your recent job scans, risk distribution, and recruitment safety tips"
     >
       <div className="space-y-8">
@@ -80,20 +80,20 @@ export function StudentDashboardPage() {
             <Badge variant="neutral" className="font-mono text-[11px]">
               Mock Demonstration Workspace
             </Badge>
-            <h2 className="text-xl font-extrabold text-[#101B36] sm:text-2xl">
+            <h2 className="text-xl font-extrabold text-[#111827] sm:text-2xl">
               Review Opportunity Risk Trends
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Button asChild variant="primary">
-              <Link to="/student/scan">
+              <Link to="/job-seeker/scan">
                 <ScanSearch className="w-4 h-4" />
                 Quick Scan
               </Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link to="/student/report-scam">
+              <Link to="/job-seeker/report-scam">
                 <Flag className="w-4 h-4 text-[#E5484D]" />
                 Report a Scam ({reports.length})
               </Link>
@@ -166,8 +166,8 @@ export function StudentDashboardPage() {
                 <p className="text-xs text-[#64748B]">Click any entry to inspect its full report</p>
               </div>
               <Link
-                to="/student/history"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#315EF5] hover:underline"
+                to="/job-seeker/history"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
               >
                 View All <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -177,7 +177,7 @@ export function StudentDashboardPage() {
               <div className="py-8 text-center space-y-3">
                 <p className="text-sm font-medium text-[#475569]">No job scans recorded yet.</p>
                 <Button asChild variant="primary" size="sm">
-                  <Link to="/student/scan">Scan Your First Job</Link>
+                  <Link to="/job-seeker/scan">Scan Your First Job</Link>
                 </Button>
               </div>
             ) : (
@@ -189,8 +189,8 @@ export function StudentDashboardPage() {
                   >
                     <div className="min-w-0">
                       <Link
-                        to={`/student/analysis/${scan.id}`}
-                        className="block truncate text-sm font-semibold text-[#101B36] hover:text-[#315EF5]"
+                        to={`/job-seeker/analysis/${scan.id}`}
+                        className="block truncate text-sm font-semibold text-[#111827] hover:text-[#2563EB]"
                       >
                         {scan.input.jobTitle}
                       </Link>
@@ -201,7 +201,7 @@ export function StudentDashboardPage() {
                     <div className="flex items-center gap-2.5 shrink-0">
                       <RiskBadge level={scan.riskLevel} score={scan.riskScore} />
                       <Button asChild variant="ghost" size="sm">
-                        <Link to={`/student/analysis/${scan.id}`}>View</Link>
+                        <Link to={`/job-seeker/analysis/${scan.id}`}>View</Link>
                       </Button>
                     </div>
                   </div>

@@ -74,8 +74,8 @@ class ReportCreateRequest(BaseModel):
     reporter_role: Optional[str] = Field(
         default=None,
         max_length=100,
-        description="Optional reporter context (e.g., student, job_seeker, career_advisor).",
-        examples=["student"],
+        description="Optional reporter context (e.g., job_seeker, career_advisor).",
+        examples=["job_seeker"],
     )
 
     @field_validator("job_title", mode="before")

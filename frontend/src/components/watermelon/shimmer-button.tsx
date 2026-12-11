@@ -16,13 +16,13 @@ export function ShimmerButton({
   ...props
 }: ShimmerButtonProps) {
   const baseClass = cn(
-    'group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg px-6 h-11.5 text-sm font-semibold whitespace-nowrap',
-    'transition-[transform,background-color] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transform-none cursor-pointer',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315EF5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6F8FC]',
+    'group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg px-6 min-h-11 py-2.5 text-sm font-semibold whitespace-nowrap',
+    'transition-[transform,background-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.97] motion-reduce:transform-none cursor-pointer',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)]',
     'disabled:pointer-events-none disabled:opacity-50',
     variant === 'navy'
-      ? 'bg-[#101B36] text-white hover:bg-[#192952]'
-      : 'bg-[#315EF5] text-white hover:bg-[#254EDB]',
+      ? 'bg-[#111827] text-white hover:bg-[#1F2937] dark:bg-[#1E293B] dark:hover:bg-[#334155]'
+      : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8] shadow-[0_8px_20px_-6px_rgba(37,99,235,0.45)]',
     className
   );
 

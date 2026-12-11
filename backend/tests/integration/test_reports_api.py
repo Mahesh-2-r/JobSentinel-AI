@@ -14,7 +14,7 @@ def test_submit_and_list_reports() -> None:
                 "application_url": "https://example.com/apply",
                 "report_reason": "asked_for_money",
                 "details": "Asked me to pay $50 for an onboarding kit before starting.",
-                "reporter_role": "student",
+                "reporter_role": "job_seeker",
             },
         )
         assert create_res.status_code == 201

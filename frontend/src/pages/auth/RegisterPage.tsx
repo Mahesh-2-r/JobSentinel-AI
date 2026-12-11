@@ -42,7 +42,7 @@ function evaluatePasswordStrength(password: string): StrengthResult {
 
 export function RegisterPage() {
   const navigate = useNavigate();
-  const { registerStudent } = useAuth();
+  const { registerJobSeeker } = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -78,8 +78,8 @@ export function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const profile = await registerStudent({ fullName, email, password, confirmPassword });
-      toast.success('Student account created! You can now sign in.');
+      const profile = await registerJobSeeker({ fullName, email, password, confirmPassword });
+      toast.success('Job Seeker account created! You can now sign in.');
       navigate('/login', {
         replace: true,
         state: { registeredEmail: profile.email, registrationSuccess: true },
@@ -113,9 +113,9 @@ export function RegisterPage() {
         >
           <Card className="p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
-              <Badge variant="primary">Student Registration</Badge>
-              <h1 className="text-2xl font-extrabold text-[#101B36] sm:text-3xl">
-                Create Your Student Account
+              <Badge variant="primary">Job Seeker Registration</Badge>
+              <h1 className="text-2xl font-extrabold text-[#111827] sm:text-3xl">
+                Create Your Job Seeker Account
               </h1>
               <p className="text-sm text-[#475569]">
                 Register a local demo account to manage scan history and report suspicious jobs.
@@ -158,8 +158,8 @@ export function RegisterPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="priya@university.edu"
-                  className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                  placeholder="alex@example.com"
+                  className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#111827] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export function RegisterPage() {
                 disabled={submitting}
               >
                 <UserPlus className="w-4 h-4" />
-                {submitting ? 'Creating Account...' : 'Create Student Account'}
+                {submitting ? 'Creating Account...' : 'Create Job Seeker Account'}
               </Button>
             </form>
 

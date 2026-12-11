@@ -279,30 +279,30 @@ export function runSimulatedAnalysis(input: JobScanInput): AnalysisResult {
     riskLevel === 'High'
       ? Math.min(94, 72 + phrases.length * 4)
       : riskLevel === 'Medium'
-      ? 68
-      : 76;
+        ? 68
+        : 76;
 
   const explanation =
     riskLevel === 'High'
       ? `Simulated analysis flagged this posting as High Risk (${boundedScore}/100) due to strong fraud patterns including ${warningSigns[0] || 'suspicious solicitation markers'}.`
       : riskLevel === 'Medium'
-      ? `Simulated analysis categorized this posting as Medium Risk (${boundedScore}/100). Several verification details—such as contact domains or unverified links—warrant caution before applying.`
-      : `Simulated analysis categorized this posting as Low Risk (${boundedScore}/100). No major fraud indicators were triggered, though independent company verification is always advised.`;
+        ? `Simulated analysis categorized this posting as Medium Risk (${boundedScore}/100). Several verification details—such as contact domains or unverified links—warrant caution before applying.`
+        : `Simulated analysis categorized this posting as Low Risk (${boundedScore}/100). No major fraud indicators were triggered, though independent company verification is always advised.`;
 
   const recommendations =
     riskLevel === 'High'
       ? [
-          'Do not pay any registration fee, training deposit, or onboarding transfer via UPI or wire.',
-          'Avoid sending Aadhaar, PAN, passport scans, or bank details over Telegram or WhatsApp.',
-          'Report this posting via Report a Scam to help warn other students and applicants.',
-        ]
+        'Do not pay any registration fee, training deposit, or onboarding transfer via UPI or wire.',
+        'Avoid sending Aadhaar, PAN, passport scans, or bank details over Telegram or WhatsApp.',
+        'Report this posting via Report a Scam to help warn other job seekers.',
+      ]
       : riskLevel === 'Medium'
-      ? [
+        ? [
           'Locate the official company website independently and verify the job opening on its Careers page.',
           'Request official communication from a verified corporate email domain before sharing personal records.',
           'Never pay any fee or deposit if requested later in the hiring process.',
         ]
-      : [
+        : [
           'Confirm the listing directly on the employer’s official website before sharing sensitive documents.',
           'Keep copies of official offer letters and verify interview calendar invites come from corporate domains.',
         ];

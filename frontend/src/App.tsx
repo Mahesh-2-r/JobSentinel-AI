@@ -11,12 +11,21 @@ function ScrollManager() {
   const { pathname, hash } = useLocation();
 
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
+
     if (hash) {
       const id = hash.replace('#', '');
+      if (id === 'home') {
+        window.scrollTo({ top: 0, behavior });
+        return undefined;
+      }
       const timer = setTimeout(() => {
         const el = document.getElementById(id);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.scrollIntoView({ behavior, block: 'start' });
         }
       }, 60);
       return () => clearTimeout(timer);

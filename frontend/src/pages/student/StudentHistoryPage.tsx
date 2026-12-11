@@ -121,7 +121,7 @@ export function StudentHistoryPage() {
               </select>
 
               <Button asChild variant="primary" size="md">
-                <Link to="/student/scan">
+                <Link to="/job-seeker/scan">
                   <ScanSearch className="w-4 h-4" />
                   New Scan
                 </Link>
@@ -134,12 +134,12 @@ export function StudentHistoryPage() {
         <Card className="overflow-hidden">
           {pageItems.length === 0 ? (
             <div className="p-12 text-center space-y-3">
-              <p className="text-base font-bold text-[#101B36]">No matching scans found</p>
+              <p className="text-base font-bold text-[#111827]">No matching scans found</p>
               <p className="text-sm text-[#64748B]">
                 Adjust your search or risk filter, or scan a new job posting.
               </p>
               <Button asChild variant="primary" size="sm">
-                <Link to="/student/scan">Scan a Job</Link>
+                <Link to="/job-seeker/scan">Scan a Job</Link>
               </Button>
             </div>
           ) : (
@@ -159,8 +159,8 @@ export function StudentHistoryPage() {
                       <tr key={item.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
                         <td className="px-5 py-4">
                           <Link
-                            to={`/student/analysis/${item.id}`}
-                            className="font-semibold text-[#101B36] hover:text-[#315EF5]"
+                            to={`/job-seeker/analysis/${item.id}`}
+                            className="font-semibold text-[#111827] hover:text-[#2563EB]"
                           >
                             {item.input.jobTitle}
                           </Link>
@@ -178,7 +178,7 @@ export function StudentHistoryPage() {
                         <td className="px-5 py-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
                             <Button asChild variant="secondary" size="sm">
-                              <Link to={`/student/analysis/${item.id}`}>
+                              <Link to={`/job-seeker/analysis/${item.id}`}>
                                 View Result
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </Link>

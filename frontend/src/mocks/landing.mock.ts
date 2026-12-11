@@ -1,205 +1,199 @@
 import type { RiskLevel } from '@/types/analysis.types';
 
-export interface PreviewSample {
-  id: string;
-  jobTitle: string;
-  companyName: string;
-  recruiterEmail: string;
-  salaryOffered: string;
-  riskLevel: RiskLevel;
-  riskScore: number;
-  flaggedSignals: { label: string; reason: string; severity: RiskLevel }[];
+export interface HowItWorksStepItem {
+  step: string;
+  title: string;
+  description: string;
 }
 
-export const HERO_PREVIEW_SAMPLES: PreviewSample[] = [
-  {
-    id: 'high-risk',
-    jobTitle: 'Remote Data Entry Intern',
-    companyName: 'Apex Talent Solutions (Unverified)',
-    recruiterEmail: 'hr.apextalent99@gmail.com',
-    salaryOffered: '₹85,000 / month · 2 hrs/day',
-    riskLevel: 'High',
-    riskScore: 88,
-    flaggedSignals: [
-      {
-        label: 'Upfront Registration Fee',
-        reason: 'Mentions a "refundable ₹1,499 training deposit via UPI".',
-        severity: 'High',
-      },
-      {
-        label: 'Personal Webmail Recruiter',
-        reason: 'Uses @gmail.com instead of an official corporate domain.',
-        severity: 'Medium',
-      },
-      {
-        label: 'Off-Platform Onboarding',
-        reason: 'Requests immediate interview and document sharing on Telegram.',
-        severity: 'Medium',
-      },
-    ],
-  },
-  {
-    id: 'medium-risk',
-    jobTitle: 'Junior Operations Associate',
-    companyName: 'Vanguard Digital Staffing',
-    recruiterEmail: 'meera.recruiting@outlook.com',
-    salaryOffered: 'Not Disclosed',
-    riskLevel: 'Medium',
-    riskScore: 48,
-    flaggedSignals: [
-      {
-        label: 'Unverified Company Domain',
-        reason: 'No official corporate website provided in the job posting.',
-        severity: 'Medium',
-      },
-      {
-        label: 'Generic Webmail Contact',
-        reason: 'Recruiter outreach originates from a free Outlook address.',
-        severity: 'Medium',
-      },
-    ],
-  },
-  {
-    id: 'low-risk',
-    jobTitle: 'Frontend Engineering Intern',
-    companyName: 'Northstar FinTech Systems',
-    recruiterEmail: 'careers@northstarfintech.example',
-    salaryOffered: '₹30,000 / month · Stipend',
-    riskLevel: 'Low',
-    riskScore: 12,
-    flaggedSignals: [
-      {
-        label: 'No Payment Demands Detected',
-        reason: 'No registration, training, or equipment fees found in text.',
-        severity: 'Low',
-      },
-      {
-        label: 'Corporate Domain Consistent',
-        reason: 'Recruiter email aligns with stated company website domain.',
-        severity: 'Low',
-      },
-    ],
-  },
-];
+export interface LandingFeatureItem {
+  id: string;
+  title: string;
+  description: string;
+}
 
-export const TRUST_PILLARS = [
-  {
-    title: 'Identify suspicious recruitment activities',
-    description:
-      'Spot off-platform messaging redirects, rushed onboarding pressure, and deceptive hiring flows before sharing personal details.',
-  },
-  {
-    title: 'Detect potentially fraudulent job opportunities',
-    description:
-      'Evaluate internship stipends, remote job offers, and recruiter contacts through clear risk classifications (Low, Medium, or High Risk).',
-  },
-  {
-    title: 'Understand warning signs',
-    description:
-      'Inspect highlighted phrases directly inside the posting text alongside plain-English reasons explaining why each signal matters.',
-  },
-  {
-    title: 'Make safer career decisions',
-    description:
-      'Combine automated demo risk cues with practical verification checklists before submitting resumes, IDs, or bank information.',
-  },
-];
+export interface SafetyGuideItem {
+  id: string;
+  title: string;
+  severity: RiskLevel;
+  description: string;
+  actionTip: string;
+}
 
-export const LANDING_FEATURES = [
-  {
-    id: 'ai-detection',
-    title: 'AI-Powered Job Detection',
-    description:
-      'Structured analysis pipeline built to evaluate job titles, descriptions, compensation claims, and recruiter metadata.',
-  },
-  {
-    id: 'internship-id',
-    title: 'Fraudulent Internship Identification',
-    description:
-      'Tailored for students and recent graduates facing paid certificate schemes, fake campus drives, and stipend bait.',
-  },
-  {
-    id: 'pattern-detection',
-    title: 'Suspicious Pattern Detection',
-    description:
-      'Flags upfront fee demands, Telegram/WhatsApp-only interviews, free webmail domains, and premature PII requests.',
-  },
-  {
-    id: 'risk-assessment',
-    title: 'Risk Assessment',
-    description:
-      'Categorizes postings into clear Low Risk, Medium Risk, and High Risk tiers so you know how cautiously to proceed.',
-  },
-  {
-    id: 'explainable-results',
-    title: 'Explainable Results',
-    description:
-      'Highlights suspicious phrases inside the original job description and explains the reasoning behind every warning.',
-  },
-  {
-    id: 'scam-reporting',
-    title: 'Scam Reporting',
-    description:
-      'Allows job seekers to document suspicious recruiters, fake links, and fee requests for administrative review.',
-  },
-];
+export interface VerificationChecklistItem {
+  id: string;
+  question: string;
+  guidance: string;
+}
 
-export const HOW_IT_WORKS_STEPS = [
+export interface AboutPillarItem {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+}
+
+export const HOW_IT_WORKS_STEPS: HowItWorksStepItem[] = [
   {
     step: '01',
-    title: 'Submit job details.',
+    title: 'Submit a Job Opportunity',
     description:
-      'Paste the job description along with company website, recruiter email, salary offered, and whether fees were requested.',
+      'A job seeker provides a job description or relevant posting information.',
   },
   {
     step: '02',
-    title: 'Analyse the opportunity.',
+    title: 'AI-Powered Analysis',
     description:
-      'JobSentinel AI inspects language patterns, contact domains, compensation claims, and application requirements.',
+      'The Adaption-trained model and supported analysis components inspect the available information.',
   },
   {
     step: '03',
-    title: 'Review the result.',
+    title: 'Understand the Risk',
     description:
-      'Inspect the Low, Medium, or High Risk classification, highlighted phrases inside the original text, and plain-language reasons.',
-  },
-  {
-    step: '04',
-    title: 'Make an informed decision.',
-    description:
-      'Follow verification steps, save the assessment for reference, or report suspicious recruiters to protect fellow applicants.',
+      'Display the analysis result, risk indicators and explanations so users can make informed decisions.',
   },
 ];
 
-export const SAFETY_RED_FLAGS = [
+export const LANDING_FEATURES: LandingFeatureItem[] = [
   {
-    title: 'Fake application fees',
-    severity: 'High' as RiskLevel,
-    detail:
-      'Legitimate employers never ask candidates to pay registration fees, laptop security deposits, or training charges via UPI, wire transfer, or gift cards.',
+    id: 'ai-analysis',
+    title: 'AI Job Description Analysis',
+    description:
+      'Inspects role descriptions, wording patterns, and compensation claims through the Adaption-trained model pipeline and structured heuristic checks.',
   },
   {
-    title: 'Unrealistic salaries',
-    severity: 'High' as RiskLevel,
-    detail:
-      'Promises of unusually high weekly or monthly pay for 1–2 hours of daily work with zero skills or interviews are classic bait tactics.',
+    id: 'pattern-detection',
+    title: 'Suspicious Recruitment Pattern Detection',
+    description:
+      'Surfaces common warning cues such as off-platform messaging redirects, rushed onboarding pressure, and missing job responsibilities.',
   },
   {
-    title: 'Fake recruiter emails',
-    severity: 'Medium' as RiskLevel,
-    detail:
-      'Be cautious when someone claiming to represent an established firm emails from @gmail.com, @yahoo.com, or lookalike misspelled domains.',
+    id: 'recruiter-signals',
+    title: 'Recruiter Identity Signals',
+    description:
+      'Evaluates recruiter email domain patterns, free or disposable webmail usage, and domain consistency cues against stated company details.',
   },
   {
-    title: 'Suspicious job descriptions',
-    severity: 'Medium' as RiskLevel,
-    detail:
-      'Vague responsibilities, heavy urgency ("instant joining today"), or requests for Aadhaar/PAN/SSN/bank details upfront signal elevated risk.',
+    id: 'fee-warning',
+    title: 'Upfront Fee and Payment Warning',
+    description:
+      'Flags requests for registration charges, refundable deposits, training fees, or equipment payments before onboarding.',
   },
   {
-    title: 'Unverified companies',
-    severity: 'Medium' as RiskLevel,
-    detail:
-      'Always confirm the company has a real corporate website, verifiable business presence, and matching openings on its official careers page.',
+    id: 'privacy-protection',
+    title: 'Identity and Privacy Protection',
+    description:
+      'Highlights premature demands for government IDs, bank credentials, or sensitive documents before an employer is verified.',
+  },
+  {
+    id: 'explainable-indicators',
+    title: 'Explainable Risk Indicators',
+    description:
+      'Displays matched phrases and plain-language explanations for every flagged cue so users understand why risk was elevated.',
   },
 ];
+
+export const SAFETY_RED_FLAGS: SafetyGuideItem[] = [
+  {
+    id: 'registration-fees',
+    title: 'Registration fee scams',
+    severity: 'High',
+    description:
+      'Legitimate employers never ask applicants to pay registration fees, training charges, or refundable laptop deposits via UPI, wire transfers, or gift cards.',
+    actionTip: 'Decline immediately if any payment is requested at any stage of hiring.',
+  },
+  {
+    id: 'fake-internships',
+    title: 'Fake internship opportunities',
+    severity: 'High',
+    description:
+      'Deceptive internship listings often target students with guaranteed remote offers, pay-for-certificate programs, or unverified campus forwards.',
+    actionTip: 'Confirm internship openings directly on the organization’s official careers page.',
+  },
+  {
+    id: 'identity-theft',
+    title: 'Identity theft',
+    severity: 'High',
+    description:
+      'Fraudulent forms or recruiters may ask early for Aadhaar, PAN, SSN, passport scans, or bank details to misuse personal identities.',
+    actionTip: 'Never share government IDs or banking credentials before verifying the employer.',
+  },
+  {
+    id: 'misleading-salaries',
+    title: 'Misleading salary promises',
+    severity: 'Medium',
+    description:
+      'Promises of unusually high weekly or monthly pay for 1–2 hours of simple typing or task work without interviews are common bait tactics.',
+    actionTip: 'Compare offered compensation against realistic market ranges for the role.',
+  },
+  {
+    id: 'fake-recruiter-identities',
+    title: 'Fake recruiter identities',
+    severity: 'Medium',
+    description:
+      'Impersonators may claim to hire for known firms while emailing from free webmail addresses or moving chats exclusively to WhatsApp or Telegram.',
+    actionTip: 'Inspect the sender’s email domain closely and verify outreach via official channels.',
+  },
+];
+
+export const VERIFICATION_CHECKLIST: VerificationChecklistItem[] = [
+  {
+    id: 'check-domain',
+    question: 'Does the recruiter email match the company’s official domain?',
+    guidance:
+      'Watch out for free @gmail.com, @outlook.com, or lookalike misspelled domains claiming to represent established companies or university placement teams.',
+  },
+  {
+    id: 'check-payment',
+    question: 'Is there any upfront registration, training, or verification charge?',
+    guidance:
+      'Genuine employers cover onboarding expenses themselves. Any request for a deposit, software license fee, or refundable payment is a critical red flag.',
+  },
+  {
+    id: 'check-process',
+    question: 'Was an offer issued immediately without a real interview?',
+    guidance:
+      'Instant selection over WhatsApp, Telegram, or a short questionnaire without speaking to a technical or HR team often signals automated scam outreach.',
+  },
+  {
+    id: 'check-data',
+    question: 'Are sensitive IDs or bank details requested before signing an official offer?',
+    guidance:
+      'Keep Aadhaar, PAN, SSN, passport scans, and bank details private until you have independently confirmed the company and role through an official portal.',
+  },
+];
+
+export const ABOUT_PILLARS: AboutPillarItem[] = [
+  {
+    id: 'problem',
+    label: 'The Problem',
+    title: 'Recruitment fraud targets applicants where they search most',
+    description:
+      'Students and job seekers regularly encounter misleading internships, impersonated recruiters, and upfront payment traps across public job boards and direct messages.',
+  },
+  {
+    id: 'purpose',
+    label: 'Our Purpose',
+    title: 'An AI-assisted safety layer before you apply',
+    description:
+      'JobSentinel AI helps people pause and evaluate suspicious job opportunities objectively before sharing resumes, personal documents, or contact information.',
+  },
+  {
+    id: 'transparency',
+    label: 'Transparent Explanations',
+    title: 'Clear warning signals, never black-box verdicts',
+    description:
+      'Every analysis surfaces the specific phrases, domain cues, and pattern indicators that raised risk, helping applicants make informed decisions rather than relying on an opaque score.',
+  },
+  {
+    id: 'privacy',
+    label: 'Applicant Privacy',
+    title: 'Built to protect personal information first',
+    description:
+      'Public job checks run without requiring an account, encouraging applicants to inspect questionable offers before submitting sensitive identity or financial details.',
+  },
+];
+
+export const CONTACT_CONFIG = {
+  supportEmail: 'support@jobsentinel-ai.example',
+};

@@ -58,7 +58,7 @@ export async function fetchReportsList(): Promise<ScamReport[]> {
 
 export async function submitScamReport(
   input: CreateScamReportInput,
-  reporterRole = 'student'
+  reporterRole = 'job_seeker'
 ): Promise<ScamReport> {
   if (USE_MOCK) {
     await new Promise((resolve) => setTimeout(resolve, 260));

@@ -1,4 +1,4 @@
-export const STUDENT_SAFETY_TIPS = [
+export const JOB_SEEKER_SAFETY_TIPS = [
   {
     title: 'Never pay to apply or onboard',
     detail:

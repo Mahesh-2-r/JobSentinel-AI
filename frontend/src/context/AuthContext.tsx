@@ -9,11 +9,12 @@ import {
 import {
   clearAuthSession,
   getDemoAdminCredentials,
-  getDemoStudentCredentials,
+  getDemoJobSeekerCredentials,
   loadAuthSession,
+  loginAccount,
   loginAdminAccount,
-  loginStudentAccount,
-  registerStudentAccount,
+  loginJobSeekerAccount,
+  registerJobSeekerAccount,
 } from '@/services/auth.service';
 import type {
   AuthSession,
@@ -26,9 +27,10 @@ interface AuthContextValue {
   session: AuthSession;
   demoCredentials: { email: string; password: string };
   demoAdminCredentials: { email: string; password: string };
-  signInStudent: (credentials: LoginCredentials) => Promise<AuthSession>;
+  signIn: (credentials: LoginCredentials) => Promise<AuthSession>;
+  signInJobSeeker: (credentials: LoginCredentials) => Promise<AuthSession>;
   signInAdmin: (credentials: LoginCredentials) => Promise<AuthSession>;
-  registerStudent: (payload: RegisterPayload) => Promise<UserProfile>;
+  registerJobSeeker: (payload: RegisterPayload) => Promise<UserProfile>;
   signOut: () => void;
 }
 
@@ -36,11 +38,17 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession>(() => loadAuthSession());
-  const demoCredentials = useMemo(() => getDemoStudentCredentials(), []);
+  const demoCredentials = useMemo(() => getDemoJobSeekerCredentials(), []);
   const demoAdminCredentials = useMemo(() => getDemoAdminCredentials(), []);
 
-  const signInStudent = useCallback(async (credentials: LoginCredentials) => {
-    const nextSession = await loginStudentAccount(credentials);
+  const signIn = useCallback(async (credentials: LoginCredentials) => {
+    const nextSession = await loginAccount(credentials);
+    setSession(nextSession);
+    return nextSession;
+  }, []);
+
+  const signInJobSeeker = useCallback(async (credentials: LoginCredentials) => {
+    const nextSession = await loginJobSeekerAccount(credentials);
     setSession(nextSession);
     return nextSession;
   }, []);
@@ -51,8 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return nextSession;
   }, []);
 
-  const registerStudent = useCallback(async (payload: RegisterPayload) => {
-    return registerStudentAccount(payload);
+  const registerJobSeeker = useCallback(async (payload: RegisterPayload) => {
+    return registerJobSeekerAccount(payload);
   }, []);
 
   const signOut = useCallback(() => {
@@ -65,18 +73,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       demoCredentials,
       demoAdminCredentials,
-      signInStudent,
+      signIn,
+      signInJobSeeker,
       signInAdmin,
-      registerStudent,
+      registerJobSeeker,
       signOut,
     }),
     [
       session,
       demoCredentials,
       demoAdminCredentials,
-      signInStudent,
+      signIn,
+      signInJobSeeker,
       signInAdmin,
-      registerStudent,
+      registerJobSeeker,
       signOut,
     ]
   );

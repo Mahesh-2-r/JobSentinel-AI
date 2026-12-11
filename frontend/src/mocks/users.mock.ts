@@ -5,29 +5,29 @@ export interface MockAccountRecord {
   password: string;
 }
 
-export const DEMO_STUDENT_CREDENTIALS = {
-  email: 'student@jobsentinel.demo',
-  password: 'Student@123',
+export const DEMO_JOB_SEEKER_CREDENTIALS = {
+  email: (import.meta.env.VITE_DEMO_USER_EMAIL || 'jobseeker@jobsentinel.demo').trim(),
+  password: import.meta.env.VITE_DEMO_USER_PASSWORD || 'User@123',
 };
 
 export const DEMO_ADMIN_CREDENTIALS = {
-  email: 'admin@jobsentinel.demo',
-  password: 'Admin@123',
+  email: (import.meta.env.VITE_DEMO_ADMIN_EMAIL || 'admin@jobsentinel.demo').trim(),
+  password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD || 'Admin@123',
 };
 
 export const INITIAL_MOCK_USERS: MockAccountRecord[] = [
   {
     profile: {
-      id: 'usr-student-01',
+      id: 'usr-job-seeker-01',
       fullName: 'Aarav Mehta',
-      email: DEMO_STUDENT_CREDENTIALS.email,
-      role: 'student',
+      email: DEMO_JOB_SEEKER_CREDENTIALS.email,
+      role: 'job_seeker',
       status: 'active',
-      institution: 'National Institute of Technology',
+      institution: 'Job Seeker Demo Workspace',
       joinedAt: '2026-10-14T09:00:00.000Z',
       scansCount: 4,
     },
-    password: DEMO_STUDENT_CREDENTIALS.password,
+    password: DEMO_JOB_SEEKER_CREDENTIALS.password,
   },
   {
     profile: {

@@ -220,9 +220,9 @@ export function AdminLoginPage() {
             </Card>
 
             <Card className="p-5 space-y-2 text-xs text-[#475569]">
-              <p className="font-semibold text-[#101B36]">Are you a Student or Job Seeker?</p>
-              <Link to="/login" className="block font-medium text-[#315EF5] hover:underline">
-                → Go to Student Login (/login)
+              <p className="font-semibold text-[#111827]">Are you a Job Seeker?</p>
+              <Link to="/login" className="block font-medium text-[#2563EB] hover:underline">
+                → Go to Job Seeker Login (/login)
               </Link>
             </Card>
           </aside>

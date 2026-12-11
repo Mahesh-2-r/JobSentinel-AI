@@ -185,6 +185,23 @@ export async function analyzeJobOpportunity(
   }
 }
 
+export async function analyzeJobViaApi(input: JobScanInput): Promise<{
+  result: AnalysisResult;
+  modelName: string;
+  modelStatus: string;
+  isDemoFallback: boolean;
+}> {
+  const dto = await postAnalyzeJobToApi(input);
+  const result = mapBackendResponseToAnalysisResult(dto, input);
+  cacheScanResult(result);
+  return {
+    result,
+    modelName: dto.model_name,
+    modelStatus: dto.model_status,
+    isDemoFallback: dto.model_info?.is_demo_fallback ?? dto.model_status !== 'loaded',
+  };
+}
+
 export async function fetchAnalysisResultById(id: string): Promise<AnalysisResult | null> {
   const cached = readStoredScans().find((item) => item.id === id);
   if (cached) {

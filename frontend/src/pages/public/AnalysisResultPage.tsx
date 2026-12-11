@@ -59,7 +59,7 @@ function getSafeHref(rawUrl?: string): string | null {
   }
 }
 
-export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' | 'student' }) {
+export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' | 'job_seeker' }) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { getScanById, toggleSaveResult, isResultSaved } = useAnalysisContext();
@@ -106,7 +106,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
   }, [id, getScanById]);
 
   const wrapLayout = (node: JSX.Element, headerTitle = 'Analysis Result') =>
-    variant === 'student' ? (
+    variant === 'job_seeker' ? (
       <DashboardLayout title={headerTitle} subtitle="Detailed opportunity risk assessment">
         {node}
       </DashboardLayout>
@@ -145,13 +145,13 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
           </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Button asChild variant="primary">
-              <Link to={variant === 'student' ? '/student/scan' : '/scan'}>
+              <Link to={variant === 'job_seeker' ? '/job-seeker/scan' : '/scan'}>
                 <ScanSearch className="w-4 h-4" />
                 Scan a Job
               </Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link to={variant === 'student' ? '/student/dashboard' : '/'}>Back</Link>
+              <Link to={variant === 'job_seeker' ? '/job-seeker/dashboard' : '/'}>Back</Link>
             </Button>
           </div>
         </Card>
@@ -179,7 +179,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
   return wrapLayout(
     <section
       className={
-        variant === 'student'
+        variant === 'job_seeker'
           ? 'space-y-8'
           : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 space-y-8'
       }
@@ -215,7 +215,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <Button asChild variant="primary">
-                <Link to={variant === 'student' ? '/student/scan' : '/scan'}>
+                <Link to={variant === 'job_seeker' ? '/job-seeker/scan' : '/scan'}>
                   <ScanSearch className="w-4 h-4" />
                   Scan Another Job
                 </Link>
@@ -229,7 +229,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
                 {saved ? 'Saved Result' : 'Save Result'}
               </Button>
               <Button asChild variant="outline">
-                <Link to={`/student/report-scam?from=${encodeURIComponent(result.id)}`}>
+                <Link to={`/job-seeker/report-scam?from=${encodeURIComponent(result.id)}`}>
                   <Flag className="w-4 h-4 text-[#E5484D]" />
                   Report Job
                 </Link>
@@ -237,7 +237,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => navigate('/student/dashboard')}
+                onClick={() => navigate('/job-seeker/dashboard')}
               >
                 <LayoutDashboard className="w-4 h-4" />
                 Dashboard

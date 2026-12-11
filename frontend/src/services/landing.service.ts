@@ -1,20 +1,32 @@
 import {
-  HERO_PREVIEW_SAMPLES,
+  ABOUT_PILLARS,
+  CONTACT_CONFIG,
   HOW_IT_WORKS_STEPS,
   LANDING_FEATURES,
   SAFETY_RED_FLAGS,
-  TRUST_PILLARS,
-  type PreviewSample,
+  VERIFICATION_CHECKLIST,
+  type AboutPillarItem,
+  type HowItWorksStepItem,
+  type LandingFeatureItem,
+  type SafetyGuideItem,
+  type VerificationChecklistItem,
 } from '@/mocks/landing.mock';
 
-export type { PreviewSample };
+export type {
+  AboutPillarItem,
+  HowItWorksStepItem,
+  LandingFeatureItem,
+  SafetyGuideItem,
+  VerificationChecklistItem,
+};
 
 export function getLandingContent() {
   return {
-    heroPreviews: HERO_PREVIEW_SAMPLES,
-    trustPillars: TRUST_PILLARS,
-    features: LANDING_FEATURES,
     howItWorksSteps: HOW_IT_WORKS_STEPS,
+    features: LANDING_FEATURES,
     safetyRedFlags: SAFETY_RED_FLAGS,
+    verificationChecklist: VERIFICATION_CHECKLIST,
+    aboutPillars: ABOUT_PILLARS,
+    contact: CONTACT_CONFIG,
   };
 }

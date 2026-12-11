@@ -10,7 +10,7 @@ interface ComingSoonPageProps {
   title: string;
   phaseLabel: string;
   description: string;
-  variant?: 'public' | 'student' | 'admin';
+  variant?: 'public' | 'job_seeker' | 'admin';
 }
 
 export function ComingSoonPage({
@@ -19,7 +19,7 @@ export function ComingSoonPage({
   description,
   variant = 'public',
 }: ComingSoonPageProps) {
-  const isDashboard = variant === 'student' || variant === 'admin';
+  const isDashboard = variant === 'job_seeker' || variant === 'admin';
 
   const card = (
     <section
@@ -30,7 +30,7 @@ export function ComingSoonPage({
       }
     >
       <Card className="p-8 sm:p-10 text-center space-y-6">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF3FF] border border-[#C7D7FE] text-[#315EF5]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB]">
           <Clock className="w-7 h-7" />
         </div>
 
@@ -38,14 +38,14 @@ export function ComingSoonPage({
           <Badge variant="primary" className="font-mono">
             {phaseLabel}
           </Badge>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#101B36]">{title}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#111827]">{title}</h1>
           <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#475569]">
             {description}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2E8F0] bg-[#F6F8FC] p-4 text-xs text-[#475569] flex items-center justify-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#16A36A] shrink-0" />
+        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#475569] flex items-center justify-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" />
           <span>
             This module is marked as Coming soon and reserved for future backend expansion.
           </span>
@@ -57,8 +57,8 @@ export function ComingSoonPage({
               to={
                 variant === 'admin'
                   ? '/admin/dashboard'
-                  : variant === 'student'
-                  ? '/student/dashboard'
+                  : variant === 'job_seeker'
+                  ? '/job-seeker/dashboard'
                   : '/'
               }
             >
@@ -79,9 +79,9 @@ export function ComingSoonPage({
     );
   }
 
-  if (variant === 'student') {
+  if (variant === 'job_seeker') {
     return (
-      <DashboardLayout role="student" title={title} subtitle={phaseLabel}>
+      <DashboardLayout role="job_seeker" title={title} subtitle={phaseLabel}>
         {card}
       </DashboardLayout>
     );

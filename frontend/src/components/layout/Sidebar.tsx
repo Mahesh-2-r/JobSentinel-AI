@@ -26,15 +26,15 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
 
-const STUDENT_NAV_ITEMS = [
-  { to: '/student/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/student/scan', label: 'Scan a Job', icon: ScanSearch },
-  { to: '/student/history', label: 'Scan History', icon: History },
-  { to: '/student/saved-jobs', label: 'Saved Jobs', icon: Bookmark, comingSoon: true },
-  { to: '/student/report-scam', label: 'Report a Scam', icon: Flag },
-  { to: '/student/safety-guidelines', label: 'Safety Guidelines', icon: BookOpen, comingSoon: true },
-  { to: '/student/profile', label: 'My Profile', icon: User, comingSoon: true },
-  { to: '/student/settings', label: 'Settings', icon: Settings, comingSoon: true },
+const JOB_SEEKER_NAV_ITEMS = [
+  { to: '/job-seeker/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/job-seeker/scan', label: 'Scan a Job', icon: ScanSearch },
+  { to: '/job-seeker/history', label: 'Scan History', icon: History },
+  { to: '/job-seeker/saved-jobs', label: 'Saved Jobs', icon: Bookmark, comingSoon: true },
+  { to: '/job-seeker/report-scam', label: 'Report a Scam', icon: Flag },
+  { to: '/job-seeker/safety-guidelines', label: 'Safety Guidelines', icon: BookOpen, comingSoon: true },
+  { to: '/job-seeker/profile', label: 'My Profile', icon: User, comingSoon: true },
+  { to: '/job-seeker/settings', label: 'Settings', icon: Settings, comingSoon: true },
 ];
 
 const ADMIN_NAV_ITEMS = [
@@ -48,32 +48,32 @@ const ADMIN_NAV_ITEMS = [
 ];
 
 interface SidebarProps {
-  role?: 'student' | 'admin';
+  role?: 'job_seeker' | 'admin';
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
 function SidebarInner({
-  role = 'student',
+  role = 'job_seeker',
   onNavigate,
 }: {
-  role?: 'student' | 'admin';
+  role?: 'job_seeker' | 'admin';
   onNavigate?: () => void;
 }) {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const items = role === 'admin' ? ADMIN_NAV_ITEMS : STUDENT_NAV_ITEMS;
+  const items = role === 'admin' ? ADMIN_NAV_ITEMS : JOB_SEEKER_NAV_ITEMS;
 
   const handleLogout = () => {
     onNavigate?.();
+    navigate('/', { replace: true });
     signOut();
     toast.info('Signed out of your workspace.');
-    navigate(role === 'admin' ? '/admin/login' : '/login');
   };
 
   return (
-    <div className="flex h-full flex-col bg-[#101B36] text-slate-200 border-r border-[#1E2E54]">
+    <div className="flex h-full flex-col bg-[#111827] text-slate-200 border-r border-[#1E293B]">
       <div className="flex h-16 items-center justify-between border-b border-white/10 px-5 shrink-0">
         <Link to="/" onClick={onNavigate} className="overflow-hidden">
           <Logo size="sm" inverted />
@@ -92,16 +92,16 @@ function SidebarInner({
 
       <div className="px-4 py-3 border-b border-white/10">
         <p className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-          {role === 'admin' ? 'Admin Moderation Console' : 'Student Workspace'}
+          {role === 'admin' ? 'Admin Moderation Console' : 'Job Seeker Workspace'}
         </p>
         <p className="mt-0.5 truncate text-sm font-semibold text-white">
-          {session.fullName || (role === 'admin' ? 'Administrator' : 'Student')}
+          {session.fullName || (role === 'admin' ? 'Administrator' : 'Job Seeker')}
         </p>
         <p className="truncate text-xs text-slate-400">{session.email}</p>
       </div>
 
       <nav
-        aria-label={role === 'admin' ? 'Admin sidebar navigation' : 'Student sidebar navigation'}
+        aria-label={role === 'admin' ? 'Admin sidebar' : 'Job Seeker sidebar'}
         className="flex-1 overflow-y-auto px-3 py-4 space-y-1"
       >
         {items.map((item) => {
@@ -115,7 +115,7 @@ function SidebarInner({
                 cn(
                   'flex items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.99] motion-reduce:transform-none',
                   isActive
-                    ? 'bg-[#315EF5] text-white'
+                    ? 'bg-[#2563EB] text-white'
                     : 'text-slate-300 hover:bg-white/8 hover:text-white'
                 )
               }
@@ -148,7 +148,7 @@ function SidebarInner({
   );
 }
 
-export function Sidebar({ role = 'student', mobileOpen, onCloseMobile }: SidebarProps) {
+export function Sidebar({ role = 'job_seeker', mobileOpen, onCloseMobile }: SidebarProps) {
   return (
     <>
       <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
@@ -159,10 +159,10 @@ export function Sidebar({ role = 'student', mobileOpen, onCloseMobile }: Sidebar
         <SheetContent
           side="left"
           showCloseButton={false}
-          className="w-72 max-w-[85vw] border-r border-[#1E2E54] bg-[#101B36] p-0 gap-0 lg:hidden"
+          className="w-72 max-w-[85vw] border-r border-[#1E293B] bg-[#111827] p-0 gap-0 lg:hidden"
         >
           <SheetTitle className="sr-only">
-            {role === 'admin' ? 'Admin Sidebar' : 'Student Sidebar'}
+            {role === 'admin' ? 'Admin Sidebar' : 'Job Seeker Sidebar'}
           </SheetTitle>
           <SheetDescription className="sr-only">
             Navigate between workspace sections or sign out.

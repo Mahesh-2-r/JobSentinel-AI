@@ -1,6 +1,6 @@
 import {
   DEMO_ADMIN_CREDENTIALS,
-  DEMO_STUDENT_CREDENTIALS,
+  DEMO_JOB_SEEKER_CREDENTIALS,
   INITIAL_MOCK_USERS,
   type MockAccountRecord,
 } from '@/mocks/users.mock';
@@ -8,6 +8,7 @@ import type {
   AuthSession,
   LoginCredentials,
   RegisterPayload,
+  UserRole,
 } from '@/types/auth.types';
 import type { UserProfile } from '@/types/user.types';
 
@@ -23,6 +24,12 @@ const SIGNED_OUT_SESSION: AuthSession = {
   mode: 'signed-out',
 };
 
+function normalizeStoredRole(rawRole: unknown): UserRole | null {
+  if (rawRole === 'admin') return 'admin';
+  if (rawRole === 'job_seeker' || rawRole === 'student') return 'job_seeker';
+  return null;
+}
+
 function readAccounts(): MockAccountRecord[] {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -30,18 +37,39 @@ function readAccounts(): MockAccountRecord[] {
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(INITIAL_MOCK_USERS));
       return INITIAL_MOCK_USERS;
     }
-    const parsed = JSON.parse(raw) as MockAccountRecord[];
+    const parsed = JSON.parse(raw) as Array<MockAccountRecord & { profile: { role: unknown } }>;
     if (!Array.isArray(parsed) || parsed.length === 0) return INITIAL_MOCK_USERS;
-    // Ensure demo admin account is present if storage pre-dated Phase 4
-    if (!parsed.some((acc) => acc.profile.role === 'admin')) {
-      const adminRec = INITIAL_MOCK_USERS.find((u) => u.profile.role === 'admin');
-      if (adminRec) {
-        const merged = [...parsed, adminRec];
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(merged));
-        return merged;
+
+    let mutated = false;
+    const migrated: MockAccountRecord[] = parsed.map((acc) => {
+      const normalized = normalizeStoredRole(acc.profile?.role) ?? 'job_seeker';
+      if (acc.profile?.role !== normalized) {
+        mutated = true;
+      }
+      return {
+        ...acc,
+        profile: {
+          ...acc.profile,
+          role: normalized,
+        },
+      };
+    });
+
+    for (const seed of INITIAL_MOCK_USERS) {
+      if (
+        !migrated.some(
+          (acc) => acc.profile.email.toLowerCase() === seed.profile.email.toLowerCase()
+        )
+      ) {
+        migrated.push(seed);
+        mutated = true;
       }
     }
-    return parsed;
+
+    if (mutated) {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(migrated));
+    }
+    return migrated;
   } catch {
     return INITIAL_MOCK_USERS;
   }
@@ -55,8 +83,8 @@ function writeAccounts(list: MockAccountRecord[]): void {
   }
 }
 
-export function getDemoStudentCredentials() {
-  return DEMO_STUDENT_CREDENTIALS;
+export function getDemoJobSeekerCredentials() {
+  return DEMO_JOB_SEEKER_CREDENTIALS;
 }
 
 export function getDemoAdminCredentials() {
@@ -64,7 +92,7 @@ export function getDemoAdminCredentials() {
 }
 
 export function getRegisteredUsersCount(): number {
-  return readAccounts().filter((acc) => acc.profile.role === 'student').length;
+  return readAccounts().filter((acc) => acc.profile.role === 'job_seeker').length;
 }
 
 export function loadAuthSession(): AuthSession {
@@ -73,9 +101,17 @@ export function loadAuthSession(): AuthSession {
     const rawSession = sessionStorage.getItem(SESSION_KEY);
     const raw = rawLocal || rawSession;
     if (!raw) return SIGNED_OUT_SESSION;
-    const parsed = JSON.parse(raw) as AuthSession;
-    if (parsed && parsed.isAuthenticated && parsed.role) {
-      return parsed;
+    const parsed = JSON.parse(raw) as Omit<AuthSession, 'role'> & { role: unknown };
+    const normalizedRole = normalizeStoredRole(parsed?.role);
+    if (parsed && parsed.isAuthenticated && normalizedRole) {
+      const migrated: AuthSession = {
+        ...parsed,
+        role: normalizedRole,
+      };
+      if (parsed.role !== normalizedRole) {
+        persistAuthSession(migrated, Boolean(rawLocal));
+      }
+      return migrated;
     }
     return SIGNED_OUT_SESSION;
   } catch {
@@ -108,21 +144,17 @@ export function clearAuthSession(): AuthSession {
   return SIGNED_OUT_SESSION;
 }
 
-export async function loginStudentAccount(
-  credentials: LoginCredentials
-): Promise<AuthSession> {
+export async function loginAccount(credentials: LoginCredentials): Promise<AuthSession> {
   const email = credentials.email.trim().toLowerCase();
   const password = credentials.password;
 
-  await new Promise((resolve) => setTimeout(resolve, 220));
+  await new Promise((resolve) => setTimeout(resolve, 200));
 
   const accounts = readAccounts();
-  const match = accounts.find(
-    (acc) => acc.profile.email.toLowerCase() === email && acc.profile.role === 'student'
-  );
+  const match = accounts.find((acc) => acc.profile.email.toLowerCase() === email);
 
   if (!match || match.password !== password) {
-    throw new Error('Invalid email or password. Try the documented demo credentials.');
+    throw new Error('Invalid email or password. Check your credentials or use Demo Access.');
   }
 
   if (match.profile.status === 'suspended') {
@@ -131,7 +163,7 @@ export async function loginStudentAccount(
 
   const session: AuthSession = {
     isAuthenticated: true,
-    role: 'student',
+    role: match.profile.role,
     userId: match.profile.id,
     email: match.profile.email,
     fullName: match.profile.fullName,
@@ -141,13 +173,46 @@ export async function loginStudentAccount(
   return session;
 }
 
-export async function registerStudentAccount(
+export async function loginJobSeekerAccount(
+  credentials: LoginCredentials
+): Promise<AuthSession> {
+  const email = credentials.email.trim().toLowerCase();
+  const password = credentials.password;
+
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  const accounts = readAccounts();
+  const match = accounts.find(
+    (acc) => acc.profile.email.toLowerCase() === email && acc.profile.role === 'job_seeker'
+  );
+
+  if (!match || match.password !== password) {
+    throw new Error('Invalid email or password. Try the configured demo credentials.');
+  }
+
+  if (match.profile.status === 'suspended') {
+    throw new Error('This demo account is suspended.');
+  }
+
+  const session: AuthSession = {
+    isAuthenticated: true,
+    role: 'job_seeker',
+    userId: match.profile.id,
+    email: match.profile.email,
+    fullName: match.profile.fullName,
+    mode: 'mock-demo',
+  };
+  persistAuthSession(session, Boolean(credentials.rememberMe));
+  return session;
+}
+
+export async function registerJobSeekerAccount(
   payload: RegisterPayload
 ): Promise<UserProfile> {
   const fullName = payload.fullName.trim();
   const email = payload.email.trim().toLowerCase();
 
-  await new Promise((resolve) => setTimeout(resolve, 220));
+  await new Promise((resolve) => setTimeout(resolve, 200));
 
   const accounts = readAccounts();
   if (accounts.some((acc) => acc.profile.email.toLowerCase() === email)) {
@@ -155,10 +220,10 @@ export async function registerStudentAccount(
   }
 
   const profile: UserProfile = {
-    id: `usr-student-${Date.now().toString(36)}`,
+    id: `usr-job-seeker-${Date.now().toString(36)}`,
     fullName,
     email,
-    role: 'student',
+    role: 'job_seeker',
     status: 'active',
     joinedAt: new Date().toISOString(),
     scansCount: 0,
@@ -174,7 +239,7 @@ export async function loginAdminAccount(
   const email = credentials.email.trim().toLowerCase();
   const password = credentials.password;
 
-  await new Promise((resolve) => setTimeout(resolve, 220));
+  await new Promise((resolve) => setTimeout(resolve, 200));
 
   const accounts = readAccounts();
   const match = accounts.find(
@@ -182,7 +247,7 @@ export async function loginAdminAccount(
   );
 
   if (!match || match.password !== password) {
-    throw new Error('Invalid administrator credentials. Use the documented demo admin login.');
+    throw new Error('Invalid administrator credentials. Use the configured demo admin login.');
   }
 
   const session: AuthSession = {

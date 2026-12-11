@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>JobSentinel AI — Detect Fake Jobs. Protect Your Future.</title>
     <meta
       name="description"
@@ -13,12 +14,19 @@
       (function () {
         try {
           var s = localStorage.getItem('jobsentinel_theme_v1');
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (s === 'dark' || s === 'light') {
+            if (meta) meta.setAttribute('content', s);
+          } else if (meta) {
+            meta.setAttribute('content', 'light dark');
+          }
           var dark = s === 'dark' || (!s && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var r = document.documentElement;
           if (dark) {
             r.classList.add('dark');
             r.style.colorScheme = 'dark';
           } else {
+            r.classList.remove('dark');
             r.style.colorScheme = 'light';
           }
         } catch (e) {}
@@ -39,7 +47,7 @@
       />
     </noscript>
   </head>
-  <body class="bg-[var(--surface-bg)] text-[var(--text-primary)] antialiased selection:bg-[#315EF5]/20">
+  <body class="bg-[var(--surface-bg)] text-[var(--text-primary)] antialiased selection:bg-[#2563EB]/20">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

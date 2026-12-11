@@ -8,9 +8,11 @@ interface PublicLayoutProps {
 
 export function PublicLayout({ children }: PublicLayoutProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F8FC] text-[#101B36]">
+    <div className="relative min-h-screen flex flex-col bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip">
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+        {children}
+      </main>
       <Footer />
     </div>
   );

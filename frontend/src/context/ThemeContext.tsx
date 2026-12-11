@@ -20,72 +20,103 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function resolveInitialTheme(): ThemeMode {
-  if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
-    return 'dark';
-  }
-  try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_STORAGE_KEY) : null;
-    if (saved === 'dark' || saved === 'light') return saved;
-  } catch {
-    // Ignore storage read restrictions
-  }
+function getSystemTheme(): ThemeMode {
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
     return 'dark';
   }
   return 'light';
 }
 
-function applyThemeToDom(theme: ThemeMode): void {
+function getStoredTheme(): ThemeMode | null {
+  try {
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_STORAGE_KEY) : null;
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Ignore storage read restrictions
+  }
+  return null;
+}
+
+function resolveInitialTheme(): ThemeMode {
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
+    return 'dark';
+  }
+  const stored = getStoredTheme();
+  if (stored) return stored;
+  return getSystemTheme();
+}
+
+function applyThemeToDom(theme: ThemeMode, hasExplicitOverride: boolean): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
   root.style.colorScheme = theme;
+
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute('content', hasExplicitOverride ? theme : 'light dark');
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(resolveInitialTheme);
 
   useEffect(() => {
-    applyThemeToDom(theme);
+    const stored = getStoredTheme();
+    applyThemeToDom(theme, stored !== null);
   }, [theme]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = (e: MediaQueryListEvent) => {
-      try {
-        const stored = localStorage.getItem(THEME_STORAGE_KEY);
-        if (!stored) {
-          setThemeState(e.matches ? 'dark' : 'light');
-        }
-      } catch {
-        setThemeState(e.matches ? 'dark' : 'light');
+    if (typeof window === 'undefined') return;
+
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (!getStoredTheme()) {
+        const next: ThemeMode = e.matches ? 'dark' : 'light';
+        setThemeState(next);
+        applyThemeToDom(next, false);
       }
     };
-    mq.addEventListener?.('change', onChange);
-    return () => mq.removeEventListener?.('change', onChange);
+
+    const onStorageChange = (e: StorageEvent) => {
+      if (e.key !== THEME_STORAGE_KEY) return;
+      if (e.newValue === 'dark' || e.newValue === 'light') {
+        setThemeState(e.newValue);
+        applyThemeToDom(e.newValue, true);
+      } else {
+        const sys = getSystemTheme();
+        setThemeState(sys);
+        applyThemeToDom(sys, false);
+      }
+    };
+
+    mq?.addEventListener?.('change', onMediaChange);
+    window.addEventListener('storage', onStorageChange);
+    return () => {
+      mq?.removeEventListener?.('change', onMediaChange);
+      window.removeEventListener('storage', onStorageChange);
+    };
   }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
     setThemeState(next);
-    applyThemeToDom(next);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Ignore storage write errors
     }
+    applyThemeToDom(next, true);
   }, []);
 
   const toggleTheme = useCallback(() => {
     setThemeState((prev) => {
       const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
-      applyThemeToDom(next);
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next);
       } catch {
         // Ignore storage write errors
       }
+      applyThemeToDom(next, true);
       return next;
     });
   }, []);
@@ -103,8 +134,8 @@ export function useTheme(): ThemeContextValue {
   if (!ctx) {
     return {
       theme: 'light',
-      setTheme: () => {},
-      toggleTheme: () => {},
+      setTheme: () => { },
+      toggleTheme: () => { },
     };
   }
   return ctx;

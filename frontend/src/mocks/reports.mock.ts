@@ -20,7 +20,7 @@ export const INITIAL_MOCK_REPORTS: ScamReport[] = [
     evidenceFileName: 'telegram-upi-screenshot.png',
     status: 'Under Review',
     submittedAt: daysAgoIso(1),
-    submittedByEmail: 'student@jobsentinel.demo',
+    submittedByEmail: 'jobseeker@jobsentinel.demo',
   },
   {
     id: 'rep-seed-202',
@@ -33,6 +33,6 @@ export const INITIAL_MOCK_REPORTS: ScamReport[] = [
       'Offered guaranteed offer letter without interview in exchange for a ₹2,000 laptop security deposit.',
     status: 'Pending',
     submittedAt: daysAgoIso(3),
-    submittedByEmail: 'student@jobsentinel.demo',
+    submittedByEmail: 'jobseeker@jobsentinel.demo',
   },
 ];

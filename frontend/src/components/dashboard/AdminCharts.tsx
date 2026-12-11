@@ -103,10 +103,10 @@ export function UserGrowthChart({ data }: { data: UserGrowthPoint[] }) {
           <Legend wrapperStyle={{ fontSize: '11px', color: 'var(--text-secondary)' }} />
           <Area
             type="monotone"
-            dataKey="students"
-            name="Mock Student Accounts"
-            stroke="#315EF5"
-            fill="#315EF5"
+            dataKey="jobSeekers"
+            name="Mock Job Seeker Accounts"
+            stroke="#2563EB"
+            fill="#2563EB"
             fillOpacity={0.14}
             strokeWidth={2}
           />
