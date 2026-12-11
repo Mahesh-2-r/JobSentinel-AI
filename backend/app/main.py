@@ -59,9 +59,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        # FIXED: Allow PATCH and DELETE alongside GET/POST/OPTIONS for moderation and deletion.
+        # Allow PATCH/DELETE alongside X-User-Id header for workspace session requests.
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept", "Authorization"],
+        allow_headers=["Content-Type", "Accept", "Authorization", "X-User-Id"],
     )
 
     register_exception_handlers(application)

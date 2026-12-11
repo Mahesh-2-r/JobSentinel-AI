@@ -18,8 +18,10 @@ import {
   Info,
   Loader2,
   Mail,
+  RefreshCw,
   RotateCcw,
   ScanSearch,
+  ServerCrash,
   ShieldCheck,
   Sparkles,
   Wand2,
@@ -57,7 +59,10 @@ import {
   getSampleJobPresets,
 } from '@/services/job.service';
 import {
+  type ApiErrorCategory,
   ApiRequestError,
+  type BackendHealthDTO,
+  checkBackendHealthViaApi,
   extractJobFromTextViaApi,
   extractJobFromUrlViaApi,
   USE_MOCK,
@@ -265,6 +270,19 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
     {}
   );
   const [submitError, setSubmitError] = useState('');
+  const [submitErrorCategory, setSubmitErrorCategory] =
+    useState<ApiErrorCategory | null>(null);
+  const [healthState, setHealthState] = useState<{
+    checking: boolean;
+    reachable: boolean;
+    data: BackendHealthDTO | null;
+    errorMessage: string;
+  }>({
+    checking: true,
+    reachable: false,
+    data: null,
+    errorMessage: '',
+  });
 
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<
@@ -294,6 +312,30 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
   const activeDraftIdRef = useRef<string | null>(null);
   const autoExtractTimerRef = useRef<number | null>(null);
   const lastAutoExtractedTextRef = useRef('');
+
+  const runHealthCheck = useCallback(async () => {
+    setHealthState((prev) => ({ ...prev, checking: true }));
+    const res = await checkBackendHealthViaApi();
+    if (res.reachable) {
+      setHealthState({
+        checking: false,
+        reachable: true,
+        data: res.data,
+        errorMessage: '',
+      });
+    } else {
+      setHealthState({
+        checking: false,
+        reachable: false,
+        data: null,
+        errorMessage: res.error.message,
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    runHealthCheck();
+  }, [runHealthCheck]);
 
   useEffect(() => {
     activeDraftIdRef.current = activeDraftId;
@@ -899,10 +941,12 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
       setIsScanning(false);
       if (err instanceof ApiRequestError) {
         setSubmitError(err.message);
+        setSubmitErrorCategory(err.errorCategory);
         toast.error(err.message);
       } else {
-        const msg = 'Unable to run verification analysis right now. Please try again.';
+        const msg = 'Unexpected backend failure while running verification. Please try again.';
         setSubmitError(msg);
+        setSubmitErrorCategory('unexpected_backend_error');
         toast.error(msg);
       }
     } finally {
@@ -1074,6 +1118,63 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
           )}
         </div>
       </div>
+
+      {/* Live FastAPI & Adaption ML Status Strip (Never reports ML ready just because API is up) */}
+      {!USE_MOCK && !healthState.checking && !healthState.reachable && (
+        <div
+          role="alert"
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B] dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+        >
+          <div className="flex items-start gap-2.5">
+            <ServerCrash className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-bold">FastAPI Backend Unavailable</p>
+              <p>{healthState.errorMessage}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={runHealthCheck}
+            className="shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Retry Connection
+          </Button>
+        </div>
+      )}
+
+      {!USE_MOCK && healthState.reachable && healthState.data && !healthState.data.model_ready && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D97706]/30 bg-[#FFFBEB] px-4 py-2.5 text-xs text-[#92400E] dark:bg-[#78350F]/20 dark:text-[#FDE68A]"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              <strong>FastAPI Connected</strong> ({healthState.data.database.mode} store) —{' '}
+              <strong>Adaption ML Model Not Loaded</strong> ({healthState.data.ml_model.model_status}):{' '}
+              {healthState.data.readiness_note}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {!USE_MOCK && healthState.reachable && healthState.data?.model_ready && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F766E]/25 bg-[#F0FDFA] px-4 py-2 text-xs text-[#0F766E] dark:bg-[#0F766E]/15 dark:text-[#5EEAD4]"
+        >
+          <span className="inline-flex items-center gap-2 font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            FastAPI Backend Online &amp; {healthState.data.ml_model.model_name} Ready
+          </span>
+          <span className="font-mono text-[11px] opacity-80">
+            DB: {healthState.data.database.mode}
+          </span>
+        </div>
+      )}
 
       {/* Main Responsive Two-Column Submission Area */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
@@ -1669,10 +1770,23 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
             {submitError && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] p-3.5 text-sm font-medium text-[#991B1B] dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
+                className="flex items-start gap-2.5 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] p-3.5 text-sm text-[#991B1B] dark:bg-[#7F1D1D]/20 dark:text-[#FCA5A5]"
               >
                 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>{submitError}</span>
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold uppercase tracking-wider">
+                    {submitErrorCategory === 'backend_unavailable'
+                      ? 'Backend Unavailable'
+                      : submitErrorCategory === 'invalid_input'
+                        ? 'Invalid Input'
+                        : submitErrorCategory === 'model_unavailable'
+                          ? 'Adaption ML Model Unavailable'
+                          : submitErrorCategory === 'analysis_timeout'
+                            ? 'Analysis Timeout'
+                            : 'Unexpected Backend Failure'}
+                  </p>
+                  <p className="font-medium">{submitError}</p>
+                </div>
               </div>
             )}
 

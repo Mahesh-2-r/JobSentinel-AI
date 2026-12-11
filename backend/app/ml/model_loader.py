@@ -141,6 +141,10 @@ class ModelLoader:
 
         except Exception as exc:
             logger.exception("Failed to load ML model from '%s'; using demo fallback.", model_path)
+            detail = str(exc).strip().splitlines()[0] if str(exc).strip() else ""
+            summary = f"{type(exc).__name__}: {detail}" if detail else type(exc).__name__
+            if len(summary) > 220:
+                summary = summary[:217] + "..."
             self._artifact = ModelArtifact(
                 model=None,
                 preprocessor=None,
@@ -148,7 +152,7 @@ class ModelLoader:
                 model_name=DEMO_FALLBACK_MODEL_NAME,
                 model_status="error_fallback",
                 is_demo_fallback=True,
-                load_error=f"Failed to load model artifact ({type(exc).__name__}).",
+                load_error=f"Failed to load model artifact ({summary}).",
             )
             return self._artifact
 

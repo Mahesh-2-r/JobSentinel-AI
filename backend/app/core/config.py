@@ -85,10 +85,15 @@ class Settings(BaseSettings):
         """Return deduplicated list of permitted CORS origins."""
         origins = _parse_origins(self.ALLOWED_ORIGINS)
         origins.extend(_parse_origins(self.ADDITIONAL_FRONTEND_ORIGINS))
-        if "http://localhost:5173" not in origins:
-            origins.insert(0, "http://localhost:5173")
-        if "http://127.0.0.1:5173" not in origins:
-            origins.insert(1, "http://127.0.0.1:5173")
+        for default_origin in (
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://[::1]:5173",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+        ):
+            if default_origin not in origins:
+                origins.append(default_origin)
         deduplicated: List[str] = []
         for origin in origins:
             if origin not in deduplicated:

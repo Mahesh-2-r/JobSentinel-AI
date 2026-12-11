@@ -6,9 +6,9 @@ import type {
 } from '@/types/job.types';
 import type { ScamReport } from '@/types/report.types';
 
-// FIXED: Read both VITE_USE_MOCK and legacy VITE_USE_MOCK_ANALYSIS so live backend mode engages reliably.
+// Live FastAPI backend mode is active unless VITE_USE_MOCK is explicitly set to "true".
 const rawMockFlag = import.meta.env.VITE_USE_MOCK ?? import.meta.env.VITE_USE_MOCK_ANALYSIS;
-export const USE_MOCK = rawMockFlag !== 'false';
+export const USE_MOCK = rawMockFlag === 'true';
 
 const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').trim();
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
@@ -44,9 +44,18 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+export type ApiErrorCategory =
+  | 'backend_unavailable'
+  | 'invalid_input'
+  | 'model_unavailable'
+  | 'analysis_timeout'
+  | 'unexpected_backend_error'
+  | 'api_error';
+
 export class ApiRequestError extends Error {
   status: number;
   code: string;
+  errorCategory: ApiErrorCategory;
   isNetworkError: boolean;
   fieldErrors: Record<string, string>;
 
@@ -55,6 +64,7 @@ export class ApiRequestError extends Error {
     options: {
       status?: number;
       code?: string;
+      errorCategory?: ApiErrorCategory;
       isNetworkError?: boolean;
       fieldErrors?: Record<string, string>;
     } = {}
@@ -63,6 +73,7 @@ export class ApiRequestError extends Error {
     this.name = 'ApiRequestError';
     this.status = options.status ?? 0;
     this.code = options.code ?? 'api_error';
+    this.errorCategory = options.errorCategory ?? 'api_error';
     this.isNetworkError = options.isNetworkError ?? false;
     this.fieldErrors = options.fieldErrors ?? {};
   }
@@ -112,14 +123,28 @@ export function formatFastApiError(error: unknown): ApiRequestError {
     const data = axiosErr.response?.data;
 
     if (!axiosErr.response) {
-      const isTimeout = axiosErr.code === 'ECONNABORTED';
+      const isTimeout =
+        axiosErr.code === 'ECONNABORTED' ||
+        /timeout/i.test(axiosErr.message || '');
+      if (isTimeout) {
+        return new ApiRequestError(
+          `Analysis request timed out while waiting for the FastAPI backend (${API_BASE_URL}). Please try again.`,
+          {
+            status: 0,
+            code: 'analysis_timeout',
+            errorCategory: 'analysis_timeout',
+            isNetworkError: true,
+          }
+        );
+      }
+
+      const origin = typeof window !== 'undefined' ? window.location.origin : 'this browser origin';
       return new ApiRequestError(
-        isTimeout
-          ? 'The FastAPI backend took too long to respond. Please try again.'
-          : 'Could not reach the FastAPI backend. Ensure the server is running or enable VITE_USE_MOCK=true.',
+        `Backend unavailable: Could not reach the FastAPI server at ${API_BASE_URL}. Ensure FastAPI is running and CORS permits ${origin}.`,
         {
           status: 0,
-          code: isTimeout ? 'timeout' : 'network_error',
+          code: 'backend_unavailable',
+          errorCategory: 'backend_unavailable',
           isNetworkError: true,
         }
       );
@@ -140,9 +165,10 @@ export function formatFastApiError(error: unknown): ApiRequestError {
           parts.push(msg);
         }
       }
-      return new ApiRequestError(parts.join(' • '), {
+      return new ApiRequestError(`Invalid input: ${parts.join(' • ')}`, {
         status,
         code: String(data.error || 'validation_error'),
+        errorCategory: 'invalid_input',
         fieldErrors,
       });
     }
@@ -161,31 +187,78 @@ export function formatFastApiError(error: unknown): ApiRequestError {
           parts.push(msg);
         }
       }
-      return new ApiRequestError(parts.join(' • '), {
+      return new ApiRequestError(`Invalid input: ${parts.join(' • ')}`, {
         status,
         code: 'validation_error',
+        errorCategory: 'invalid_input',
         fieldErrors,
       });
     }
 
-    // Shape 3: HTTPException / payload_too_large / generic { detail: string }
-    if (data && typeof data.detail === 'string' && data.detail.trim()) {
-      return new ApiRequestError(data.detail.trim(), {
+    if (status === 413) {
+      return new ApiRequestError(
+        'Invalid input: The submitted job description exceeds the server size limit.',
+        {
+          status,
+          code: 'payload_too_large',
+          errorCategory: 'invalid_input',
+        }
+      );
+    }
+
+    if (status === 408 || status === 504) {
+      return new ApiRequestError(
+        'Analysis timed out before the FastAPI server completed processing. Please try again.',
+        {
+          status,
+          code: 'analysis_timeout',
+          errorCategory: 'analysis_timeout',
+        }
+      );
+    }
+
+    if (status === 503 || (data && data.error === 'model_unavailable')) {
+      const detail =
+        data && typeof data.detail === 'string' && data.detail.trim()
+          ? data.detail.trim()
+          : 'The Adaption-trained ML model is not available on the backend server.';
+      return new ApiRequestError(detail, {
         status,
-        code: typeof data.error === 'string' ? data.error : `http_${status}`,
+        code: 'model_unavailable',
+        errorCategory: 'model_unavailable',
       });
     }
 
-    if (status === 413) {
-      return new ApiRequestError('The submitted job description exceeds the server size limit.', {
+    // Shape 3: HTTPException / generic { detail: string }
+    if (data && typeof data.detail === 'string' && data.detail.trim()) {
+      const category: ApiErrorCategory =
+        status === 400 || status === 422
+          ? 'invalid_input'
+          : status >= 500
+            ? 'unexpected_backend_error'
+            : 'api_error';
+      return new ApiRequestError(data.detail.trim(), {
         status,
-        code: 'payload_too_large',
+        code: typeof data.error === 'string' ? data.error : `http_${status}`,
+        errorCategory: category,
       });
+    }
+
+    if (status >= 500) {
+      return new ApiRequestError(
+        `Unexpected backend failure (HTTP ${status}). Check FastAPI logs and try again.`,
+        {
+          status,
+          code: `http_${status}`,
+          errorCategory: 'unexpected_backend_error',
+        }
+      );
     }
 
     return new ApiRequestError(`Backend request failed with HTTP ${status}.`, {
       status,
       code: `http_${status}`,
+      errorCategory: 'api_error',
     });
   }
 
@@ -430,17 +503,55 @@ export async function getAnalysisByIdFromApi(
   }
 }
 
+export interface BackendHealthDTO {
+  status: string;
+  api_available: boolean;
+  api_status: string;
+  model_ready: boolean;
+  readiness_note: string;
+  timestamp: string;
+  version: string;
+  environment: string;
+  ml_model: {
+    model_name: string;
+    model_status: string;
+    model_loaded: boolean;
+    ready: boolean;
+    is_demo_fallback: boolean;
+    configured: boolean;
+    load_error: string | null;
+    supports_predict_proba: boolean;
+  };
+  database: {
+    configured: boolean;
+    connected: boolean;
+    mode: string;
+    last_error?: string | null;
+  };
+}
+
+export type BackendHealthCheckOutcome =
+  | { reachable: true; data: BackendHealthDTO }
+  | { reachable: false; error: ApiRequestError };
+
 /**
- * GET /health check against FastAPI root derived from VITE_API_BASE_URL
+ * GET /api/v1/health on FastAPI backend via Axios
  */
-export async function getBackendHealthFromApi(): Promise<{ status: string } | null> {
+export async function checkBackendHealthViaApi(): Promise<BackendHealthCheckOutcome> {
   try {
-    const healthUrl = `${API_BASE_URL.replace(/\/api\/v1$/, '')}/health`;
-    const response = await apiClient.get<{ status: string }>(healthUrl, { timeout: 3000 });
-    return response.data;
-  } catch {
-    return null;
+    const response = await apiClient.get<BackendHealthDTO>('/health', { timeout: 4000 });
+    return { reachable: true, data: response.data };
+  } catch (err) {
+    return { reachable: false, error: formatFastApiError(err) };
   }
+}
+
+/**
+ * Legacy helper preserved for compatibility; prefers GET /api/v1/health
+ */
+export async function getBackendHealthFromApi(): Promise<BackendHealthDTO | null> {
+  const outcome = await checkBackendHealthViaApi();
+  return outcome.reachable ? outcome.data : null;
 }
 
 export interface BackendHistoryItemDTO {
