@@ -74,6 +74,21 @@ const SettingsPage = lazy(() =>
     default: m.SettingsPage,
   }))
 );
+const AdminThreatPulsePage = lazy(() => import('@/pages/admin/AdminThreatPulsePage').then((m) => ({ default: m.AdminThreatPulsePage })));
+const AdminThreatMapPage = lazy(() => import('@/pages/admin/AdminThreatMapPage').then((m) => ({ default: m.AdminThreatMapPage })));
+const AdminScamNetworkPage = lazy(() => import('@/pages/admin/AdminScamNetworkPage').then((m) => ({ default: m.AdminScamNetworkPage })));
+const AdminScamDnaPage = lazy(() => import('@/pages/admin/AdminScamDnaPage').then((m) => ({ default: m.AdminScamDnaPage })));
+const AdminRecruiterIntelPage = lazy(() => import('@/pages/admin/AdminRecruiterIntelPage').then((m) => ({ default: m.AdminRecruiterIntelPage })));
+const AdminCaseManagementPage = lazy(() => import('@/pages/admin/AdminCaseManagementPage').then((m) => ({ default: m.AdminCaseManagementPage })));
+const AdminBlackBoxPage = lazy(() => import('@/pages/admin/AdminBlackBoxPage').then((m) => ({ default: m.AdminBlackBoxPage })));
+const AdminAiDecisionRoomPage = lazy(() => import('@/pages/admin/AdminAiDecisionRoomPage').then((m) => ({ default: m.AdminAiDecisionRoomPage })));
+const AdminThreatForecastPage = lazy(() => import('@/pages/admin/AdminThreatForecastPage').then((m) => ({ default: m.AdminThreatForecastPage })));
+const AdminRulesEnginePage = lazy(() => import('@/pages/admin/AdminRulesEnginePage').then((m) => ({ default: m.AdminRulesEnginePage })));
+const AdminIncidentsPage = lazy(() => import('@/pages/admin/AdminIncidentsPage').then((m) => ({ default: m.AdminIncidentsPage })));
+const AdminSafetyAlertsPage = lazy(() => import('@/pages/admin/AdminSafetyAlertsPage').then((m) => ({ default: m.AdminSafetyAlertsPage })));
+const AdminSecurityPage = lazy(() => import('@/pages/admin/AdminSecurityPage').then((m) => ({ default: m.AdminSecurityPage })));
+const AdminAuditLogsPage = lazy(() => import('@/pages/admin/AdminAuditLogsPage').then((m) => ({ default: m.AdminAuditLogsPage })));
+const AdminSystemHealthPage = lazy(() => import('@/pages/admin/AdminSystemHealthPage').then((m) => ({ default: m.AdminSystemHealthPage })));
 const AdminLoginPage = lazy(() =>
   import('@/pages/admin/AdminLoginPage').then((m) => ({
     default: m.AdminLoginPage,
@@ -313,6 +328,24 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route path="/admin/threat-pulse" element={<ProtectedRoute allowedRole="admin"><AdminThreatPulsePage /></ProtectedRoute>} />
+          <Route path="/admin/threat-map" element={<ProtectedRoute allowedRole="admin"><AdminThreatMapPage /></ProtectedRoute>} />
+          <Route path="/admin/scam-network" element={<ProtectedRoute allowedRole="admin"><AdminScamNetworkPage /></ProtectedRoute>} />
+          <Route path="/admin/scam-dna" element={<ProtectedRoute allowedRole="admin"><AdminScamDnaPage /></ProtectedRoute>} />
+          <Route path="/admin/recruiter-intel" element={<ProtectedRoute allowedRole="admin"><AdminRecruiterIntelPage /></ProtectedRoute>} />
+          <Route path="/admin/cases" element={<ProtectedRoute allowedRole="admin"><AdminCaseManagementPage /></ProtectedRoute>} />
+          <Route path="/admin/black-box" element={<ProtectedRoute allowedRole="admin"><AdminBlackBoxPage /></ProtectedRoute>} />
+          <Route path="/admin/black-box/:id" element={<ProtectedRoute allowedRole="admin"><AdminBlackBoxPage /></ProtectedRoute>} />
+          <Route path="/admin/ai-decisions" element={<ProtectedRoute allowedRole="admin"><AdminAiDecisionRoomPage /></ProtectedRoute>} />
+          <Route path="/admin/salary-intelligence" element={<ProtectedRoute allowedRole="admin"><AdminDatasetsPage /></ProtectedRoute>} />
+          <Route path="/admin/ai-eval" element={<ProtectedRoute allowedRole="admin"><AdminModelsPage /></ProtectedRoute>} />
+          <Route path="/admin/threat-forecast" element={<ProtectedRoute allowedRole="admin"><AdminThreatForecastPage /></ProtectedRoute>} />
+          <Route path="/admin/rules" element={<ProtectedRoute allowedRole="admin"><AdminRulesEnginePage /></ProtectedRoute>} />
+          <Route path="/admin/incidents" element={<ProtectedRoute allowedRole="admin"><AdminIncidentsPage /></ProtectedRoute>} />
+          <Route path="/admin/safety-alerts" element={<ProtectedRoute allowedRole="admin"><AdminSafetyAlertsPage /></ProtectedRoute>} />
+          <Route path="/admin/security" element={<ProtectedRoute allowedRole="admin"><AdminSecurityPage /></ProtectedRoute>} />
+          <Route path="/admin/audit-logs" element={<ProtectedRoute allowedRole="admin"><AdminAuditLogsPage /></ProtectedRoute>} />
+          <Route path="/admin/system-health" element={<ProtectedRoute allowedRole="admin"><AdminSystemHealthPage /></ProtectedRoute>} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

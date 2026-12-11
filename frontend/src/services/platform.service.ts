@@ -8,6 +8,7 @@ export interface BackendUserProfileDTO {
   full_name: string;
   email: string;
   role: 'job_seeker' | 'admin';
+  role_tier?: 'super_admin' | 'admin' | 'moderator' | 'user';
   status: 'active' | 'suspended' | 'pending';
   institution: string | null;
   headline: string | null;
@@ -24,6 +25,7 @@ export function mapBackendUser(dto: BackendUserProfileDTO): UserProfile {
     fullName: dto.full_name,
     email: dto.email,
     role: dto.role,
+    roleTier: dto.role_tier ?? (dto.role === 'admin' ? 'super_admin' : 'user'),
     status: dto.status,
     institution: dto.institution ?? undefined,
     avatarUrl: dto.avatar_url,
@@ -249,7 +251,7 @@ export async function fetchAdminUsersViaApi(): Promise<AdminUsersListDTO> {
 
 export async function updateAdminUserViaApi(
   userId: string,
-  payload: { status?: 'active' | 'suspended'; institution?: string }
+  payload: { status?: 'active' | 'suspended'; institution?: string; role_tier?: 'super_admin' | 'admin' | 'moderator' | 'user' }
 ): Promise<BackendUserProfileDTO> {
   try {
     const res = await apiClient.patch<BackendUserProfileDTO>(

@@ -1,275 +1,520 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight,
+  Activity,
+  ArrowUpRight,
+  BellRing,
   Flag,
+  FolderKanban,
+  HeartPulse,
   Layers,
   ShieldAlert,
+  ShieldCheck,
   Users,
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { toast } from 'sonner';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
-  RiskDistributionPie,
-  ScanActivityChart,
-} from '@/components/dashboard/ActivityCharts';
-import {
-  ScamReportTrendsChart,
-  UserGrowthChart,
-} from '@/components/dashboard/AdminCharts';
-import { CountUpNumber } from '@/components/motion/MotionPrimitives';
-import { useAnalysisContext } from '@/context/AnalysisContext';
-import {
-  getAdminUserGrowthSeries,
-  loadAdminOverviewMetrics,
-  type AdminOverviewMetrics,
-} from '@/services/admin.service';
+  CommandSectionHeader,
+  DataOriginBadge,
+  IntelStatCard,
+  SeverityBadge,
+} from '@/components/admin/AdminCommandPrimitives';
+import { fetchIntelOverview } from '@/services/adminIntel.service';
+
+interface OverviewPayload {
+  kpis: {
+    total_users: number;
+    total_scans: number;
+    suspicious_detected: number;
+    genuine_identified: number;
+    pending_investigations: number;
+    community_reports: number;
+    critical_alerts: number;
+    system_health: string;
+  };
+  data_attribution: {
+    live_scans: number;
+    live_reports: number;
+    demo_seed_cases: number;
+    note: string;
+  };
+  threat_activity_series: Array<{
+    day: string;
+    suspicious: number;
+    genuine: number;
+    reports: number;
+  }>;
+  category_distribution: Array<{ category: string; count: number }>;
+  top_red_flags: Array<{ flag: string; count: number }>;
+  recent_investigations: Array<{
+    case_id: string;
+    job_title: string;
+    company_name: string;
+    severity: string;
+    status: string;
+    risk_score: number;
+    data_origin: 'live' | 'demo_seed';
+  }>;
+  latest_reports: Array<{
+    report_id: string;
+    job_title: string;
+    company_name?: string;
+    report_reason: string;
+    status: string;
+    created_at: string;
+  }>;
+  high_priority_alerts: Array<{
+    alert_id: string;
+    title: string;
+    severity: string;
+    summary: string;
+    data_origin: 'live' | 'demo_seed';
+  }>;
+  recent_activity: Array<{
+    log_id: string;
+    actor_name: string;
+    action: string;
+    target_id: string;
+    timestamp: string;
+  }>;
+  runtime_health: {
+    avg_response_ms: number;
+    error_rate_pct: number;
+    total_requests: number;
+  };
+}
 
 export function AdminDashboardPage() {
-  const { scans, reports, stats } = useAnalysisContext();
-  const growthSeries = useMemo(() => getAdminUserGrowthSeries(), []);
+  const [days, setDays] = useState<number>(30);
+  const [category, setCategory] = useState<string>('all');
+  const [data, setData] = useState<OverviewPayload | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const [metrics, setMetrics] = useState<AdminOverviewMetrics>({
-    totalUsers: 12,
-    totalJobsAnalysed: stats.total,
-    totalScamReports: reports.length,
-    highRiskDetected: stats.high,
-    lowRiskCount: stats.low,
-    mediumRiskCount: stats.medium,
-    highRiskCount: stats.high,
-    dataSource: 'mock',
-  });
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = (await fetchIntelOverview({
+        days,
+        category: category === 'all' ? undefined : category,
+      })) as OverviewPayload;
+      setData(res);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to load command center overview.');
+    } finally {
+      setLoading(false);
+    }
+  }, [days, category]);
 
   useEffect(() => {
-    let active = true;
-    loadAdminOverviewMetrics(scans, reports).then((resolved) => {
-      if (active) setMetrics(resolved);
-    });
-    return () => {
-      active = false;
-    };
-  }, [scans, reports]);
+    void loadOverview();
+  }, [loadOverview]);
 
-  const kpiCards = [
-    {
-      label: 'Total Users',
-      value: metrics.totalUsers,
-      sub: 'Mock demonstration accounts',
-      icon: Users,
-      bg: 'bg-[var(--navy)]/8 dark:bg-white/10',
-      fg: 'text-[var(--navy)] dark:text-white',
-    },
-    {
-      label: 'Total Jobs Analysed',
-      value: metrics.totalJobsAnalysed,
-      sub: metrics.dataSource === 'fastapi' ? 'Synced from FastAPI' : 'Workspace demonstration records',
-      icon: Layers,
-      bg: 'bg-[var(--status-low-bg)]',
-      fg: 'text-[var(--status-low)]',
-    },
-    {
-      label: 'Scam Reports',
-      value: metrics.totalScamReports,
-      sub: 'User-submitted fraud alerts',
-      icon: Flag,
-      bg: 'bg-[var(--status-medium-bg)]',
-      fg: 'text-[#B45309] dark:text-[#FBBF24]',
-    },
-    {
-      label: 'High Risk Jobs Detected',
-      value: metrics.highRiskDetected,
-      sub: 'Postings classified High Risk',
-      icon: ShieldAlert,
-      bg: 'bg-[var(--status-high-bg)]',
-      fg: 'text-[#DC2626] dark:text-[#F87171]',
-    },
-  ];
-
-  const recentReports = reports.slice(0, 4);
+  const k = data?.kpis;
 
   return (
     <DashboardLayout
       role="admin"
-      title="Admin Overview"
-      subtitle="Platform monitoring, risk distribution, and scam report moderation summary"
+      title="Global Threat Command Center"
+      subtitle="Unified recruitment fraud intelligence across DETECT, INVESTIGATE, and PROTECT operations"
     >
-      <div className="space-y-8">
-        {/* Top Admin Header */}
-        <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--emerald)] dark:text-[#66D1B6]">
-              {metrics.dataSource === 'fastapi' ? 'Platform Telemetry' : 'Workspace Telemetry'}
-            </p>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-              Security &amp; Moderation Overview
-            </h2>
-          </div>
-
-          <Button asChild variant="primary">
-            <Link to="/admin/scam-reports">
-              <Flag className="w-4 h-4" />
-              Moderate Scam Reports ({metrics.totalScamReports})
-            </Link>
-          </Button>
-        </div>
-
-        {/* 4 Admin KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {kpiCards.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.label}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, delay: idx * 0.04 }}
+      <div className="space-y-6">
+        <CommandSectionHeader
+          eyebrow="DETECT · INVESTIGATE · PROTECT"
+          title="Command Overview"
+          description="Live platform scan telemetry paired with clearly attributed investigation clusters and active protection alerts."
+          onRefresh={() => void loadOverview()}
+          loading={loading}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Date window filter"
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs text-[var(--text-primary)]"
               >
-                <Card interactive className="h-full p-6 flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[var(--text-secondary)] truncate">{item.label}</span>
-                    <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.bg} ${item.fg}`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="font-display text-[32px] font-bold leading-none tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
-                      <CountUpNumber value={item.value} />
-                    </p>
-                    <p className="text-xs text-[var(--text-muted)] leading-snug">{item.sub}</p>
-                  </div>
-                </Card>
-              </motion.div>
-            );
-          })}
+                <option value={7}>Last 7 Days</option>
+                <option value={30}>Last 30 Days</option>
+                <option value={90}>Last 90 Days</option>
+              </select>
+
+              <select
+                aria-label="Threat category filter"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 text-xs text-[var(--text-primary)]"
+              >
+                <option value="all">All Categories</option>
+                <option value="financial">Financial / Fees</option>
+                <option value="communication">Off-Platform Chat</option>
+                <option value="identity">PII / Credentials</option>
+                <option value="salary">Compensation</option>
+              </select>
+
+              <Button asChild variant="primary" size="sm">
+                <Link to="/admin/black-box">
+                  <span>Open The Black Box</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+          }
+        />
+
+        {data?.data_attribution && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-2.5 text-xs">
+            <span className="text-[var(--text-secondary)]">{data.data_attribution.note}</span>
+            <div className="flex items-center gap-2 font-mono text-[11px]">
+              <Badge variant="low">Live Scans: {data.data_attribution.live_scans}</Badge>
+              <Badge variant="medium">Demo Seed Cases: {data.data_attribution.demo_seed_cases}</Badge>
+            </div>
+          </div>
+        )}
+
+        {/* 8 Core KPI Cards */}
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <IntelStatCard
+            label="Total Users"
+            value={k?.total_users ?? '—'}
+            hint="Registered accounts"
+            icon={Users}
+          />
+          <IntelStatCard
+            label="Total Job Scans"
+            value={k?.total_scans ?? '—'}
+            hint="ML + heuristic evaluations"
+            icon={Layers}
+          />
+          <IntelStatCard
+            label="Suspicious Detected"
+            value={k?.suspicious_detected ?? '—'}
+            hint="Medium / High risk postings"
+            icon={ShieldAlert}
+            tone="crimson"
+          />
+          <IntelStatCard
+            label="Legitimate Identified"
+            value={k?.genuine_identified ?? '—'}
+            hint="Low risk evaluations"
+            icon={ShieldCheck}
+            tone="emerald"
+          />
+          <IntelStatCard
+            label="Pending Investigations"
+            value={k?.pending_investigations ?? '—'}
+            hint="Active open case files"
+            icon={FolderKanban}
+            tone="amber"
+          />
+          <IntelStatCard
+            label="Community Reports"
+            value={k?.community_reports ?? '—'}
+            hint="Submitted user escalations"
+            icon={Flag}
+          />
+          <IntelStatCard
+            label="Critical Threat Alerts"
+            value={k?.critical_alerts ?? '—'}
+            hint="Advisories & critical incidents"
+            icon={BellRing}
+            tone="crimson"
+          />
+          <IntelStatCard
+            label="System Health"
+            value={k?.system_health ?? '—'}
+            hint={
+              data?.runtime_health
+                ? `${data.runtime_health.avg_response_ms} ms avg · ${data.runtime_health.error_rate_pct}% err`
+                : 'Probing telemetry'
+            }
+            icon={HeartPulse}
+            tone={k?.system_health === 'Degraded' ? 'amber' : 'emerald'}
+          />
         </div>
 
-        {/* Row 1 Charts: Job Scan Activity + Low/Medium/High Risk Distribution */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Card className="lg:col-span-8 p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+        {/* Charts Row */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <Card className="lg:col-span-7 p-5 space-y-3">
+            <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[var(--text-primary)]">Job Scan Activity</h3>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  Threat Activity Over Time
+                </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  7-day volume of analysed postings vs. Medium/High Risk flags
+                  7-day volume across suspicious scans, legitimate evaluations, and reports
                 </p>
               </div>
-              <Badge variant="neutral" className="font-mono text-[10px]">
-                Demo Telemetry
-              </Badge>
+              <Badge variant="neutral" className="font-mono text-[10px]">7-Day Window</Badge>
             </div>
-            <ScanActivityChart scans={scans} />
+            <div className="h-[240px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={data?.threat_activity_series || []}
+                  margin={{ top: 10, right: 12, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
+                  <XAxis dataKey="day" stroke="#8E7B84" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="#8E7B84" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#130B10',
+                      borderColor: 'rgba(190,18,60,0.45)',
+                      borderRadius: 8,
+                      color: '#F8F4F6',
+                      fontSize: 12,
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="suspicious"
+                    name="Suspicious"
+                    stroke="#FB7185"
+                    fill="rgba(225,29,72,0.22)"
+                    strokeWidth={2}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="genuine"
+                    name="Legitimate"
+                    stroke="#10B981"
+                    fill="rgba(16,185,129,0.18)"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
           </Card>
 
-          <Card className="lg:col-span-4 p-6 space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)]">Risk Tier Distribution</h3>
-              <p className="text-xs text-[var(--text-muted)]">Low / Medium / High Risk split</p>
-            </div>
-            <RiskDistributionPie
-              low={metrics.lowRiskCount}
-              medium={metrics.mediumRiskCount}
-              high={metrics.highRiskCount}
-            />
-          </Card>
-        </div>
-
-        {/* Row 2 Charts: Scam Report Trends + User Growth */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
+          <Card className="lg:col-span-5 p-5 space-y-3">
+            <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[var(--text-primary)]">Scam Report Status Breakdown</h3>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  Scam Category Distribution
+                </h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Pending, Under Review, and Resolved user reports
+                  Triggered indicator families
                 </p>
               </div>
               <Link
-                to="/admin/scam-reports"
-                className="link-underline inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
+                to="/admin/threat-forecast"
+                className="font-mono text-[11px] font-semibold text-[#FB7185] hover:underline"
               >
-                Manage <ArrowRight className="w-3.5 h-3.5" />
+                Forecasting →
               </Link>
             </div>
-            <ScamReportTrendsChart reports={reports} />
-          </Card>
-
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-base font-bold text-[var(--text-primary)]">User &amp; Scan Growth</h3>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Simulated 6-month growth trajectory (mock demonstration data)
-                </p>
-              </div>
-              <Badge variant="neutral" className="font-mono text-[10px]">
-                Mock Series
-              </Badge>
+            <div className="h-[240px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={data?.category_distribution || []}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
+                  <XAxis type="number" allowDecimals={false} stroke="#8E7B84" fontSize={11} />
+                  <YAxis type="category" dataKey="category" width={120} stroke="#C4B4BC" fontSize={11} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#130B10',
+                      borderColor: 'rgba(190,18,60,0.45)',
+                      borderRadius: 8,
+                      color: '#F8F4F6',
+                      fontSize: 12,
+                    }}
+                  />
+                  <Bar dataKey="count" name="Signals" fill="#BE123C" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <UserGrowthChart data={growthSeries} />
           </Card>
         </div>
 
-        {/* Recent Scam Reports Queue */}
-        <Card className="p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-            <div>
-              <h3 className="text-base font-bold text-[var(--text-primary)]">Latest Scam Reports Queue</h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Open Scam Reports to inspect details and update review status
-              </p>
+        {/* Operational Feeds Grid */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Recent Investigations */}
+          <Card className="lg:col-span-6 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Recent Investigations
+              </h3>
+              <Link
+                to="/admin/cases"
+                className="font-mono text-[11px] font-semibold text-[#FB7185] hover:underline"
+              >
+                All Cases →
+              </Link>
             </div>
-            <Link
-              to="/admin/scam-reports"
-              className="link-underline inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
-            >
-              View All Reports <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          {recentReports.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[var(--text-muted)]">
-              No scam reports currently in queue.
-            </p>
-          ) : (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {recentReports.map((rep) => (
-                <div
-                  key={rep.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 transition-colors hover:bg-[var(--surface-subtle)]/70 rounded-lg px-1.5 -mx-1.5"
+            <div className="space-y-2.5">
+              {(data?.recent_investigations || []).map((c) => (
+                <Link
+                  key={c.case_id}
+                  to={`/admin/black-box/${encodeURIComponent(c.case_id)}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3 hover:border-[var(--border-strong)] transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{rep.jobTitle}</p>
-                    <p className="truncate text-xs text-[var(--text-muted)]">
-                      {rep.companyName}
-                      {rep.recruiterEmail ? ` · ${rep.recruiterEmail}` : ''}
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-[#FB7185]">
+                        {c.case_id}
+                      </span>
+                      <DataOriginBadge origin={c.data_origin} />
+                    </div>
+                    <p className="mt-1 truncate text-xs font-semibold text-[var(--text-primary)]">
+                      {c.job_title}
+                    </p>
+                    <p className="truncate text-[11px] text-[var(--text-muted)]">
+                      {c.company_name} · {c.status}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <Badge
-                      variant={
-                        rep.status === 'Resolved'
-                          ? 'low'
-                          : rep.status === 'Under Review'
-                          ? 'neutral'
-                          : 'medium'
-                      }
-                    >
-                      {rep.status}
-                    </Badge>
-                    <Button asChild variant="secondary" size="sm">
-                      <Link to="/admin/scam-reports">Inspect</Link>
-                    </Button>
+                  <SeverityBadge severity={c.severity} />
+                </Link>
+              ))}
+            </div>
+          </Card>
+
+          {/* Top Red Flags & Alerts */}
+          <Card className="lg:col-span-6 p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Most Frequently Detected Red Flags
+              </h3>
+              <Link
+                to="/admin/rules"
+                className="font-mono text-[11px] font-semibold text-[#FB7185] hover:underline"
+              >
+                Rules Engine →
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {(data?.top_red_flags || []).map((f) => (
+                <div
+                  key={f.flag}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 py-2 text-xs"
+                >
+                  <span className="truncate text-[var(--text-secondary)]">{f.flag}</span>
+                  <span className="font-mono font-bold text-[#FB7185] tabular-nums">
+                    {f.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  High-Priority Safety Advisories
+                </h4>
+                <Link
+                  to="/admin/safety-alerts"
+                  className="font-mono text-[11px] text-[#FB7185] hover:underline"
+                >
+                  Manage Alerts
+                </Link>
+              </div>
+              {(data?.high_priority_alerts || []).slice(0, 2).map((a) => (
+                <div
+                  key={a.alert_id}
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-2.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--text-primary)] truncate">
+                      {a.title}
+                    </span>
+                    <SeverityBadge severity={a.severity} />
                   </div>
                 </div>
               ))}
             </div>
-          )}
-        </Card>
+          </Card>
+
+          {/* Latest Submitted Reports & Admin Activity */}
+          <Card className="lg:col-span-6 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Latest Community Reports
+              </h3>
+              <Link
+                to="/admin/scam-reports"
+                className="font-mono text-[11px] font-semibold text-[#FB7185] hover:underline"
+              >
+                Moderation Queue →
+              </Link>
+            </div>
+            {(data?.latest_reports || []).length === 0 ? (
+              <p className="text-xs text-[var(--text-muted)] py-4 text-center">
+                No user-submitted reports yet.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {data!.latest_reports.map((rep) => (
+                  <div
+                    key={rep.report_id}
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-[var(--text-primary)]">
+                        {rep.job_title}
+                      </p>
+                      <p className="truncate text-[11px] text-[var(--text-muted)]">
+                        {rep.company_name || 'Company unspecified'} · {rep.report_reason.replace(/_/g, ' ')}
+                      </p>
+                    </div>
+                    <Badge variant="neutral" className="shrink-0 text-[10px]">
+                      {rep.status}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card className="lg:col-span-6 p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                Recent Administrative Audit Activity
+              </h3>
+              <Link
+                to="/admin/audit-logs"
+                className="font-mono text-[11px] font-semibold text-[#FB7185] hover:underline"
+              >
+                Audit Logs →
+              </Link>
+            </div>
+            <div className="space-y-2">
+              {(data?.recent_activity || []).map((log) => (
+                <div
+                  key={log.log_id}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 py-2 text-xs"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Activity className="h-3.5 w-3.5 shrink-0 text-[#FB7185]" />
+                    <span className="truncate font-mono text-[11px] text-[var(--text-primary)]">
+                      {log.action}
+                    </span>
+                    <span className="truncate text-[11px] text-[var(--text-muted)]">
+                      ({log.target_id})
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                    {log.actor_name}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
       </div>
     </DashboardLayout>
   );

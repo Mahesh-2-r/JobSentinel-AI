@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
-import { PageTransition } from '@/components/motion/MotionPrimitives';
+import { AmbientSpotlight, PageTransition } from '@/components/motion/MotionPrimitives';
+import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types/auth.types';
 
 const SIDEBAR_STORAGE_KEY = 'jobsentinel_sidebar_collapsed_v1';
@@ -32,6 +33,7 @@ export function DashboardLayout({
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed);
+  const isAdmin = role === 'admin';
 
   const handleToggleCollapse = () => {
     setCollapsed((prev) => {
@@ -45,8 +47,24 @@ export function DashboardLayout({
     });
   };
 
+  const mainShell = (
+    <main
+      className={cn(
+        'flex-1 w-full mx-auto px-4 py-6 sm:px-6 sm:py-7 lg:px-8 min-w-0',
+        isAdmin ? 'max-w-[1440px]' : 'max-w-7xl'
+      )}
+    >
+      <PageTransition key={pathname}>{children}</PageTransition>
+    </main>
+  );
+
   return (
-    <div className="min-h-screen flex bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom">
+    <div
+      className={cn(
+        'min-h-screen flex bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom',
+        isAdmin && 'admin-command-theme admin-command-grid'
+      )}
+    >
       <DashboardSidebar
         role={role}
         collapsed={collapsed}
@@ -62,9 +80,13 @@ export function DashboardLayout({
           subtitle={subtitle}
           onOpenMobileSidebar={() => setMobileOpen(true)}
         />
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8 min-w-0">
-          <PageTransition key={pathname}>{children}</PageTransition>
-        </main>
+        {isAdmin ? (
+          <AmbientSpotlight className="flex-1 flex flex-col" size={560} intensity="subtle">
+            {mainShell}
+          </AmbientSpotlight>
+        ) : (
+          mainShell
+        )}
       </div>
     </div>
   );
