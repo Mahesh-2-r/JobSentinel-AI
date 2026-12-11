@@ -141,7 +141,7 @@ function mapBackendResponseToAnalysisResult(
             },
           ],
     recommendations: dto.recommendations || [],
-    isSimulatedDemo: true,
+    isSimulatedDemo: dto.model_info?.is_demo_fallback ?? dto.model_status !== 'loaded',
   };
 }
 

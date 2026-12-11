@@ -1,4 +1,5 @@
 import { getDashboardStatsFromApi, USE_MOCK } from '@/services/api';
+import { fetchAdminUsersViaApi } from '@/services/platform.service';
 import { MOCK_USER_GROWTH_SERIES, type UserGrowthPoint } from '@/mocks/admin.mock';
 import { getRegisteredUsersCount } from '@/services/auth.service';
 import type { AnalysisResult } from '@/types/analysis.types';
@@ -39,13 +40,13 @@ export async function loadAdminOverviewMetrics(
 
   if (!USE_MOCK) {
     try {
-      const apiStats = await getDashboardStatsFromApi();
+      const [apiStats, usersData] = await Promise.all([getDashboardStatsFromApi(), fetchAdminUsersViaApi().catch(() => null)]);
       const dist = apiStats.risk_level_distribution || {};
       const apiLow = Number(dist.Low ?? 0);
       const apiMed = Number(dist.Medium ?? 0);
       const apiHigh = Number(dist.High ?? 0);
       return {
-        totalUsers: baseDemoUsers,
+        totalUsers: usersData ? usersData.total : baseDemoUsers,
         totalJobsAnalysed: apiStats.total_analyses,
         totalScamReports: apiStats.total_reports,
         highRiskDetected: apiHigh,

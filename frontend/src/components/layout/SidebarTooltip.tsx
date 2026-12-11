@@ -46,16 +46,16 @@ export function SidebarTooltip({
           sideOffset={12}
           collisionPadding={12}
           className={cn(
-            'z-50 inline-flex items-center gap-2 rounded-lg border border-[#293548] bg-[#1F2937] px-3 py-1.5 text-xs font-semibold text-[#F8FAFC] shadow-[0_10px_28px_-6px_rgba(0,0,0,0.55)] select-none'
+            'z-50 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[var(--navy-elevated)] px-3 py-1.5 text-xs font-semibold text-white shadow-[0_10px_28px_-6px_rgba(0,0,0,0.55)] select-none'
           )}
         >
           <span>{label}</span>
           {badgeText && (
-            <span className="rounded bg-[#111827] px-1.5 py-0.5 text-[10px] font-medium text-[#94A3B8] border border-[#293548]">
+            <span className="rounded bg-[var(--navy)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--cool-gray)] border border-white/15">
               {badgeText}
             </span>
           )}
-          <TooltipPrimitive.Arrow className="fill-[#1F2937]" width={10} height={5} />
+          <TooltipPrimitive.Arrow className="fill-[var(--navy-elevated)]" width={10} height={5} />
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>
     </TooltipPrimitive.Root>

@@ -46,7 +46,7 @@ const ROLE_DISPLAY_META: Record<
   UserRole,
   {
     label: string;
-    badgeVariant: 'primary' | 'high';
+    badgeVariant: 'primary' | 'neutral';
     settingsPath: string;
     profilePath?: string;
   }
@@ -59,7 +59,7 @@ const ROLE_DISPLAY_META: Record<
   },
   admin: {
     label: 'Administrator',
-    badgeVariant: 'high',
+    badgeVariant: 'neutral',
     settingsPath: '/admin/settings',
   },
 };
@@ -105,7 +105,7 @@ function UserAvatar({
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2563EB] font-bold tracking-tight text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)] select-none',
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--emerald)] font-bold tracking-tight text-white shadow-[0_2px_8px_rgba(31,122,99,0.35)] select-none',
         sizeClass,
         className
       )}
@@ -160,31 +160,36 @@ export function DashboardHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 sm:px-6 lg:px-8 transition-colors duration-150">
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-white/15 bg-[var(--navy)]/95 backdrop-blur-md px-4 sm:px-6 lg:px-8 text-white safe-area-inset-top transition-colors duration-200">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open navigation menu"
-            className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer"
+            className="btn-ripple lg:hidden inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/18 transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] cursor-pointer"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg">
+              <h1 className="truncate text-base font-bold text-white sm:text-lg">
                 {title}
               </h1>
               <Badge
                 variant={roleMeta.badgeVariant}
-                className="hidden sm:inline-flex font-mono text-[10px] shrink-0"
+                className={cn(
+                  'hidden sm:inline-flex font-mono text-[10px] shrink-0',
+                  effectiveRole === 'admin'
+                    ? 'border-white/25 bg-white/12 text-[#F5F7FA]'
+                    : 'border-[#66D1B6]/35 bg-[var(--emerald)]/25 text-[#9EE2CE]'
+                )}
               >
                 {roleMeta.label}
               </Badge>
             </div>
             {subtitle && (
-              <p className="hidden sm:block truncate text-xs text-[var(--text-muted)]">
+              <p className="hidden sm:block truncate text-xs text-[var(--cool-gray)]">
                 {subtitle}
               </p>
             )}
@@ -192,21 +197,21 @@ export function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <ThemeToggle />
+          <ThemeToggle onNavy />
 
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={`Account menu for ${displayName}`}
-                className="group relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] cursor-pointer"
+                className="group relative inline-flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)] cursor-pointer"
               >
                 <UserAvatar
                   name={displayName}
                   role={effectiveRole}
                   avatarUrl={session.avatarUrl}
                   size="md"
-                  className="transition-[background-color,box-shadow] duration-150 group-hover:bg-[#1D4ED8] group-hover:shadow-[0_4px_14px_rgba(37,99,235,0.36)]"
+                  className="transition-[background-color,box-shadow] duration-150 group-hover:bg-[var(--emerald-hover)] group-hover:shadow-[0_4px_14px_rgba(31,122,99,0.45)]"
                 />
               </button>
             </DropdownMenuTrigger>
@@ -273,7 +278,7 @@ export function DashboardHeader({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-[#111827] dark:text-[#F8FAFC]">
-              <UserCheck className="h-5 w-5 text-[#2563EB]" aria-hidden="true" />
+              <UserCheck className="h-5 w-5 text-[var(--emerald)] dark:text-[#66D1B6]" aria-hidden="true" />
               <span>Account Details</span>
             </DialogTitle>
             <DialogDescription>

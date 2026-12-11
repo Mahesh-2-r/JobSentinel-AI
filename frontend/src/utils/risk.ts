@@ -14,9 +14,10 @@ export function getRiskMeta(level: RiskLevel): RiskMeta {
     return {
       level: 'High',
       label: 'High Risk',
-      color: '#E5484D',
-      badgeClass: 'bg-[#FEF3F2] text-[#E5484D] border-[#FECDCA]',
-      dotClass: 'bg-[#E5484D]',
+      color: '#DC2626',
+      badgeClass:
+        'bg-[var(--status-high-bg)] text-[#DC2626] dark:text-[#F87171] border-[var(--status-high-border)]',
+      dotClass: 'bg-[#DC2626]',
       summary: 'Multiple strong fraud warning patterns detected. Do not pay fees or share sensitive IDs.',
     };
   }
@@ -24,18 +25,20 @@ export function getRiskMeta(level: RiskLevel): RiskMeta {
     return {
       level: 'Medium',
       label: 'Medium Risk',
-      color: '#F2A93B',
-      badgeClass: 'bg-[#FFFAEB] text-[#B45309] border-[#FEDF89]',
-      dotClass: 'bg-[#F2A93B]',
+      color: '#D97706',
+      badgeClass:
+        'bg-[var(--status-medium-bg)] text-[#B45309] dark:text-[#FBBF24] border-[var(--status-medium-border)]',
+      dotClass: 'bg-[#D97706]',
       summary: 'Unverified or suspicious recruitment signals present. Verify the company independently.',
     };
   }
   return {
     level: 'Low',
     label: 'Low Risk',
-    color: '#16A36A',
-    badgeClass: 'bg-[#ECFDF3] text-[#16A36A] border-[#ABEFC6]',
-    dotClass: 'bg-[#16A36A]',
+    color: '#1F7A63',
+    badgeClass:
+      'bg-[var(--status-low-bg)] text-[var(--status-low)] border-[var(--status-low-border)]',
+    dotClass: 'bg-[var(--status-low)]',
     summary: 'Few risk indicators detected in demo simulation. Always verify employers independently.',
   };
 }

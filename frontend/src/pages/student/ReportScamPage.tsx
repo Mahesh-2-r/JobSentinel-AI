@@ -226,8 +226,8 @@ export function ReportScamPage() {
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         <Card className="lg:col-span-7 p-6 sm:p-8 space-y-5">
-          <div className="border-b border-[#E2E8F0] pb-4 space-y-1">
-            <h2 className="text-lg font-bold text-[#101B36]">Suspicious Opportunity Report</h2>
+          <div className="border-b border-[var(--border-subtle)] pb-4 space-y-1">
+            <h2 className="text-lg font-bold text-[var(--text-primary)]">Suspicious Opportunity Report</h2>
             <p className="text-xs text-[#64748B]">
               Submissions appear immediately in your report log below for review.
             </p>
@@ -326,12 +326,12 @@ export function ReportScamPage() {
               <div
                 {...getRootProps()}
                 className={cn(
-                  'rounded-xl border border-dashed px-4 py-4 transition-[transform,border-color,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315EF5]',
+                  'rounded-xl border border-dashed px-4 py-4 transition-[transform,border-color,background-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)]',
                   isDragActive
-                    ? 'border-[#315EF5] bg-[#EEF3FF] scale-[1.01]'
+                    ? 'border-[var(--emerald)] bg-[var(--emerald-soft)] scale-[1.01]'
                     : dropError
                     ? 'border-[#E5484D] bg-[#FEF3F2]/50'
-                    : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#315EF5] hover:bg-[#EEF3FF]/40'
+                    : 'border-[var(--border-strong)] bg-[var(--surface-bg)] hover:border-[var(--emerald)] hover:bg-[var(--emerald-soft)]'
                 )}
               >
                 <input {...getInputProps({ id: 'rep-evidence-file', 'aria-label': 'Upload evidence file' })} />
@@ -445,7 +445,7 @@ export function ReportScamPage() {
                           type="button"
                           aria-label={`Delete report ${rep.jobTitle}`}
                           onClick={() => setDeleteTarget(rep)}
-                          className="rounded p-1 text-[#64748B] hover:text-[#E5484D] transition-transform active:scale-95 cursor-pointer"
+                          className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--status-high-bg)] hover:text-[#DC2626] transition-transform active:scale-95 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

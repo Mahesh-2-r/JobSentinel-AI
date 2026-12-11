@@ -28,8 +28,8 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-bg)] dark:bg-[#070B14] text-[var(--text-secondary)]">
-      <div className="mx-auto w-[92%] max-w-[1600px] py-14 sm:py-16">
+    <footer className="border-t border-[var(--border-subtle)] bg-[var(--surface-bg)] dark:bg-[#05121E] text-[var(--text-secondary)]">
+      <div className="site-container py-12 sm:py-16">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-4">
             <Link
@@ -40,7 +40,7 @@ export function Footer() {
                   goToSection('home');
                 }
               }}
-              className="inline-block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="inline-block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)]"
             >
               <Logo size="md" showTagline />
             </Link>
@@ -71,7 +71,7 @@ export function Footer() {
                       e.preventDefault();
                       goToSection(item.id);
                     }}
-                    className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                    className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                   >
                     {item.label}
                   </a>
@@ -88,7 +88,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/scan"
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Job Scanner
                 </Link>
@@ -100,7 +100,7 @@ export function Footer() {
                     e.preventDefault();
                     goToSection('features');
                   }}
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Capabilities
                 </a>
@@ -112,7 +112,7 @@ export function Footer() {
                     e.preventDefault();
                     goToSection('safety-guide');
                   }}
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Scam Prevention
                 </a>
@@ -120,7 +120,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/login"
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Login
                 </Link>
@@ -136,7 +136,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/privacy"
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Privacy Policy
                 </Link>
@@ -144,7 +144,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/terms"
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Terms of Use
                 </Link>
@@ -152,7 +152,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/admin/login"
-                  className="text-[var(--text-secondary)] hover:text-[#2563EB] dark:hover:text-[#60A5FA] transition-colors"
+                  className="link-underline inline-block text-[var(--text-secondary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                 >
                   Admin Portal
                 </Link>

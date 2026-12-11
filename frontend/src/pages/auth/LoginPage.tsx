@@ -161,25 +161,26 @@ export function LoginPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#111827] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
+      <div className="min-h-screen flex flex-col bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom">
         {/* Top Bar: Logo upper-left, Theme + Back to Home upper-right */}
-        <header className="w-full border-b border-[#E2E8F0] bg-white/95 dark:border-[#1E293B] dark:bg-[#090E1A]/95 backdrop-blur-md">
-          <div className="mx-auto flex h-18 w-[92%] max-w-[1600px] items-center justify-between gap-4">
+        <header className="w-full border-b border-white/15 bg-[var(--navy)]/95 text-white backdrop-blur-md safe-area-inset-top">
+          <div className="site-container flex h-[var(--navbar-height)] items-center justify-between gap-2 sm:gap-4">
             <Link
               to="/"
-              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)]"
+              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]"
             >
-              <Logo size="md" />
+              <Logo size="sm" inverted className="sm:hidden" />
+              <Logo size="md" inverted className="hidden sm:inline-flex" />
             </Link>
 
-            <div className="flex items-center gap-2.5 shrink-0">
-              <ThemeToggle />
+            <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggle onNavy />
               <Link
                 to="/"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#111827] transition-colors hover:bg-[#F8FAFC] hover:border-[#CBD5E1] dark:border-[#1E293B] dark:bg-[#111C33] dark:text-[#F8FAFC] dark:hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                className="btn-ripple inline-flex min-h-11 sm:min-h-10 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-white/18 hover:border-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6]"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Back to Home</span>
+                <span className="hidden sm:inline">Back to Home</span>
               </Link>
             </div>
           </div>
@@ -193,15 +194,15 @@ export function LoginPage() {
             transition={prefersReduced ? { duration: 0 } : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="w-full max-w-[540px]"
           >
-            <Card className="rounded-2xl border-[#E2E8F0] bg-white p-6 sm:p-9 shadow-[0_12px_36px_-18px_rgba(17,24,39,0.14)] dark:border-[#1E293B] dark:bg-[#111C33] space-y-6">
+            <Card className="rounded-2xl border-[var(--border-subtle)] bg-[var(--surface-card)] p-6 sm:p-9 shadow-[var(--shadow-elevated)] space-y-6">
               <div className="space-y-2 text-center sm:text-left">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E] dark:text-[#2DD4BF]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--emerald)] dark:text-[#66D1B6]">
                   Job Seeker Portal
                 </p>
-                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] dark:text-[#F8FAFC]">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
                   Welcome Back
                 </h1>
-                <p className="text-sm text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                   Sign in to your JobSentinel AI account and make safer career decisions.
                 </p>
               </div>
@@ -251,7 +252,7 @@ export function LoginPage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="login-email"
-                    className="block text-xs font-semibold text-[#111827] dark:text-[#F8FAFC]"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
                   >
                     Email Address
                   </label>
@@ -286,7 +287,7 @@ export function LoginPage() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="login-password"
-                    className="block text-xs font-semibold text-[#111827] dark:text-[#F8FAFC]"
+                    className="block text-xs font-semibold text-[var(--text-primary)]"
                   >
                     Password
                   </label>
@@ -339,7 +340,7 @@ export function LoginPage() {
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="h-4 w-4 rounded border-[#CBD5E1] accent-[#2563EB] cursor-pointer"
+                      className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--emerald)] cursor-pointer"
                     />
                     <label
                       htmlFor="login-remember"
@@ -352,7 +353,7 @@ export function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setForgotNotice((prev) => !prev)}
-                    className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                    className="link-underline text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6] cursor-pointer"
                   >
                     Forgot password?
                   </button>
@@ -433,7 +434,7 @@ export function LoginPage() {
                     onClick={() => handleFillDemo('user')}
                     className="w-full min-h-11 px-3 text-xs sm:text-sm"
                   >
-                    <User className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
+                    <User className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6] shrink-0" aria-hidden="true" />
                     <span>Demo User</span>
                   </Button>
 
@@ -444,7 +445,7 @@ export function LoginPage() {
                     onClick={() => handleFillDemo('admin')}
                     className="w-full min-h-11 px-3 text-xs sm:text-sm"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" aria-hidden="true" />
+                    <ShieldCheck className="w-4 h-4 text-[var(--navy)] dark:text-white shrink-0" aria-hidden="true" />
                     <span>Demo Admin</span>
                   </Button>
                 </div>

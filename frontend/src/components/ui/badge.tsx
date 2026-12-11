@@ -3,15 +3,18 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
+  'inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors',
   {
     variants: {
       variant: {
-        neutral: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
-        primary: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-        low: 'bg-[#ECFDF3] text-[#16A36A] border-[#ABEFC6]',
-        medium: 'bg-[#FFFAEB] text-[#B45309] border-[#FEDF89]',
-        high: 'bg-[#FEF3F2] text-[#E5484D] border-[#FECDCA]',
+        neutral:
+          'bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]',
+        primary:
+          'bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6] border-[var(--status-low-border)]',
+        low: 'bg-[var(--status-low-bg)] text-[var(--status-low)] border-[var(--status-low-border)]',
+        medium:
+          'bg-[var(--status-medium-bg)] text-[#B45309] dark:text-[#FBBF24] border-[var(--status-medium-border)]',
+        high: 'bg-[var(--status-high-bg)] text-[#DC2626] dark:text-[#F87171] border-[var(--status-high-border)]',
       },
     },
     defaultVariants: {

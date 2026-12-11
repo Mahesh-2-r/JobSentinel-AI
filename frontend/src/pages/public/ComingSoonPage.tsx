@@ -30,7 +30,7 @@ export function ComingSoonPage({
       }
     >
       <Card className="p-8 sm:p-10 text-center space-y-6">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--emerald-soft)] border border-[var(--status-low-border)] text-[var(--emerald)] dark:text-[#66D1B6]">
           <Clock className="w-7 h-7" />
         </div>
 
@@ -38,14 +38,14 @@ export function ComingSoonPage({
           <Badge variant="primary" className="font-mono">
             {phaseLabel}
           </Badge>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#111827]">{title}</h1>
-          <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#475569]">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">{title}</h1>
+          <p className="mx-auto max-w-lg text-sm leading-relaxed text-[var(--text-secondary)]">
             {description}
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs text-[#475569] flex items-center justify-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF] shrink-0" />
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-4 text-xs text-[var(--text-secondary)] flex items-center justify-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6] shrink-0" />
           <span>
             This module is marked as Coming soon and reserved for future backend expansion.
           </span>

@@ -19,6 +19,7 @@ import {
   RiskDistributionPie,
   ScanActivityChart,
 } from '@/components/dashboard/ActivityCharts';
+import { CountUpNumber } from '@/components/motion/MotionPrimitives';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { getJobSeekerSafetyTips } from '@/services/history.service';
 
@@ -39,32 +40,32 @@ export function StudentDashboardPage() {
       value: stats.total,
       note: 'All evaluations in workspace',
       icon: Layers,
-      accentBg: 'bg-[#EEF3FF]',
-      accentText: 'text-[#315EF5]',
+      accentBg: 'bg-[var(--navy)]/8 dark:bg-white/10',
+      accentText: 'text-[var(--navy)] dark:text-white',
     },
     {
       label: 'Low Risk Jobs',
       value: stats.low,
       note: 'Few or no fraud patterns',
       icon: ShieldCheck,
-      accentBg: 'bg-[#ECFDF3]',
-      accentText: 'text-[#16A36A]',
+      accentBg: 'bg-[var(--status-low-bg)]',
+      accentText: 'text-[var(--status-low)]',
     },
     {
       label: 'Medium Risk Jobs',
       value: stats.medium,
       note: 'Unverified details present',
       icon: AlertTriangle,
-      accentBg: 'bg-[#FFFAEB]',
-      accentText: 'text-[#B45309]',
+      accentBg: 'bg-[var(--status-medium-bg)]',
+      accentText: 'text-[#B45309] dark:text-[#FBBF24]',
     },
     {
       label: 'High Risk Jobs',
       value: stats.high,
       note: 'Strong fraud patterns matched',
       icon: ShieldAlert,
-      accentBg: 'bg-[#FEF3F2]',
-      accentText: 'text-[#E5484D]',
+      accentBg: 'bg-[var(--status-high-bg)]',
+      accentText: 'text-[#DC2626] dark:text-[#F87171]',
     },
   ];
 
@@ -75,13 +76,13 @@ export function StudentDashboardPage() {
     >
       <div className="space-y-8">
         {/* Top Action Strip */}
-        <div className="flex flex-col gap-4 border-b border-[#E2E8F0] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <Badge variant="neutral" className="font-mono text-[11px]">
-              Mock Demonstration Workspace
-            </Badge>
-            <h2 className="text-xl font-extrabold text-[#111827] sm:text-2xl">
-              Review Opportunity Risk Trends
+        <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--emerald)] dark:text-[#66D1B6]">
+              Workspace Overview
+            </p>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+              Opportunity Risk Overview
             </h2>
           </div>
 
@@ -94,7 +95,7 @@ export function StudentDashboardPage() {
             </Button>
             <Button asChild variant="secondary">
               <Link to="/job-seeker/report-scam">
-                <Flag className="w-4 h-4 text-[#E5484D]" />
+                <Flag className="w-4 h-4 text-[#DC2626] dark:text-[#F87171]" />
                 Report a Scam ({reports.length})
               </Link>
             </Button>
@@ -102,7 +103,7 @@ export function StudentDashboardPage() {
         </div>
 
         {/* 4 Overview KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {statCards.map((item, idx) => {
             const Icon = item.icon;
             return (
@@ -112,19 +113,21 @@ export function StudentDashboardPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: idx * 0.04 }}
               >
-                <Card className="p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#64748B]">{item.label}</span>
+                <Card interactive className="h-full p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--text-secondary)] truncate">{item.label}</span>
                     <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg ${item.accentBg} ${item.accentText}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.accentBg} ${item.accentText}`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-[#101B36]">
-                    {item.value}
-                  </p>
-                  <p className="text-xs text-[#64748B]">{item.note}</p>
+                  <div className="space-y-1.5">
+                    <p className="font-display text-[32px] font-bold leading-none tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
+                      <CountUpNumber value={item.value} />
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] leading-snug">{item.note}</p>
+                  </div>
                 </Card>
               </motion.div>
             );
@@ -134,10 +137,10 @@ export function StudentDashboardPage() {
         {/* Charts Grid */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-8 p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#101B36]">7-Day Scan Activity</h3>
-                <p className="text-xs text-[#64748B]">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">7-Day Scan Activity</h3>
+                <p className="text-xs text-[var(--text-muted)]">
                   Daily opportunities scanned vs. Medium/High Risk flags
                 </p>
               </div>
@@ -150,8 +153,8 @@ export function StudentDashboardPage() {
 
           <Card className="lg:col-span-4 p-6 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[#101B36]">Risk Distribution</h3>
-              <p className="text-xs text-[#64748B]">Low / Medium / High Risk split</p>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">Risk Distribution</h3>
+              <p className="text-xs text-[var(--text-muted)]">Low / Medium / High Risk split</p>
             </div>
             <RiskDistributionPie low={stats.low} medium={stats.medium} high={stats.high} />
           </Card>
@@ -160,14 +163,14 @@ export function StudentDashboardPage() {
         {/* Recent Scans + Safety Tips */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-7 p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h3 className="text-base font-bold text-[#101B36]">Recent Scans</h3>
-                <p className="text-xs text-[#64748B]">Click any entry to inspect its full report</p>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">Recent Scans</h3>
+                <p className="text-xs text-[var(--text-muted)]">Click any entry to inspect its full report</p>
               </div>
               <Link
                 to="/job-seeker/history"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline"
+                className="link-underline inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
               >
                 View All <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -175,26 +178,26 @@ export function StudentDashboardPage() {
 
             {recentScans.length === 0 ? (
               <div className="py-8 text-center space-y-3">
-                <p className="text-sm font-medium text-[#475569]">No job scans recorded yet.</p>
+                <p className="text-sm font-medium text-[var(--text-secondary)]">No job scans recorded yet.</p>
                 <Button asChild variant="primary" size="sm">
                   <Link to="/job-seeker/scan">Scan Your First Job</Link>
                 </Button>
               </div>
             ) : (
-              <div className="divide-y divide-[#E2E8F0]">
+              <div className="divide-y divide-[var(--border-subtle)]">
                 {recentScans.map((scan) => (
                   <div
                     key={scan.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
+                    className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1 transition-colors hover:bg-[var(--surface-subtle)]/70 rounded-lg px-1.5 -mx-1.5"
                   >
                     <div className="min-w-0">
                       <Link
                         to={`/job-seeker/analysis/${scan.id}`}
-                        className="block truncate text-sm font-semibold text-[#111827] hover:text-[#2563EB]"
+                        className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                       >
                         {scan.input.jobTitle}
                       </Link>
-                      <p className="truncate text-xs text-[#64748B]">
+                      <p className="truncate text-xs text-[var(--text-muted)]">
                         {scan.input.companyName} · {formatShortDate(scan.analyzedAt)}
                       </p>
                     </div>
@@ -211,9 +214,9 @@ export function StudentDashboardPage() {
           </Card>
 
           <Card className="lg:col-span-5 p-6 space-y-4">
-            <div className="border-b border-[#E2E8F0] pb-3">
-              <h3 className="text-base font-bold text-[#101B36]">Safety Tips</h3>
-              <p className="text-xs text-[#64748B]">
+            <div className="border-b border-[var(--border-subtle)] pb-3">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">Safety Tips</h3>
+              <p className="text-xs text-[var(--text-muted)]">
                 Essential checks before responding to recruiters
               </p>
             </div>
@@ -221,10 +224,10 @@ export function StudentDashboardPage() {
               {safetyTips.map((tip) => (
                 <div
                   key={tip.title}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-1"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3.5 space-y-1 transition-colors hover:border-[var(--border-strong)]"
                 >
-                  <p className="text-xs font-bold text-[#101B36]">{tip.title}</p>
-                  <p className="text-xs leading-relaxed text-[#475569]">{tip.detail}</p>
+                  <p className="text-xs font-bold text-[var(--text-primary)]">{tip.title}</p>
+                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{tip.detail}</p>
                 </div>
               ))}
             </div>

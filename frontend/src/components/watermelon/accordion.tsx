@@ -40,7 +40,7 @@ const AccordionTrigger = React.forwardRef<
         ref={ref}
         data-slot="accordion-trigger"
         className={cn(
-          'flex w-full items-center justify-between gap-4 py-4 text-left text-sm sm:text-base font-semibold text-[var(--text-primary)] transition-colors hover:text-[#2563EB] dark:hover:text-[#60A5FA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-card)] rounded-lg cursor-pointer [&[data-state=open]>svg]:rotate-180',
+          'flex min-h-11 w-full items-center justify-between gap-4 py-4 text-left text-sm sm:text-base font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-card)] rounded-lg cursor-pointer [&[data-state=open]>svg]:rotate-180',
           className
         )}
         {...props}

@@ -1,0 +1,122 @@
+/* ==========================================================================
+   JobSentinel AI — Alignment, Spacing & Component Consistency Layer
+   Loaded after index.css & enhancements.css — zero !important typography overrides
+   Palette: Navy #081C2D | Emerald #1F7A63 | Soft White #F5F7FA | Cool Gray #9AA3A8
+   ========================================================================== */
+
+:root {
+  --font-clean: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display-clean: "Manrope", "Inter", system-ui, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Prevent flex and grid items from pushing containers past viewport boundaries */
+.flex > *:not(svg),
+.grid > * {
+  min-width: 0;
+}
+
+/* Crisp UI typography rendering & monospace alignment */
+body,
+input,
+select,
+textarea,
+button {
+  font-family: var(--font-clean);
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Comfortable line-length for editorial prose without shrinking stat labels */
+main p:not(.truncate):not([class*="text-3xl"]):not([class*="text-2xl"]):not([class*="max-w-"]) {
+  max-width: 72ch;
+}
+
+/* Overflow & baseline wrapping safeguards */
+h1,
+h2,
+h3,
+h4,
+p {
+  overflow-wrap: anywhere;
+}
+
+/* Consistent control sizing & baseline vertical icon alignment */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+select {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+button,
+a[class*="inline-flex"],
+dt[class*="inline-flex"],
+span[class*="inline-flex"] {
+  align-items: center;
+}
+
+/* Equal-height card rows across grids */
+.grid > div > .card,
+.grid > .card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Data tables: left-aligned text columns, right-aligned numeric/action tail */
+table th,
+table td {
+  padding: 14px 20px;
+  vertical-align: middle;
+  text-align: left;
+}
+
+table th:last-child,
+table td:last-child {
+  text-align: right;
+}
+
+/* Dashboard top header stability */
+header .site-header-surface,
+header[class*="sticky"] {
+  min-height: 64px;
+}
+
+/* Workspace sidebar alignment */
+aside[aria-label="Workspace sidebar"] nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+}
+
+aside[aria-label="Workspace sidebar"] nav a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+
+/* Mobile wrapping guard for narrow card header rows */
+@media (max-width: 600px) {
+  main .card .flex.items-center.justify-between {
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}

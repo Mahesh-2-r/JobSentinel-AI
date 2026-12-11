@@ -75,16 +75,20 @@ export function ScanActivityChart({ scans }: { scans: AnalysisResult[] }) {
           <Bar
             dataKey="total"
             name="Total Scanned"
-            fill="#315EF5"
+            fill="var(--chart-emerald)"
             radius={[4, 4, 0, 0]}
             maxBarSize={24}
+            animationBegin={0}
+            animationDuration={460}
           />
           <Bar
             dataKey="flagged"
             name="Medium / High Risk"
-            fill="#E5484D"
+            fill="var(--chart-navy)"
             radius={[4, 4, 0, 0]}
             maxBarSize={24}
+            animationBegin={0}
+            animationDuration={460}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -104,9 +108,9 @@ export function RiskDistributionPie({
   const total = low + medium + high;
   const chartData = useMemo(
     () => [
-      { name: 'Low Risk', value: low, color: '#16A36A' },
-      { name: 'Medium Risk', value: medium, color: '#F2A93B' },
-      { name: 'High Risk', value: high, color: '#E5484D' },
+      { name: 'Low Risk', value: low, color: 'var(--chart-emerald)' },
+      { name: 'Medium Risk', value: medium, color: 'var(--chart-gray)' },
+      { name: 'High Risk', value: high, color: 'var(--chart-navy)' },
     ],
     [low, medium, high]
   );
@@ -125,6 +129,8 @@ export function RiskDistributionPie({
               paddingAngle={total > 0 ? 4 : 0}
               dataKey="value"
               stroke="none"
+              animationBegin={0}
+              animationDuration={460}
             >
               {(total > 0 ? chartData : [{ color: 'var(--border-subtle)' }]).map((entry, idx) => (
                 <Cell key={idx} fill={entry.color} />
@@ -144,19 +150,19 @@ export function RiskDistributionPie({
           </PieChart>
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-extrabold text-[#101B36]">{total}</span>
-          <span className="text-[11px] text-[#64748B]">Scanned</span>
+          <span className="text-2xl font-extrabold text-[var(--text-primary)]">{total}</span>
+          <span className="text-[11px] text-[var(--text-muted)]">Scanned</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 border-t border-[#E2E8F0] pt-3 text-center">
+      <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-3 text-center">
         {chartData.map((item) => (
           <div key={item.name}>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
               {item.name.replace(' Risk', '')}
             </span>
-            <p className="font-mono text-sm font-bold text-[#101B36] mt-0.5">{item.value}</p>
+            <p className="font-mono text-sm font-bold text-[var(--text-primary)] mt-0.5">{item.value}</p>
           </div>
         ))}
       </div>

@@ -30,5 +30,5 @@ export interface AnalysisResult {
   highlightedPhrases: HighlightedPhrase[];
   indicators: AnalysisIndicator[];
   recommendations: string[];
-  isSimulatedDemo: true;
+  isSimulatedDemo: boolean;
 }

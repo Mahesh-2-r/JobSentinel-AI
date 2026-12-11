@@ -24,11 +24,11 @@ export function TextField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-semibold text-[#101B36]">
+        <label htmlFor={id} className="text-xs font-semibold text-[var(--text-primary)]">
           {label}
-          {required && <span className="ml-1 text-[#E5484D]">*</span>}
+          {required && <span className="ml-1 text-[#DC2626]">*</span>}
           {optional && !required && (
-            <span className="ml-1.5 font-normal text-[#64748B]">(Optional)</span>
+            <span className="ml-1.5 font-normal text-[var(--text-muted)]">(Optional)</span>
           )}
         </label>
       </div>
@@ -36,16 +36,16 @@ export function TextField({
         id={id}
         aria-invalid={Boolean(error)}
         className={cn(
-          'h-10.5 w-full rounded-lg border bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] transition-colors focus:outline-none focus:ring-2',
+          'min-h-11 w-full rounded-lg border bg-[var(--surface-card)] px-3.5 py-2 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:ring-2',
           error
-            ? 'border-[#E5484D] focus:border-[#E5484D] focus:ring-[#E5484D]/20'
-            : 'border-[#CBD5E1] focus:border-[#315EF5] focus:ring-[#315EF5]/20',
+            ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
+            : 'border-[var(--border-strong)] focus:border-[var(--emerald)] focus:ring-[var(--emerald)]/22',
           className
         )}
         {...props}
       />
-      {error && <p className="text-xs font-medium text-[#E5484D]">{error}</p>}
-      {!error && hint && <p className="text-xs text-[#64748B]">{hint}</p>}
+      {error && <p className="text-xs font-medium text-[#DC2626]">{error}</p>}
+      {!error && hint && <p className="text-xs text-[var(--text-muted)]">{hint}</p>}
     </div>
   );
 }
@@ -64,30 +64,30 @@ export function TextAreaField({
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-semibold text-[#101B36]">
+        <label htmlFor={id} className="text-xs font-semibold text-[var(--text-primary)]">
           {label}
-          {required && <span className="ml-1 text-[#E5484D]">*</span>}
+          {required && <span className="ml-1 text-[#DC2626]">*</span>}
           {optional && !required && (
-            <span className="ml-1.5 font-normal text-[#64748B]">(Optional)</span>
+            <span className="ml-1.5 font-normal text-[var(--text-muted)]">(Optional)</span>
           )}
         </label>
-        <span className="font-mono text-[11px] text-[#64748B]">{value.length} chars</span>
+        <span className="font-mono text-[11px] text-[var(--text-muted)]">{value.length} chars</span>
       </div>
       <textarea
         id={id}
         value={value}
         aria-invalid={Boolean(error)}
         className={cn(
-          'w-full rounded-lg border bg-white p-3.5 text-sm leading-relaxed text-[#101B36] placeholder:text-[#94A3B8] transition-colors focus:outline-none focus:ring-2',
+          'w-full rounded-lg border bg-[var(--surface-card)] p-3.5 text-base sm:text-sm leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] transition-[border-color,box-shadow,background-color] duration-200 focus:outline-none focus:ring-2',
           error
-            ? 'border-[#E5484D] focus:border-[#E5484D] focus:ring-[#E5484D]/20'
-            : 'border-[#CBD5E1] focus:border-[#315EF5] focus:ring-[#315EF5]/20',
+            ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20'
+            : 'border-[var(--border-strong)] focus:border-[var(--emerald)] focus:ring-[var(--emerald)]/22',
           className
         )}
         {...props}
       />
-      {error && <p className="text-xs font-medium text-[#E5484D]">{error}</p>}
-      {!error && hint && <p className="text-xs text-[#64748B]">{hint}</p>}
+      {error && <p className="text-xs font-medium text-[#DC2626]">{error}</p>}
+      {!error && hint && <p className="text-xs text-[var(--text-muted)]">{hint}</p>}
     </div>
   );
 }
@@ -107,19 +107,19 @@ export function FeeQuestionField({
 }) {
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-semibold text-[#101B36]">
+      <label className="block text-xs font-semibold text-[var(--text-primary)]">
         Were you asked to pay a fee?
-        <span className="ml-1 text-[#E5484D]">*</span>
+        <span className="ml-1 text-[#DC2626]">*</span>
       </label>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {FEE_OPTIONS.map((opt) => {
           const selected = value === opt.value;
           const activeStyles =
             opt.value === 'yes'
-              ? 'border-[#E5484D] bg-[#FEF3F2] text-[#101B36]'
+              ? 'border-[#DC2626] bg-[var(--status-high-bg)] text-[var(--text-primary)]'
               : opt.value === 'unsure'
-              ? 'border-[#F2A93B] bg-[#FFFAEB] text-[#101B36]'
-              : 'border-[#315EF5] bg-[#EEF3FF] text-[#101B36]';
+              ? 'border-[#D97706] bg-[var(--status-medium-bg)] text-[var(--text-primary)]'
+              : 'border-[var(--emerald)] bg-[var(--emerald-soft)] text-[var(--text-primary)]';
 
           return (
             <button
@@ -128,14 +128,14 @@ export function FeeQuestionField({
               onClick={() => onChange(opt.value)}
               aria-pressed={selected}
               className={cn(
-                'rounded-lg border p-3 text-left transition-[transform,border-color,background-color] duration-150 active:scale-[0.99] motion-reduce:transform-none cursor-pointer',
+                'min-h-11 rounded-lg border p-3 text-left transition-[transform,border-color,background-color] duration-150 active:scale-[0.99] motion-reduce:transform-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)]',
                 selected
                   ? activeStyles
-                  : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-subtle)]'
               )}
             >
-              <span className="block text-xs font-bold text-[#101B36]">{opt.label}</span>
-              <span className="mt-0.5 block text-[11px] text-[#64748B]">{opt.sub}</span>
+              <span className="block text-xs font-bold text-[var(--text-primary)]">{opt.label}</span>
+              <span className="mt-0.5 block text-[11px] text-[var(--text-muted)]">{opt.sub}</span>
             </button>
           );
         })}

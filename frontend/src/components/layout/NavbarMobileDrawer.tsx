@@ -37,24 +37,24 @@ export function NavbarMobileDrawer({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-[min(86vw,340px)] max-w-full border-l border-[var(--border-subtle)] bg-[var(--surface-card)] p-0 gap-0 lg:hidden"
+        className="w-[min(86vw,340px)] max-w-full border-l border-white/15 bg-[var(--navy)] text-white p-0 gap-0 lg:hidden safe-area-inset-top safe-area-inset-bottom"
       >
         <SheetTitle className="sr-only">Mobile Menu</SheetTitle>
         <SheetDescription className="sr-only">
           Navigate to JobSentinel AI sections, switch theme, or open login.
         </SheetDescription>
 
-        <div className="flex h-[var(--navbar-height)] items-center justify-between border-b border-[var(--border-subtle)] px-5">
+        <div className="flex h-[var(--navbar-height)] items-center justify-between border-b border-white/15 px-5">
           <Link to="/" onClick={() => onOpenChange(false)}>
-            <Logo size="sm" />
+            <Logo size="sm" inverted />
           </Link>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="btn-ripple inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 text-[var(--cool-gray)] hover:bg-white/10 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6]"
           >
-            <X className="w-4 h-4" aria-hidden="true" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -71,25 +71,25 @@ export function NavbarMobileDrawer({
                 }}
                 aria-current={isActive ? 'location' : undefined}
                 className={cn(
-                  'flex items-center justify-between rounded-lg px-3.5 py-3 text-sm font-medium transition-colors',
+                  'flex min-h-11 items-center justify-between rounded-lg px-3.5 py-3 text-sm font-medium transition-colors',
                   isActive
-                    ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold dark:bg-[#2563EB]/20 dark:text-[#60A5FA]'
-                    : 'text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
+                    ? 'bg-[var(--emerald)] text-white font-semibold shadow-[0_2px_10px_rgba(31,122,99,0.35)]'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white'
                 )}
               >
                 <span>{item.label}</span>
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]"
+                    className="h-2 w-2 rounded-full bg-white"
                   />
                 )}
               </a>
             );
           })}
 
-          <div className="pt-4 mt-4 border-t border-[var(--border-subtle)] space-y-3">
-            <ThemeToggle showLabel className="w-full justify-center" />
+          <div className="pt-4 mt-4 border-t border-white/15 space-y-3">
+            <ThemeToggle onNavy showLabel className="w-full justify-center" />
             <Button asChild variant="primary" size="lg" className="w-full">
               <Link to="/login" onClick={() => onOpenChange(false)}>
                 Login

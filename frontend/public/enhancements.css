@@ -1,0 +1,384 @@
+/* ==========================================================================
+   JobSentinel AI — Responsive Breakpoints, Micro-Interactions & Drawer Layer
+   Loaded after index.css — uses explicit 180-300ms GPU transitions
+   Palette: Navy #081C2D | Emerald #1F7A63 | Soft White #F5F7FA | Cool Gray #9AA3A8
+   ========================================================================== */
+
+:root {
+  --navy: #081C2D;
+  --emerald: #1F7A63;
+  --emerald-hover: #196350;
+  --soft-white: #F5F7FA;
+  --cool-gray: #9AA3A8;
+  --enh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --------------------------------------------------------------------------
+   Foundation Reset & Fluid Media Guards
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Keep Recharts SVG containers proportional to their wrapper */
+.recharts-wrapper svg.recharts-surface {
+  height: 100% !important;
+}
+
+.hero-viewport {
+  min-height: calc(100dvh - var(--navbar-height, 4.5rem));
+}
+
+.min-h-screen {
+  min-height: 100dvh;
+}
+
+.h-screen {
+  height: 100dvh;
+}
+
+.max-w-\[560px\] {
+  max-width: min(100%, 560px);
+}
+
+.max-w-\[540px\] {
+  max-width: min(100%, 540px);
+}
+
+[data-slot="sheet-content"] {
+  max-width: 90vw !important;
+}
+
+/* --------------------------------------------------------------------------
+   Refined Keyframes & Micro-Interactions (180–300ms)
+   -------------------------------------------------------------------------- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+a,
+button,
+input,
+select,
+textarea,
+.card,
+.saas-card,
+[data-slot="card"],
+tr {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 220ms;
+  transition-timing-function: var(--enh-ease);
+}
+
+/* Subtle section load entrance */
+main#main-content > *,
+main > section,
+.landing-section {
+  animation: fadeUp 0.4s var(--enh-ease) both;
+}
+
+/* Restrained CTA lift on primary & outline CTA controls (skip compact toolbars/tabs) */
+a[class*="bg-[var(--emerald)]"]:hover,
+a[class*="border-[var(--navy)]"]:hover,
+form button[type="submit"]:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 6px 16px -4px rgba(8, 28, 45, 0.16),
+    0 3px 8px -2px rgba(31, 122, 99, 0.22);
+}
+
+a[class*="bg-[var(--emerald)]"]:active,
+a[class*="border-[var(--navy)]"]:active,
+form button[type="submit"]:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+/* Subtle Card Elevation (skip form/table container cards) */
+.card,
+.saas-card {
+  box-shadow:
+    0 1px 3px rgba(8, 28, 45, 0.05),
+    0 8px 20px -10px rgba(8, 28, 45, 0.08);
+}
+
+.card:not(:has(form)):not(:has(table)):hover,
+.saas-card:not(:has(form)):not(:has(table)):hover {
+  transform: translateY(-2px);
+  border-color: rgba(31, 122, 99, 0.4);
+  box-shadow:
+    0 8px 20px -6px rgba(8, 28, 45, 0.12),
+    0 18px 36px -14px rgba(31, 122, 99, 0.16);
+}
+
+.dark .card:not(:has(form)):not(:has(table)):hover,
+.dark .saas-card:not(:has(form)):not(:has(table)):hover {
+  border-color: rgba(102, 209, 182, 0.42);
+  box-shadow:
+    0 10px 24px -6px rgba(0, 0, 0, 0.45),
+    0 20px 42px -14px rgba(31, 122, 99, 0.24);
+}
+
+/* Table Row Hover Fade */
+tbody tr:hover {
+  background-color: rgba(31, 122, 99, 0.06);
+}
+
+.dark tbody tr:hover {
+  background-color: rgba(47, 168, 137, 0.12);
+}
+
+/* Modals & Dropdowns Smooth Entrance */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"],
+[data-slot="dropdown-menu-content"] {
+  animation: modalPopIn 0.22s var(--enh-ease) both;
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"],
+.enh-drawer-overlay {
+  animation: backdropFadeIn 0.2s var(--enh-ease) both;
+}
+
+/* Scroll Reveal (.reveal -> .is-visible via enhancements.js IntersectionObserver) */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s var(--enh-ease),
+    transform 0.45s var(--enh-ease);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Table Responsive Wrapper */
+.enh-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile Off-Canvas Sidebar Backdrop Overlay */
+.enh-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(8, 28, 45, 0.62);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--enh-ease);
+}
+
+.enh-drawer-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive Breakpoints (1024px, 768px, 480px)
+   -------------------------------------------------------------------------- */
+@media (min-width: 769px) {
+  aside[aria-label="Workspace sidebar"] {
+    display: flex !important;
+  }
+
+  header button[aria-label="Open navigation menu"]:not(.site-header-surface *) {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .grid.xl\:grid-cols-4,
+  .grid.lg\:grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .grid.lg\:grid-cols-12 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .grid.lg\:grid-cols-12 > * {
+    grid-column: span 1 / span 1 !important;
+  }
+
+  aside[aria-label="Workspace sidebar"] {
+    max-width: 256px;
+  }
+}
+
+@media (max-width: 768px) {
+  aside[aria-label="Workspace sidebar"] {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    z-index: 60 !important;
+    width: min(272px, 84vw) !important;
+    max-width: 84vw !important;
+    display: flex !important;
+    transform: translateX(-108%) !important;
+    transition: transform 0.28s var(--enh-ease) !important;
+    box-shadow: 0 24px 48px -12px rgba(8, 28, 45, 0.45) !important;
+  }
+
+  aside[aria-label="Workspace sidebar"].is-drawer-open {
+    transform: translateX(0) !important;
+  }
+
+  header button[aria-label="Open navigation menu"] {
+    display: inline-flex !important;
+  }
+
+  button:not([class*="h-4"]):not([class*="w-4"]),
+  a[class*="min-h-"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea,
+  [role="tab"] {
+    min-height: 44px;
+  }
+
+  .grid.md\:grid-cols-2,
+  .grid.md\:grid-cols-3,
+  .grid.lg\:grid-cols-2,
+  .grid.lg\:grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  table {
+    min-width: 540px;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid.xl\:grid-cols-4,
+  .grid.lg\:grid-cols-3,
+  .grid.lg\:grid-cols-2,
+  .grid.md\:grid-cols-3,
+  .grid.md\:grid-cols-2,
+  .grid.sm\:grid-cols-3,
+  .grid.sm\:grid-cols-2,
+  .grid.grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .card,
+  .saas-card {
+    border-radius: 0.75rem;
+  }
+
+  [data-slot="dialog-content"] {
+    width: calc(100vw - 1.5rem) !important;
+    max-width: calc(100vw - 1.5rem) !important;
+    padding: 1.25rem !important;
+  }
+
+  table.enh-stack-mobile,
+  table.enh-stack-mobile thead,
+  table.enh-stack-mobile tbody,
+  table.enh-stack-mobile tr,
+  table.enh-stack-mobile td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  table.enh-stack-mobile thead {
+    display: none !important;
+  }
+
+  table.enh-stack-mobile tbody tr {
+    padding: 0.875rem !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+  }
+
+  table.enh-stack-mobile td {
+    padding: 0.35rem 0 !important;
+    text-align: left !important;
+  }
+
+  table.enh-stack-mobile td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cool-gray);
+    margin-bottom: 0.15rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Accessible Fallback: Reduced Motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  button:hover,
+  .card:hover,
+  .saas-card:hover {
+    transform: none !important;
+  }
+}

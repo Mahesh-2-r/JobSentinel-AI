@@ -20,6 +20,7 @@ import {
   ScamReportTrendsChart,
   UserGrowthChart,
 } from '@/components/dashboard/AdminCharts';
+import { CountUpNumber } from '@/components/motion/MotionPrimitives';
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import {
   getAdminUserGrowthSeries,
@@ -58,32 +59,32 @@ export function AdminDashboardPage() {
       value: metrics.totalUsers,
       sub: 'Mock demonstration accounts',
       icon: Users,
-      bg: 'bg-[#EEF3FF]',
-      fg: 'text-[#315EF5]',
+      bg: 'bg-[var(--navy)]/8 dark:bg-white/10',
+      fg: 'text-[var(--navy)] dark:text-white',
     },
     {
       label: 'Total Jobs Analysed',
       value: metrics.totalJobsAnalysed,
       sub: metrics.dataSource === 'fastapi' ? 'Synced from FastAPI' : 'Workspace demonstration records',
       icon: Layers,
-      bg: 'bg-[#ECFDF3]',
-      fg: 'text-[#16A36A]',
+      bg: 'bg-[var(--status-low-bg)]',
+      fg: 'text-[var(--status-low)]',
     },
     {
       label: 'Scam Reports',
       value: metrics.totalScamReports,
       sub: 'User-submitted fraud alerts',
       icon: Flag,
-      bg: 'bg-[#FFFAEB]',
-      fg: 'text-[#B45309]',
+      bg: 'bg-[var(--status-medium-bg)]',
+      fg: 'text-[#B45309] dark:text-[#FBBF24]',
     },
     {
       label: 'High Risk Jobs Detected',
       value: metrics.highRiskDetected,
       sub: 'Postings classified High Risk',
       icon: ShieldAlert,
-      bg: 'bg-[#FEF3F2]',
-      fg: 'text-[#E5484D]',
+      bg: 'bg-[var(--status-high-bg)]',
+      fg: 'text-[#DC2626] dark:text-[#F87171]',
     },
   ];
 
@@ -97,15 +98,13 @@ export function AdminDashboardPage() {
     >
       <div className="space-y-8">
         {/* Top Admin Header */}
-        <div className="flex flex-col gap-4 border-b border-[#E2E8F0] pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <Badge variant="neutral" className="font-mono text-[11px]">
-              {metrics.dataSource === 'fastapi'
-                ? 'FastAPI Metrics + Mock User Demo'
-                : 'Mock Demonstration Data'}
-            </Badge>
-            <h2 className="text-xl font-extrabold text-[#101B36] sm:text-2xl">
-              Security &amp; Moderation Command Overview
+        <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--emerald)] dark:text-[#66D1B6]">
+              {metrics.dataSource === 'fastapi' ? 'Platform Telemetry' : 'Workspace Telemetry'}
+            </p>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+              Security &amp; Moderation Overview
             </h2>
           </div>
 
@@ -118,7 +117,7 @@ export function AdminDashboardPage() {
         </div>
 
         {/* 4 Admin KPI Cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((item, idx) => {
             const Icon = item.icon;
             return (
@@ -128,19 +127,21 @@ export function AdminDashboardPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: idx * 0.04 }}
               >
-                <Card className="p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#64748B]">{item.label}</span>
+                <Card interactive className="h-full p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--text-secondary)] truncate">{item.label}</span>
                     <div
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg ${item.bg} ${item.fg}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.bg} ${item.fg}`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                   </div>
-                  <p className="font-display text-3xl font-extrabold text-[#101B36]">
-                    {item.value}
-                  </p>
-                  <p className="text-xs text-[#64748B]">{item.sub}</p>
+                  <div className="space-y-1.5">
+                    <p className="font-display text-[32px] font-bold leading-none tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
+                      <CountUpNumber value={item.value} />
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] leading-snug">{item.sub}</p>
+                  </div>
                 </Card>
               </motion.div>
             );
@@ -150,10 +151,10 @@ export function AdminDashboardPage() {
         {/* Row 1 Charts: Job Scan Activity + Low/Medium/High Risk Distribution */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <Card className="lg:col-span-8 p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#101B36]">Job Scan Activity</h3>
-                <p className="text-xs text-[#64748B]">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">Job Scan Activity</h3>
+                <p className="text-xs text-[var(--text-muted)]">
                   7-day volume of analysed postings vs. Medium/High Risk flags
                 </p>
               </div>
@@ -166,8 +167,8 @@ export function AdminDashboardPage() {
 
           <Card className="lg:col-span-4 p-6 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-[#101B36]">Risk Tier Distribution</h3>
-              <p className="text-xs text-[#64748B]">Low / Medium / High Risk split</p>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">Risk Tier Distribution</h3>
+              <p className="text-xs text-[var(--text-muted)]">Low / Medium / High Risk split</p>
             </div>
             <RiskDistributionPie
               low={metrics.lowRiskCount}
@@ -180,16 +181,16 @@ export function AdminDashboardPage() {
         {/* Row 2 Charts: Scam Report Trends + User Growth */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card className="p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#101B36]">Scam Report Status Breakdown</h3>
-                <p className="text-xs text-[#64748B]">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">Scam Report Status Breakdown</h3>
+                <p className="text-xs text-[var(--text-muted)]">
                   Pending, Under Review, and Resolved user reports
                 </p>
               </div>
               <Link
                 to="/admin/scam-reports"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#315EF5] hover:underline"
+                className="link-underline inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
               >
                 Manage <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -198,10 +199,10 @@ export function AdminDashboardPage() {
           </Card>
 
           <Card className="p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-base font-bold text-[#101B36]">User &amp; Scan Growth</h3>
-                <p className="text-xs text-[#64748B]">
+                <h3 className="text-base font-bold text-[var(--text-primary)]">User &amp; Scan Growth</h3>
+                <p className="text-xs text-[var(--text-muted)]">
                   Simulated 6-month growth trajectory (mock demonstration data)
                 </p>
               </div>
@@ -215,35 +216,35 @@ export function AdminDashboardPage() {
 
         {/* Recent Scam Reports Queue */}
         <Card className="p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <h3 className="text-base font-bold text-[#101B36]">Latest Scam Reports Queue</h3>
-              <p className="text-xs text-[#64748B]">
+              <h3 className="text-base font-bold text-[var(--text-primary)]">Latest Scam Reports Queue</h3>
+              <p className="text-xs text-[var(--text-muted)]">
                 Open Scam Reports to inspect details and update review status
               </p>
             </div>
             <Link
               to="/admin/scam-reports"
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#315EF5] hover:underline"
+              className="link-underline inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
             >
               View All Reports <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {recentReports.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#64748B]">
+            <p className="py-6 text-center text-xs text-[var(--text-muted)]">
               No scam reports currently in queue.
             </p>
           ) : (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {recentReports.map((rep) => (
                 <div
                   key={rep.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-1 last:pb-1 transition-colors hover:bg-[var(--surface-subtle)]/70 rounded-lg px-1.5 -mx-1.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#101B36]">{rep.jobTitle}</p>
-                    <p className="truncate text-xs text-[#64748B]">
+                    <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{rep.jobTitle}</p>
+                    <p className="truncate text-xs text-[var(--text-muted)]">
                       {rep.companyName}
                       {rep.recruiterEmail ? ` · ${rep.recruiterEmail}` : ''}
                     </p>
@@ -254,7 +255,7 @@ export function AdminDashboardPage() {
                         rep.status === 'Resolved'
                           ? 'low'
                           : rep.status === 'Under Review'
-                          ? 'primary'
+                          ? 'neutral'
                           : 'medium'
                       }
                     >

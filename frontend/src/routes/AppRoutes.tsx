@@ -33,11 +33,6 @@ const PrivacyPolicyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import('@/pages/public/TermsPage').then((m) => ({ default: m.TermsPage }))
 );
-const ComingSoonPage = lazy(() =>
-  import('@/pages/public/ComingSoonPage').then((m) => ({
-    default: m.ComingSoonPage,
-  }))
-);
 const LoginPage = lazy(() =>
   import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 );
@@ -59,6 +54,26 @@ const ReportScamPage = lazy(() =>
     default: m.ReportScamPage,
   }))
 );
+const SavedJobsPage = lazy(() =>
+  import('@/pages/student/SavedJobsPage').then((m) => ({
+    default: m.SavedJobsPage,
+  }))
+);
+const SafetyGuidelinesPage = lazy(() =>
+  import('@/pages/student/SafetyGuidelinesPage').then((m) => ({
+    default: m.SafetyGuidelinesPage,
+  }))
+);
+const ProfilePage = lazy(() =>
+  import('@/pages/student/ProfilePage').then((m) => ({
+    default: m.ProfilePage,
+  }))
+);
+const SettingsPage = lazy(() =>
+  import('@/pages/student/SettingsPage').then((m) => ({
+    default: m.SettingsPage,
+  }))
+);
 const AdminLoginPage = lazy(() =>
   import('@/pages/admin/AdminLoginPage').then((m) => ({
     default: m.AdminLoginPage,
@@ -74,6 +89,31 @@ const AdminReportsPage = lazy(() =>
     default: m.AdminReportsPage,
   }))
 );
+const AdminUsersPage = lazy(() =>
+  import('@/pages/admin/AdminUsersPage').then((m) => ({
+    default: m.AdminUsersPage,
+  }))
+);
+const AdminJobsPage = lazy(() =>
+  import('@/pages/admin/AdminJobsPage').then((m) => ({
+    default: m.AdminJobsPage,
+  }))
+);
+const AdminDatasetsPage = lazy(() =>
+  import('@/pages/admin/AdminDatasetsPage').then((m) => ({
+    default: m.AdminDatasetsPage,
+  }))
+);
+const AdminModelsPage = lazy(() =>
+  import('@/pages/admin/AdminModelsPage').then((m) => ({
+    default: m.AdminModelsPage,
+  }))
+);
+const AdminSettingsPage = lazy(() =>
+  import('@/pages/admin/AdminSettingsPage').then((m) => ({
+    default: m.AdminSettingsPage,
+  }))
+);
 
 function RouteFallback() {
   return (
@@ -82,8 +122,9 @@ function RouteFallback() {
       aria-live="polite"
       className="flex min-h-[60vh] items-center justify-center px-4"
     >
-      <div className="inline-flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-medium text-[#475569] shadow-2xs">
-        <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
+      <div className="inline-flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-card)]">
+        <Loader2 className="h-4 w-4 animate-spin text-[var(--emerald)]" />
+        <span className="skeleton-shimmer h-3 w-24 rounded" aria-hidden="true" />
         <span>Loading view...</span>
       </div>
     </div>
@@ -94,11 +135,11 @@ function NotFoundPage() {
   return (
     <PublicLayout>
       <section className="mx-auto max-w-xl px-4 py-24 text-center space-y-5">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FEF3F2] border border-[#FECDCA] text-[#E5484D]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--status-high-bg)] border border-[var(--status-high-border)] text-[#DC2626]">
           <ShieldAlert className="w-7 h-7" />
         </div>
-        <h1 className="text-3xl font-bold text-[#111827]">404 — Page Not Found</h1>
-        <p className="text-sm text-[#475569]">
+        <h1 className="text-3xl font-bold text-[var(--text-primary)]">404 — Page Not Found</h1>
+        <p className="text-sm text-[var(--text-secondary)]">
           The page you requested does not exist on JobSentinel AI.
         </p>
         <div className="flex items-center justify-center gap-3">
@@ -165,6 +206,14 @@ export function AppRoutes() {
             }
           />
           <Route
+            path="/job-seeker/saved-jobs"
+            element={
+              <ProtectedRoute allowedRole="job_seeker">
+                <SavedJobsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/job-seeker/report-scam"
             element={
               <ProtectedRoute allowedRole="job_seeker">
@@ -172,31 +221,11 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           />
-
-          {/* Coming Soon Secondary Job Seeker Pages */}
-          <Route
-            path="/job-seeker/saved-jobs"
-            element={
-              <ProtectedRoute allowedRole="job_seeker">
-                <ComingSoonPage
-                  variant="job_seeker"
-                  title="Saved Jobs"
-                  phaseLabel="Coming soon"
-                  description="Dedicated saved jobs library and comparison view is coming soon."
-                />
-              </ProtectedRoute>
-            }
-          />
           <Route
             path="/job-seeker/safety-guidelines"
             element={
               <ProtectedRoute allowedRole="job_seeker">
-                <ComingSoonPage
-                  variant="job_seeker"
-                  title="Safety Guidelines"
-                  phaseLabel="Coming soon"
-                  description="Interactive job seeker safety checklist and guides inside the portal are coming soon."
-                />
+                <SafetyGuidelinesPage />
               </ProtectedRoute>
             }
           />
@@ -204,12 +233,7 @@ export function AppRoutes() {
             path="/job-seeker/profile"
             element={
               <ProtectedRoute allowedRole="job_seeker">
-                <ComingSoonPage
-                  variant="job_seeker"
-                  title="My Profile"
-                  phaseLabel="Coming soon"
-                  description="Job Seeker profile editor is coming soon."
-                />
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
@@ -217,12 +241,7 @@ export function AppRoutes() {
             path="/job-seeker/settings"
             element={
               <ProtectedRoute allowedRole="job_seeker">
-                <ComingSoonPage
-                  variant="job_seeker"
-                  title="Settings"
-                  phaseLabel="Coming soon"
-                  description="Notification and account settings are coming soon."
-                />
+                <SettingsPage />
               </ProtectedRoute>
             }
           />
@@ -247,25 +266,10 @@ export function AppRoutes() {
             }
           />
           <Route
-            path="/admin/scam-reports"
-            element={
-              <ProtectedRoute allowedRole="admin">
-                <AdminReportsPage />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Coming Soon Secondary Admin Pages */}
-          <Route
             path="/admin/users"
             element={
               <ProtectedRoute allowedRole="admin">
-                <ComingSoonPage
-                  variant="admin"
-                  title="User Management"
-                  phaseLabel="Coming soon"
-                  description="Administrator user directory and account status controls are coming soon."
-                />
+                <AdminUsersPage />
               </ProtectedRoute>
             }
           />
@@ -273,12 +277,15 @@ export function AppRoutes() {
             path="/admin/jobs"
             element={
               <ProtectedRoute allowedRole="admin">
-                <ComingSoonPage
-                  variant="admin"
-                  title="Job Monitoring"
-                  phaseLabel="Coming soon"
-                  description="Cross-user analyzed job listings monitoring console is coming soon."
-                />
+                <AdminJobsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/scam-reports"
+            element={
+              <ProtectedRoute allowedRole="admin">
+                <AdminReportsPage />
               </ProtectedRoute>
             }
           />
@@ -286,12 +293,7 @@ export function AppRoutes() {
             path="/admin/datasets"
             element={
               <ProtectedRoute allowedRole="admin">
-                <ComingSoonPage
-                  variant="admin"
-                  title="Dataset Management"
-                  phaseLabel="Coming soon"
-                  description="Training dataset overview and upload UI are coming soon."
-                />
+                <AdminDatasetsPage />
               </ProtectedRoute>
             }
           />
@@ -299,12 +301,7 @@ export function AppRoutes() {
             path="/admin/models"
             element={
               <ProtectedRoute allowedRole="admin">
-                <ComingSoonPage
-                  variant="admin"
-                  title="Model Monitoring"
-                  phaseLabel="Coming soon"
-                  description="Model version and evaluation metrics monitoring are coming soon until the trained AI model is connected."
-                />
+                <AdminModelsPage />
               </ProtectedRoute>
             }
           />
@@ -312,12 +309,7 @@ export function AppRoutes() {
             path="/admin/settings"
             element={
               <ProtectedRoute allowedRole="admin">
-                <ComingSoonPage
-                  variant="admin"
-                  title="Admin Settings"
-                  phaseLabel="Coming soon"
-                  description="Administrator console preferences are coming soon."
-                />
+                <AdminSettingsPage />
               </ProtectedRoute>
             }
           />

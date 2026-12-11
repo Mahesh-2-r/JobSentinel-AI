@@ -26,8 +26,8 @@ export function Logo({
           'relative flex items-center justify-center rounded-xl shrink-0 shadow-xs transition-colors',
           dimensions,
           inverted
-            ? 'bg-white/10 border border-white/15'
-            : 'bg-[#EFF6FF] border border-[#BFDBFE] dark:bg-[#2563EB]/15 dark:border-[#3B82F6]/35'
+            ? 'bg-[var(--emerald)]/20 border border-[#66D1B6]/30'
+            : 'bg-[var(--emerald-soft)] border border-[var(--status-low-border)]'
         )}
       >
         <svg
@@ -40,15 +40,16 @@ export function Logo({
         >
           <path
             d="M18 3.5L6.5 8.5V17.5C6.5 24.8 11.4 31.3 18 33.2C24.6 31.3 29.5 24.8 29.5 17.5V8.5L18 3.5Z"
-            fill={inverted ? '#3B82F6' : '#2563EB'}
-            fillOpacity={inverted ? '0.28' : '0.16'}
-            stroke={inverted ? '#60A5FA' : '#2563EB'}
+            fill={inverted ? '#1F7A63' : '#1F7A63'}
+            fillOpacity={inverted ? '0.32' : '0.16'}
+            stroke={inverted ? '#66D1B6' : '#1F7A63'}
             strokeWidth="2.3"
             strokeLinejoin="round"
           />
           <path
             d="M12.5 18.2L16.2 21.8L23.8 14"
-            stroke={inverted ? '#2DD4BF' : '#0F766E'}
+            stroke={inverted ? '#66D1B6' : '#081C2D'}
+            className={inverted ? '' : 'dark:stroke-[#66D1B6]'}
             strokeWidth="2.6"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -61,11 +62,11 @@ export function Logo({
           className={cn(
             'font-display font-bold tracking-tight',
             titleSize,
-            inverted ? 'text-white' : 'text-[#111827] dark:text-[#F8FAFC]'
+            inverted ? 'text-white' : 'text-[var(--text-primary)]'
           )}
         >
           JobSentinel{' '}
-          <span className={inverted ? 'text-[#60A5FA]' : 'text-[#2563EB] dark:text-[#60A5FA]'}>
+          <span className={inverted ? 'text-[#66D1B6]' : 'text-[var(--emerald)] dark:text-[#66D1B6]'}>
             AI
           </span>
         </span>
@@ -73,7 +74,7 @@ export function Logo({
           <span
             className={cn(
               'text-[11px] font-medium tracking-wide mt-1',
-              inverted ? 'text-slate-300' : 'text-[#64748B] dark:text-[#94A3B8]'
+              inverted ? 'text-[var(--cool-gray)]' : 'text-[var(--text-muted)]'
             )}
           >
             Every opportunity deserves a closer look.

@@ -20,23 +20,26 @@ function AlertDialogTrigger(props: AlertDialogTriggerProps) {
 
 type AlertDialogOverlayProps = AlertDialogOverlayPrimitiveProps;
 
-function AlertDialogOverlay({ className, ...props }: AlertDialogOverlayProps) {
-  return (
+const AlertDialogOverlay = React.forwardRef<HTMLDivElement, AlertDialogOverlayProps>(
+  ({ className, ...props }, ref) => (
     <AlertDialogOverlayPrimitive
-      className={cn('fixed inset-0 z-50 bg-[#101B36]/60', className)}
+      ref={ref}
+      className={cn('fixed inset-0 z-50 bg-[#081C2D]/60 backdrop-blur-[2px]', className)}
       {...props}
     />
-  );
-}
+  )
+);
+AlertDialogOverlay.displayName = 'AlertDialogOverlay';
 
 type AlertDialogContentProps = AlertDialogContentPrimitiveProps;
 
-function AlertDialogContent({ className, ...props }: AlertDialogContentProps) {
-  return (
+const AlertDialogContent = React.forwardRef<HTMLDivElement, AlertDialogContentProps>(
+  ({ className, ...props }, ref) => (
     <AlertDialogPortalPrimitive>
       <AlertDialogOverlay />
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <AlertDialogContentPrimitive
+          ref={ref}
           className={cn(
             'pointer-events-auto relative bg-background grid w-full max-w-md gap-4 rounded-2xl border p-6 shadow-2xl focus:outline-none',
             className,
@@ -45,8 +48,9 @@ function AlertDialogContent({ className, ...props }: AlertDialogContentProps) {
         />
       </div>
     </AlertDialogPortalPrimitive>
-  );
-}
+  )
+);
+AlertDialogContent.displayName = 'AlertDialogContent';
 
 type AlertDialogHeaderProps = AlertDialogHeaderPrimitiveProps;
 
@@ -181,8 +185,6 @@ const buttonVariants = cva(
   },
 );
 
-
-
 type AlertDialogContextType = {
   isOpen: boolean;
   setIsOpen: AlertDialogProps['onOpenChange'];
@@ -248,27 +250,23 @@ type AlertDialogOverlayPrimitiveProps = Omit<
 > &
   HTMLMotionProps<'div'>;
 
-function AlertDialogOverlayPrimitive({
-  transition = { duration: 0.16, ease: 'easeOut' },
-  ...props
-}: AlertDialogOverlayPrimitiveProps) {
-  return (
-    <AlertDialogPrime.Overlay
-      data-slot="alert-dialog-overlay"
-      asChild
-      forceMount
-    >
-      <motion.div
-        key="alert-dialog-overlay"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={transition}
-        {...props}
-      />
-    </AlertDialogPrime.Overlay>
-  );
-}
+const AlertDialogOverlayPrimitive = React.forwardRef<
+  HTMLDivElement,
+  AlertDialogOverlayPrimitiveProps
+>(({ transition = { duration: 0.16, ease: 'easeOut' }, ...props }, ref) => (
+  <AlertDialogPrime.Overlay data-slot="alert-dialog-overlay" asChild forceMount>
+    <motion.div
+      ref={ref}
+      key="alert-dialog-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={transition}
+      {...props}
+    />
+  </AlertDialogPrime.Overlay>
+));
+AlertDialogOverlayPrimitive.displayName = 'AlertDialogOverlayPrimitive';
 
 type AlertDialogFlipDirection = 'top' | 'bottom' | 'left' | 'right';
 
@@ -280,15 +278,21 @@ type AlertDialogContentPrimitiveProps = Omit<
     from?: AlertDialogFlipDirection;
   };
 
-function AlertDialogContentPrimitive({
-  from: _from = 'top',
-  onOpenAutoFocus,
-  onCloseAutoFocus,
-  onEscapeKeyDown,
-  transition = { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
-  ...props
-}: AlertDialogContentPrimitiveProps) {
-  return (
+const AlertDialogContentPrimitive = React.forwardRef<
+  HTMLDivElement,
+  AlertDialogContentPrimitiveProps
+>(
+  (
+    {
+      from: _from = 'top',
+      onOpenAutoFocus,
+      onCloseAutoFocus,
+      onEscapeKeyDown,
+      transition = { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
+      ...props
+    },
+    ref
+  ) => (
     <AlertDialogPrime.Content
       asChild
       forceMount
@@ -297,6 +301,7 @@ function AlertDialogContentPrimitive({
       onEscapeKeyDown={onEscapeKeyDown}
     >
       <motion.div
+        ref={ref}
         key="alert-dialog-content"
         data-slot="alert-dialog-content"
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
@@ -306,8 +311,9 @@ function AlertDialogContentPrimitive({
         {...props}
       />
     </AlertDialogPrime.Content>
-  );
-}
+  )
+);
+AlertDialogContentPrimitive.displayName = 'AlertDialogContentPrimitive';
 
 type AlertDialogCancelPrimitiveProps = React.ComponentProps<
   typeof AlertDialogPrime.Cancel

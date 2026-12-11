@@ -1,3 +1,9 @@
+import { ApiRequestError, USE_MOCK } from '@/services/api';
+import {
+  loginViaApi,
+  mapBackendUser,
+  registerViaApi,
+} from '@/services/platform.service';
 import {
   DEMO_ADMIN_CREDENTIALS,
   DEMO_JOB_SEEKER_CREDENTIALS,
@@ -140,6 +146,22 @@ export function persistAuthSession(session: AuthSession, rememberMe = true): voi
   }
 }
 
+export function updateStoredSessionProfile(profile: UserProfile): AuthSession {
+  const current = loadAuthSession();
+  const useLocal = Boolean(localStorage.getItem(SESSION_KEY));
+  const next: AuthSession = {
+    ...current,
+    isAuthenticated: true,
+    userId: profile.id,
+    email: profile.email,
+    fullName: profile.fullName,
+    role: profile.role,
+    avatarUrl: profile.avatarUrl ?? current.avatarUrl ?? null,
+  };
+  persistAuthSession(next, useLocal || !sessionStorage.getItem(SESSION_KEY));
+  return next;
+}
+
 export function clearAuthSession(): AuthSession {
   try {
     localStorage.removeItem(SESSION_KEY);
@@ -154,7 +176,10 @@ export function clearAuthSession(): AuthSession {
   return SIGNED_OUT_SESSION;
 }
 
-function buildAuthenticatedSession(profile: UserProfile): AuthSession {
+function buildAuthenticatedSession(
+  profile: UserProfile,
+  mode: 'fastapi' | 'mock-demo' = 'mock-demo'
+): AuthSession {
   return {
     isAuthenticated: true,
     role: profile.role,
@@ -162,13 +187,27 @@ function buildAuthenticatedSession(profile: UserProfile): AuthSession {
     email: profile.email,
     fullName: profile.fullName,
     avatarUrl: profile.avatarUrl ?? null,
-    mode: 'mock-demo',
+    mode,
   };
 }
 
 export async function loginAccount(credentials: LoginCredentials): Promise<AuthSession> {
   const email = credentials.email.trim().toLowerCase();
   const password = credentials.password;
+
+  if (!USE_MOCK) {
+    try {
+      const dto = await loginViaApi({ email, password });
+      const profile = mapBackendUser(dto);
+      const session = buildAuthenticatedSession(profile, 'fastapi');
+      persistAuthSession(session, Boolean(credentials.rememberMe));
+      return session;
+    } catch (err) {
+      if (err instanceof ApiRequestError && !err.isNetworkError) {
+        throw new Error(err.message);
+      }
+    }
+  }
 
   await new Promise((resolve) => setTimeout(resolve, 200));
 
@@ -183,7 +222,7 @@ export async function loginAccount(credentials: LoginCredentials): Promise<AuthS
     throw new Error('This demo account is suspended.');
   }
 
-  const session = buildAuthenticatedSession(match.profile);
+  const session = buildAuthenticatedSession(match.profile, 'mock-demo');
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }
@@ -193,6 +232,24 @@ export async function loginJobSeekerAccount(
 ): Promise<AuthSession> {
   const email = credentials.email.trim().toLowerCase();
   const password = credentials.password;
+
+  if (!USE_MOCK) {
+    try {
+      const dto = await loginViaApi({
+        email,
+        password,
+        expected_role: 'job_seeker',
+      });
+      const profile = mapBackendUser(dto);
+      const session = buildAuthenticatedSession(profile, 'fastapi');
+      persistAuthSession(session, Boolean(credentials.rememberMe));
+      return session;
+    } catch (err) {
+      if (err instanceof ApiRequestError && !err.isNetworkError) {
+        throw new Error(err.message);
+      }
+    }
+  }
 
   await new Promise((resolve) => setTimeout(resolve, 200));
 
@@ -209,7 +266,7 @@ export async function loginJobSeekerAccount(
     throw new Error('This demo account is suspended.');
   }
 
-  const session = buildAuthenticatedSession(match.profile);
+  const session = buildAuthenticatedSession(match.profile, 'mock-demo');
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }
@@ -219,6 +276,21 @@ export async function registerJobSeekerAccount(
 ): Promise<UserProfile> {
   const fullName = payload.fullName.trim();
   const email = payload.email.trim().toLowerCase();
+
+  if (!USE_MOCK) {
+    try {
+      const dto = await registerViaApi({
+        full_name: fullName,
+        email,
+        password: payload.password,
+      });
+      return mapBackendUser(dto);
+    } catch (err) {
+      if (err instanceof ApiRequestError && !err.isNetworkError) {
+        throw new Error(err.message);
+      }
+    }
+  }
 
   await new Promise((resolve) => setTimeout(resolve, 200));
 
@@ -247,6 +319,24 @@ export async function loginAdminAccount(
   const email = credentials.email.trim().toLowerCase();
   const password = credentials.password;
 
+  if (!USE_MOCK) {
+    try {
+      const dto = await loginViaApi({
+        email,
+        password,
+        expected_role: 'admin',
+      });
+      const profile = mapBackendUser(dto);
+      const session = buildAuthenticatedSession(profile, 'fastapi');
+      persistAuthSession(session, Boolean(credentials.rememberMe));
+      return session;
+    } catch (err) {
+      if (err instanceof ApiRequestError && !err.isNetworkError) {
+        throw new Error(err.message);
+      }
+    }
+  }
+
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   const accounts = readAccounts();
@@ -258,7 +348,7 @@ export async function loginAdminAccount(
     throw new Error('Invalid administrator credentials. Use the configured demo admin login.');
   }
 
-  const session = buildAuthenticatedSession(match.profile);
+  const session = buildAuthenticatedSession(match.profile, 'mock-demo');
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }

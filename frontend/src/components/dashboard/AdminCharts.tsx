@@ -26,9 +26,9 @@ export function ScamReportTrendsChart({ reports }: { reports: ScamReport[] }) {
       else pending += 1;
     }
     return [
-      { status: 'Pending', count: pending, color: '#F2A93B' },
-      { status: 'Under Review', count: underReview, color: '#315EF5' },
-      { status: 'Resolved', count: resolved, color: '#16A36A' },
+      { status: 'Pending', count: pending, color: 'var(--chart-gray)' },
+      { status: 'Under Review', count: underReview, color: 'var(--chart-navy)' },
+      { status: 'Resolved', count: resolved, color: 'var(--chart-emerald)' },
     ];
   }, [reports]);
 
@@ -60,7 +60,14 @@ export function ScamReportTrendsChart({ reports }: { reports: ScamReport[] }) {
               color: 'var(--text-primary)',
             }}
           />
-          <Bar dataKey="count" name="Reports" radius={[6, 6, 0, 0]} maxBarSize={44}>
+          <Bar
+            dataKey="count"
+            name="Reports"
+            radius={[6, 6, 0, 0]}
+            maxBarSize={44}
+            animationBegin={0}
+            animationDuration={460}
+          >
             {data.map((entry) => (
               <Cell key={entry.status} fill={entry.color} />
             ))}
@@ -105,19 +112,23 @@ export function UserGrowthChart({ data }: { data: UserGrowthPoint[] }) {
             type="monotone"
             dataKey="jobSeekers"
             name="Mock Job Seeker Accounts"
-            stroke="#2563EB"
-            fill="#2563EB"
-            fillOpacity={0.14}
+            stroke="var(--chart-emerald)"
+            fill="var(--chart-emerald)"
+            fillOpacity={0.18}
             strokeWidth={2}
+            animationBegin={0}
+            animationDuration={460}
           />
           <Area
             type="monotone"
             dataKey="scans"
             name="Mock Monthly Scans"
-            stroke="var(--text-primary)"
-            fill="var(--text-primary)"
-            fillOpacity={0.07}
+            stroke="var(--chart-navy)"
+            fill="var(--chart-navy)"
+            fillOpacity={0.1}
             strokeWidth={2}
+            animationBegin={0}
+            animationDuration={460}
           />
         </AreaChart>
       </ResponsiveContainer>

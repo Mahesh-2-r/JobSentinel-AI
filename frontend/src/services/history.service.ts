@@ -1,4 +1,8 @@
-import { getDashboardHistoryFromApi, USE_MOCK } from '@/services/api';
+import {
+  deleteAnalysisFromApi,
+  getDashboardHistoryFromApi,
+  USE_MOCK,
+} from '@/services/api';
 import { createSeedHistoryRecords } from '@/mocks/history.mock';
 import { JOB_SEEKER_SAFETY_TIPS } from '@/mocks/dashboard.mock';
 import { getCachedScans } from '@/services/job.service';
@@ -59,7 +63,7 @@ export async function syncHistoryFromBackend(
         recommendations: [
           'Open the full report or run a fresh detailed scan to inspect phrase highlights.',
         ],
-        isSimulatedDemo: true,
+        isSimulatedDemo: item.model_status !== 'loaded',
       });
     }
   }
@@ -81,6 +85,12 @@ export function removeScanFromStorage(id: string, currentList: AnalysisResult[])
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Ignore storage errors
+  }
+  // FIXED: Sync scan deletions with FastAPI backend when live API mode is enabled.
+  if (!USE_MOCK && !id.startsWith('demo-')) {
+    deleteAnalysisFromApi(id).catch((err) => {
+      console.warn('Unable to delete analysis on backend:', err);
+    });
   }
   return next;
 }

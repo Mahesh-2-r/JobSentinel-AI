@@ -95,11 +95,11 @@ export function AdminLoginPage() {
           >
             <Card className="p-6 sm:p-8 space-y-6 border-[#CBD5E1]">
               <div className="space-y-2">
-                <Badge variant="high" className="font-mono">
+                <Badge variant="neutral" className="font-mono">
                   <Lock className="w-3 h-3" />
                   Restricted Admin Portal
                 </Badge>
-                <h1 className="text-2xl font-extrabold text-[#101B36] sm:text-3xl">
+                <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl tracking-tight">
                   Administrator Sign In
                 </h1>
                 <p className="text-sm text-[#475569]">
@@ -130,7 +130,7 @@ export function AdminLoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@jobsentinel.demo"
-                    className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                   />
                 </div>
 
@@ -146,7 +146,7 @@ export function AdminLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter administrator password"
-                      className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white pl-3.5 pr-10 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                      className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] pl-3.5 pr-11 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                     />
                     <button
                       type="button"
@@ -164,7 +164,7 @@ export function AdminLoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded border-[#CBD5E1] text-[#315EF5] focus:ring-[#315EF5]"
+                    className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--emerald)] focus:ring-[var(--emerald)]"
                   />
                   Keep demo admin session signed in
                 </label>
@@ -184,7 +184,7 @@ export function AdminLoginPage() {
           </motion.div>
 
           <aside className="lg:col-span-5 space-y-4">
-            <Card className="p-6 bg-[#101B36] text-white border-[#1E2E54] space-y-4">
+            <Card className="p-6 bg-[var(--navy)] text-white border-white/15 space-y-4">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E5484D]/20 text-[#FCA5A5]">
                   <ShieldAlert className="w-5 h-5" />
@@ -220,8 +220,8 @@ export function AdminLoginPage() {
             </Card>
 
             <Card className="p-5 space-y-2 text-xs text-[#475569]">
-              <p className="font-semibold text-[#111827]">Are you a Job Seeker?</p>
-              <Link to="/login" className="block font-medium text-[#2563EB] hover:underline">
+              <p className="font-semibold text-[var(--text-primary)]">Are you a Job Seeker?</p>
+              <Link to="/login" className="block font-medium text-[var(--emerald)] dark:text-[#66D1B6] hover:underline">
                 → Go to Job Seeker Login (/login)
               </Link>
             </Card>

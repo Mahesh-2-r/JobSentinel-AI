@@ -1,5 +1,7 @@
 import {
+  deleteReportFromApi,
   getReportsFromApi,
+  patchReportStatusToApi,
   postReportToApi,
   USE_MOCK,
 } from '@/services/api';
@@ -84,7 +86,7 @@ export async function submitScamReport(
     jobUrl: dto.application_url || undefined,
     description: dto.details,
     evidenceFileName: input.evidenceFileName,
-    status: 'Pending',
+    status: (dto.status === 'submitted' ? 'Pending' : dto.status) as ReportStatus,
     submittedAt: dto.created_at,
     submittedByEmail: input.submittedByEmail,
   };
@@ -96,6 +98,12 @@ export async function submitScamReport(
 export function deleteReportFromLocal(reportId: string): ScamReport[] {
   const next = loadLocalReports().filter((r) => r.id !== reportId);
   saveLocalReports(next);
+  // FIXED: Persist report deletion to FastAPI backend when live API mode is enabled.
+  if (!USE_MOCK && reportId.startsWith('rep_')) {
+    deleteReportFromApi(reportId).catch((err) => {
+      console.warn('Unable to delete scam report on backend:', err);
+    });
+  }
   return next;
 }
 
@@ -107,5 +115,11 @@ export function updateScamReportStatus(
     report.id === reportId ? { ...report, status: nextStatus } : report
   );
   saveLocalReports(next);
+  // FIXED: Persist moderation status changes to FastAPI backend when live API mode is enabled.
+  if (!USE_MOCK && reportId.startsWith('rep_')) {
+    patchReportStatusToApi(reportId, nextStatus).catch((err) => {
+      console.warn('Unable to update report status on backend:', err);
+    });
+  }
   return next;
 }

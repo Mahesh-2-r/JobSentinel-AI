@@ -39,7 +39,7 @@ export function ContactPage() {
 
   return (
     <PublicLayout>
-      <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="site-container py-12 sm:py-16">
         <div className="mb-8 space-y-3">
           <Link
             to="/"
@@ -51,7 +51,7 @@ export function ContactPage() {
           <div className="flex items-center gap-2">
             <Badge variant="primary">Contact &amp; Support</Badge>
           </div>
-          <h1 className="text-3xl font-bold text-[#101B36]">Contact JobSentinel AI</h1>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[var(--text-primary)] tracking-tight">Contact JobSentinel AI</h1>
           <p className="text-sm text-[#475569] max-w-2xl">
             Questions about recruitment fraud patterns, campus awareness initiatives, or demo
             capabilities? Send us a message below.
@@ -86,7 +86,7 @@ export function ContactPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter your name"
-                    className="w-full h-10 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#315EF5]"
+                    className="w-full min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/25 focus:border-[var(--emerald)]"
                   />
                 </div>
                 <div>
@@ -99,7 +99,7 @@ export function ContactPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@university.edu"
-                    className="w-full h-10 rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#315EF5]"
+                    className="w-full min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/25 focus:border-[var(--emerald)]"
                   />
                 </div>
                 <div>
@@ -112,7 +112,7 @@ export function ContactPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Share your feedback or question..."
-                    className="w-full rounded-lg border border-[#CBD5E1] bg-white p-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#315EF5]"
+                    className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] p-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/25 focus:border-[var(--emerald)]"
                   />
                 </div>
                 {error && (
@@ -130,18 +130,18 @@ export function ContactPage() {
 
           <div className="md:col-span-5 space-y-4">
             <Card className="p-6 space-y-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#315EF5]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
                 <Mail className="w-5 h-5" />
               </div>
               <h2 className="text-base font-bold text-[#101B36]">General Inquiries</h2>
               <p className="text-sm text-[#475569]">
                 Reach the JobSentinel AI team for academic demos, guidance, or product questions.
               </p>
-              <p className="font-mono text-xs text-[#315EF5]">support@jobsentinel-ai.example</p>
+              <p className="font-mono text-xs text-[var(--emerald)] dark:text-[#66D1B6]">support@jobsentinel-ai.example</p>
             </Card>
 
-            <Card className="p-6 space-y-3 bg-[#101B36] text-white border-[#1E2E54]">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#315EF5]/20 text-[#315EF5]">
+            <Card className="p-6 space-y-3 bg-[var(--navy)] text-white border-white/15">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--emerald)]/25 text-[#66D1B6]">
                 <Shield className="w-5 h-5" />
               </div>
               <h2 className="text-base font-bold text-white">Safety Reminder</h2>

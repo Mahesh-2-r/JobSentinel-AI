@@ -2,7 +2,9 @@ import axios, { AxiosError } from 'axios';
 import type { JobScanInput } from '@/types/job.types';
 import type { ScamReport } from '@/types/report.types';
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+// FIXED: Read both VITE_USE_MOCK and legacy VITE_USE_MOCK_ANALYSIS so live backend mode engages reliably.
+const rawMockFlag = import.meta.env.VITE_USE_MOCK ?? import.meta.env.VITE_USE_MOCK_ANALYSIS;
+export const USE_MOCK = rawMockFlag !== 'false';
 
 const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').trim();
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
@@ -454,6 +456,46 @@ export async function getDashboardStatsFromApi(): Promise<BackendDashboardStatsD
   try {
     const response = await apiClient.get<BackendDashboardStatsDTO>('/dashboard/stats');
     return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * DELETE /analyze/{analysisId} on FastAPI backend via Axios
+ */
+export async function deleteAnalysisFromApi(analysisId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/analyze/${encodeURIComponent(analysisId)}`);
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * PATCH /reports/{reportId} on FastAPI backend via Axios
+ */
+export async function patchReportStatusToApi(
+  reportId: string,
+  status: string
+): Promise<BackendReportResponseDTO> {
+  try {
+    const response = await apiClient.patch<BackendReportResponseDTO>(
+      `/reports/${encodeURIComponent(reportId)}`,
+      { status }
+    );
+    return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * DELETE /reports/{reportId} on FastAPI backend via Axios
+ */
+export async function deleteReportFromApi(reportId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/reports/${encodeURIComponent(reportId)}`);
   } catch (err) {
     throw formatFastApiError(err);
   }

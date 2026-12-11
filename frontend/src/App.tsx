@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AppRoutes } from '@/routes/AppRoutes';
@@ -71,12 +72,14 @@ function IdleToaster() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <BrowserRouter>
-        <ScrollManager />
-        <AppRoutes />
-        <IdleToaster />
-      </BrowserRouter>
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <BrowserRouter>
+          <ScrollManager />
+          <AppRoutes />
+          <IdleToaster />
+        </BrowserRouter>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }

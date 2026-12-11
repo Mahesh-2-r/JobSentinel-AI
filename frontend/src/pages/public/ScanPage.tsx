@@ -186,7 +186,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
 
   const content = (
     <>
-      <section className={variant === 'job_seeker' ? '' : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'}>
+      <section className={variant === 'job_seeker' ? '' : 'site-container py-10 sm:py-14'}>
         {/* Page Header */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -201,7 +201,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
                 {USE_MOCK ? 'Simulated Demo Mode' : 'FastAPI Connected'}
               </Badge>
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[#101B36] sm:text-4xl">
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-4xl">
               Scan a Job or Internship Posting
             </h1>
             <p className="max-w-2xl text-sm text-[#475569] sm:text-base">
@@ -212,7 +212,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button type="button" variant="secondary" onClick={() => handleTrySample()}>
-              <Sparkles className="w-4 h-4 text-[#315EF5]" />
+              <Sparkles className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6]" />
               Try Sample Job
             </Button>
             <Button type="button" variant="outline" onClick={handleClear}>
@@ -239,8 +239,8 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
             )}
 
             {sampleLoadedMsg && (
-              <div className="flex items-center gap-2.5 rounded-xl border border-[#C7D7FE] bg-[#EEF3FF] px-4 py-3 text-xs font-medium text-[#1E40AF]">
-                <CheckCircle2 className="w-4 h-4 text-[#315EF5] shrink-0" />
+              <div className="flex items-center gap-2.5 rounded-xl border border-[var(--status-low-border)] bg-[var(--emerald-soft)] px-4 py-3 text-xs font-medium text-[var(--emerald)] dark:text-[#66D1B6]">
+                <CheckCircle2 className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6] shrink-0" />
                 <span>{sampleLoadedMsg}</span>
               </div>
             )}
@@ -248,7 +248,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
             {/* Section 1: Core Posting Info */}
             <Card className="p-6 space-y-5">
               <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-3.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#315EF5]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
@@ -305,7 +305,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
             {/* Section 2: Recruiter & Verification Signals */}
             <Card className="p-6 space-y-5">
               <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-3.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#315EF5]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div>
@@ -349,7 +349,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
             {/* Section 3: Job Description */}
             <Card className="p-6 space-y-5">
               <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] pb-3.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#315EF5]">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div>
@@ -397,15 +397,15 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
                 <span className="font-mono font-semibold uppercase tracking-wider text-[#64748B]">
                   Form Readiness
                 </span>
-                <span className="font-mono font-bold text-[#315EF5]">
+                <span className="font-mono font-bold text-[var(--emerald)] dark:text-[#66D1B6]">
                   {completedSteps} / 3 sections
                 </span>
               </div>
               <Progress
                 value={Math.round((completedSteps / 3) * 100)}
                 aria-label="Form completion readiness"
-                className="h-2 bg-[#E2E8F0]"
-                indicatorClassName="bg-[#315EF5]"
+                className="h-2 bg-[var(--border-subtle)]"
+                indicatorClassName="bg-[var(--emerald)]"
               />
 
               <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
@@ -416,12 +416,12 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
                       key={preset.id}
                       type="button"
                       onClick={() => handleTrySample(idx)}
-                      className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-left transition-colors hover:border-[#315EF5] hover:bg-[#EEF3FF]/60 cursor-pointer"
+                      className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3.5 py-2.5 text-left transition-colors hover:border-[var(--emerald)] hover:bg-[var(--emerald-soft)] cursor-pointer"
                     >
                       <span className="block text-xs font-semibold text-[#101B36]">
                         {preset.label}
                       </span>
-                      <span className="mt-0.5 block font-mono text-[10px] text-[#315EF5]">
+                      <span className="mt-0.5 block font-mono text-[10px] text-[var(--emerald)] dark:text-[#66D1B6]">
                         Click to autofill →
                       </span>
                     </button>
@@ -430,8 +430,8 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
               </div>
             </Card>
 
-            <Card className="p-5 bg-[#101B36] text-white border-[#1E2E54] space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#93C5FD]">
+            <Card className="p-6 bg-[var(--navy)] text-white border-white/15 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#66D1B6]">
                 <Info className="w-4 h-4 shrink-0" />
                 <span>Important Simulation Notice</span>
               </div>
@@ -442,7 +442,7 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
               </p>
               <Link
                 to="/#safety-guide"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-[#93C5FD]"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-[#66D1B6]"
               >
                 Read Recruitment Safety Guide
                 <ArrowRight className="w-3.5 h-3.5" />

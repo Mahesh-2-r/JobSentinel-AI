@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PanelLeftClose, ShieldCheck, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SidebarTooltip } from './SidebarTooltip';
@@ -6,20 +6,15 @@ import { SidebarTooltip } from './SidebarTooltip';
 interface SidebarHeaderProps {
   collapsed: boolean;
   onToggleCollapse?: () => void;
-  showCollapseControl?: boolean;
   onCloseMobile?: () => void;
+  showCollapseControl?: boolean;
 }
 
-/**
- * Shared top branding and collapse/expand header for JobSentinel AI sidebars.
- * - Expanded: renders brand logo + company name and a dedicated right-side collapse button.
- * - Collapsed: removes the separate toggle button and turns the centered logo itself into the expand control.
- */
 export function SidebarHeader({
   collapsed,
   onToggleCollapse,
-  showCollapseControl = true,
   onCloseMobile,
+  showCollapseControl = true,
 }: SidebarHeaderProps) {
   const prefersReducedMotion = useReducedMotion();
   const isCollapsedDesktop = collapsed && showCollapseControl;
@@ -31,7 +26,7 @@ export function SidebarHeader({
   return (
     <div
       className={cn(
-        'flex h-16 shrink-0 items-center overflow-hidden border-b border-[#293548]',
+        'flex h-16 shrink-0 items-center overflow-hidden border-b border-white/15',
         isCollapsedDesktop ? 'justify-center px-2' : 'justify-between gap-2 px-4'
       )}
     >
@@ -43,9 +38,9 @@ export function SidebarHeader({
               onClick={onToggleCollapse}
               aria-label="Expand sidebar"
               aria-expanded={false}
-              className="group inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 hover:bg-[#1F2937]/70 active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827] cursor-pointer"
+              className="btn-ripple group inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 hover:bg-white/10 active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)] cursor-pointer"
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-[0_2px_10px_rgba(37,99,235,0.35)] transition-[transform,background-color] duration-150 group-hover:scale-105 group-hover:bg-[#1D4ED8] motion-reduce:transform-none">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--emerald)] text-white shadow-[0_2px_10px_rgba(31,122,99,0.4)] transition-[transform,background-color] duration-150 group-hover:scale-105 group-hover:bg-[var(--emerald-hover)] motion-reduce:transform-none">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </span>
             </button>
@@ -53,7 +48,7 @@ export function SidebarHeader({
         ) : (
           <span
             aria-hidden="true"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white shadow-[0_2px_10px_rgba(37,99,235,0.35)]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--emerald)] text-white shadow-[0_2px_10px_rgba(31,122,99,0.4)]"
           >
             <ShieldCheck className="h-5 w-5" aria-hidden="true" />
           </span>
@@ -71,9 +66,9 @@ export function SidebarHeader({
               animate={{ opacity: 1, width: 'auto', marginLeft: 10 }}
               exit={{ opacity: 0, width: 0, marginLeft: 0 }}
               transition={brandTransition}
-              className="overflow-hidden whitespace-nowrap font-display text-[15px] font-bold tracking-tight text-[#F8FAFC]"
+              className="overflow-hidden whitespace-nowrap font-display text-[15px] font-bold tracking-tight text-white"
             >
-              JobSentinel <span className="text-[#60A5FA]">AI</span>
+              JobSentinel <span className="text-[#66D1B6]">AI</span>
             </motion.span>
           )}
         </AnimatePresence>
@@ -86,7 +81,7 @@ export function SidebarHeader({
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
             aria-expanded={true}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-transparent text-[#94A3B8] transition-[background-color,color,border-color,transform] duration-150 hover:border-[#293548] hover:bg-[#1F2937] hover:text-[#F8FAFC] active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827] cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--cool-gray)] transition-[background-color,color,border-color,transform] duration-150 hover:border-white/20 hover:bg-white/10 hover:text-white active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)] cursor-pointer"
           >
             <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -98,9 +93,9 @@ export function SidebarHeader({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation menu"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#94A3B8] transition-colors duration-150 hover:bg-[#1F2937] hover:text-[#F8FAFC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827] cursor-pointer"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--cool-gray)] transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)] cursor-pointer"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </button>
       )}
     </div>

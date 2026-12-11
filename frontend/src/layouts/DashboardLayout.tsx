@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
+import { PageTransition } from '@/components/motion/MotionPrimitives';
 import type { UserRole } from '@/types/auth.types';
 
 const SIDEBAR_STORAGE_KEY = 'jobsentinel_sidebar_collapsed_v1';
@@ -27,6 +29,7 @@ export function DashboardLayout({
   subtitle,
   children,
 }: DashboardLayoutProps) {
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed);
 
@@ -43,7 +46,7 @@ export function DashboardLayout({
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#111827] dark:bg-[#090E1A] dark:text-[#F8FAFC]">
+    <div className="min-h-screen flex bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom">
       <DashboardSidebar
         role={role}
         collapsed={collapsed}
@@ -59,8 +62,8 @@ export function DashboardLayout({
           subtitle={subtitle}
           onOpenMobileSidebar={() => setMobileOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 mx-auto w-full max-w-7xl min-w-0">
-          {children}
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-8 min-w-0">
+          <PageTransition key={pathname}>{children}</PageTransition>
         </main>
       </div>
     </div>

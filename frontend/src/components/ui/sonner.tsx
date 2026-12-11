@@ -20,11 +20,11 @@ export function Toaster(props: ToasterProps) {
       closeButton
       className="toaster group"
       icons={{
-        success: <CircleCheck className="w-4 h-4 text-[#16A36A]" />,
-        info: <Info className="w-4 h-4 text-[#315EF5]" />,
-        warning: <TriangleAlert className="w-4 h-4 text-[#F2A93B]" />,
-        error: <OctagonX className="w-4 h-4 text-[#E5484D]" />,
-        loading: <Loader2 className="w-4 h-4 animate-spin text-[#315EF5]" />,
+        success: <CircleCheck className="w-4 h-4 text-[var(--status-low)]" />,
+        info: <Info className="w-4 h-4 text-[var(--status-info)]" />,
+        warning: <TriangleAlert className="w-4 h-4 text-[var(--status-medium)]" />,
+        error: <OctagonX className="w-4 h-4 text-[var(--status-high)]" />,
+        loading: <Loader2 className="w-4 h-4 animate-spin text-[var(--emerald)]" />,
       }}
       style={
         {

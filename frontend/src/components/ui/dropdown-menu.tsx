@@ -113,7 +113,7 @@ const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContent
                 exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: -4 }}
                 transition={transition}
                 className={cn(
-                  'z-50 min-w-[14rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-1.5 text-[#111827] shadow-[0_12px_32px_-8px_rgba(17,24,39,0.12),0_4px_12px_-4px_rgba(17,24,39,0.06)] dark:border-[#1E293B] dark:bg-[#111C33] dark:text-[#F8FAFC] dark:shadow-[0_16px_38px_-8px_rgba(0,0,0,0.62)] outline-none origin-top-right',
+                  'z-50 min-w-[14rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-1.5 text-[var(--text-primary)] shadow-[var(--shadow-elevated)] backdrop-blur-sm outline-none origin-top-right',
                   className
                 )}
                 {...motionProps}
@@ -138,7 +138,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-[#111827] dark:text-[#F8FAFC] outline-none transition-colors duration-150 hover:bg-[#EFF6FF] hover:text-[#2563EB] focus:bg-[#EFF6FF] focus:text-[#2563EB] data-[highlighted]:bg-[#EFF6FF] data-[highlighted]:text-[#2563EB] dark:hover:bg-[#2563EB]/15 dark:hover:text-[#60A5FA] dark:focus:bg-[#2563EB]/15 dark:focus:text-[#60A5FA] dark:data-[highlighted]:bg-[#2563EB]/15 dark:data-[highlighted]:text-[#60A5FA] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+      'relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2.5 sm:py-2 text-sm font-medium text-[var(--text-primary)] outline-none transition-colors duration-150 hover:bg-[var(--emerald-soft)] hover:text-[var(--emerald)] focus:bg-[var(--emerald-soft)] focus:text-[var(--emerald)] data-[highlighted]:bg-[var(--emerald-soft)] data-[highlighted]:text-[var(--emerald)] dark:hover:text-[#66D1B6] dark:focus:text-[#66D1B6] dark:data-[highlighted]:text-[#66D1B6] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
       inset && 'pl-8',
       className
     )}

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 export function TermsPage() {
   return (
     <PublicLayout>
-      <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8 space-y-6">
+      <section className="site-container py-12 sm:py-16 space-y-6">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#101B36]"
@@ -17,11 +17,11 @@ export function TermsPage() {
 
         <Card className="p-8 space-y-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EEF3FF] text-[#315EF5]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-[#101B36]">Terms of Use</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">Terms of Use</h1>
               <p className="text-xs text-[#64748B]">JobSentinel AI — Advisory &amp; Simulation Disclaimer</p>
             </div>
           </div>

@@ -114,7 +114,7 @@ export function RegisterPage() {
           <Card className="p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
               <Badge variant="primary">Job Seeker Registration</Badge>
-              <h1 className="text-2xl font-extrabold text-[#111827] sm:text-3xl">
+              <h1 className="font-display text-2xl font-extrabold text-[var(--text-primary)] sm:text-3xl tracking-tight">
                 Create Your Job Seeker Account
               </h1>
               <p className="text-sm text-[#475569]">
@@ -144,7 +144,7 @@ export function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Priya Sharma"
-                  className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                 />
               </div>
 
@@ -159,7 +159,7 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="alex@example.com"
-                  className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#111827] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3.5 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                 />
               </div>
 
@@ -175,7 +175,7 @@ export function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
-                    className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white pl-3.5 pr-10 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] pl-3.5 pr-11 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                   />
                   <button
                     type="button"
@@ -188,7 +188,7 @@ export function RegisterPage() {
                 </div>
 
                 {/* Password Strength Meter */}
-                <div className="space-y-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[#64748B]">Password strength</span>
                     <span
@@ -238,7 +238,7 @@ export function RegisterPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter your password"
-                    className="h-10.5 w-full rounded-lg border border-[#CBD5E1] bg-white pl-3.5 pr-10 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] pl-3.5 pr-11 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                   />
                   <button
                     type="button"
@@ -265,7 +265,7 @@ export function RegisterPage() {
 
             <p className="text-center text-xs text-[#64748B]">
               Already have an account?{' '}
-              <Link to="/login" className="font-semibold text-[#315EF5] hover:underline">
+              <Link to="/login" className="font-semibold text-[var(--emerald)] dark:text-[#66D1B6] hover:underline">
                 Sign in here
               </Link>
             </p>

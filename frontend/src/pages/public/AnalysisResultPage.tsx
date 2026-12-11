@@ -118,11 +118,11 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
     return wrapLayout(
       <section className="mx-auto max-w-4xl px-4 py-20 text-center">
         <Card className="p-10 space-y-3">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#315EF5]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--emerald)] dark:text-[#66D1B6]">
             Loading Analysis Report...
           </p>
           <p className="text-sm text-[#64748B]">
-            Retrieving risk assessment details for <span className="font-mono">{id}</span>
+            Retrieving risk assessment details for <span className="font-mono">{id}</span></p><div className="space-y-2.5 pt-2" aria-hidden="true"><div className="skeleton-shimmer h-5 w-48 mx-auto rounded-lg" /><div className="skeleton-shimmer h-20 w-full rounded-xl" /></div><p className="sr-only">
           </p>
         </Card>
       </section>
@@ -181,7 +181,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
       className={
         variant === 'job_seeker'
           ? 'space-y-8'
-          : 'mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 space-y-8'
+          : 'site-container py-10 sm:py-14 space-y-8'
       }
     >
         {/* Top Simulated Notice & Action Bar */}
@@ -207,7 +207,7 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
 
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-1">
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#101B36] sm:text-3xl">
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
                 {result.input.jobTitle}
               </h1>
               <p className="text-sm font-medium text-[#475569]">{result.input.companyName}</p>
@@ -386,14 +386,14 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
                 {result.indicators.map((ind) => (
                   <div
                     key={ind.id}
-                    className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-2"
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-xs font-bold text-[#101B36]">{ind.title}</h3>
                       <RiskBadge level={ind.severity} className="shrink-0 text-[10px] px-2 py-0" />
                     </div>
                     <p className="text-xs leading-relaxed text-[#475569]">{ind.summary}</p>
-                    <p className="rounded bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-[11px] text-[#64748B] break-words">
+                    <p className="rounded bg-[var(--surface-bg)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-muted)] break-words">
                       Evidence: {ind.evidence}
                     </p>
                   </div>
@@ -448,19 +448,19 @@ export function AnalysisResultPage({ variant = 'public' }: { variant?: 'public' 
             </ul>
           </Card>
 
-          <Card className="lg:col-span-5 p-6 bg-[#FFFAEB] border-[#FEDF89] space-y-3 flex flex-col justify-between">
+          <Card className="lg:col-span-5 p-6 bg-[var(--status-medium-bg)] border-[var(--status-medium-border)] space-y-3 flex flex-col justify-between">
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-[#B45309]">
+              <div className="flex items-center gap-2 text-[var(--status-medium)]">
                 <Info className="w-5 h-5 shrink-0" />
                 <h2 className="text-base font-bold">Simulated Demo Disclaimer</h2>
               </div>
-              <p className="text-xs leading-relaxed text-[#78350F]">
+              <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
                 This assessment is a simulated frontend demonstration result (Low / Medium / High
                 Risk) rather than a real trained AI prediction. A Low Risk classification does not
                 guarantee that an employer or posting is genuine—always verify independently.
               </p>
             </div>
-            <p className="font-mono text-[11px] text-[#92400E] pt-3 border-t border-[#FEDF89]">
+            <p className="font-mono text-[11px] text-[var(--text-muted)] pt-3 border-t border-[var(--status-medium-border)]">
               JobSentinel AI · Advisory Assessment Only
             </p>
           </Card>

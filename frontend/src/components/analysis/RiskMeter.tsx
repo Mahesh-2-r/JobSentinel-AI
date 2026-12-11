@@ -56,26 +56,26 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
           <div
             className={`flex h-12 w-12 items-center justify-center rounded-xl border ${
               riskLevel === 'High'
-                ? 'bg-[#FEF3F2] border-[#FECDCA] text-[#E5484D]'
+                ? 'bg-[var(--status-high-bg)] border-[var(--status-high-border)] text-[var(--status-high)]'
                 : riskLevel === 'Medium'
-                ? 'bg-[#FFFAEB] border-[#FEDF89] text-[#B45309]'
-                : 'bg-[#ECFDF3] border-[#ABEFC6] text-[#16A36A]'
+                ? 'bg-[var(--status-medium-bg)] border-[var(--status-medium-border)] text-[var(--status-medium)]'
+                : 'bg-[var(--status-low-bg)] border-[var(--status-low-border)] text-[var(--status-low)]'
             }`}
           >
             <StatusIcon className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-[#64748B]">Risk Assessment</p>
-            <p className="text-2xl font-extrabold text-[#101B36]">{meta.label}</p>
+            <p className="text-xs font-medium text-[var(--text-muted)]">Risk Assessment</p>
+            <p className="text-2xl font-extrabold text-[var(--text-primary)]">{meta.label}</p>
           </div>
         </div>
 
         <div className="text-right">
-          <p className="font-mono text-2xl font-bold text-[#101B36] tabular-nums">
+          <p className="font-mono text-2xl font-bold text-[var(--text-primary)] tabular-nums">
             {displayScore}
-            <span className="text-sm font-normal text-[#64748B]">/100</span>
+            <span className="text-sm font-normal text-[var(--text-muted)]">/100</span>
           </p>
-          <p className="font-mono text-[11px] text-[#64748B]">
+          <p className="font-mono text-[11px] text-[var(--text-muted)]">
             Demo confidence: {demoConfidence}%
           </p>
         </div>
@@ -83,7 +83,7 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
 
       {/* Horizontal Risk Meter animated strictly with GPU scaleX transform */}
       <div className="space-y-2">
-        <div className="h-3 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+        <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
           <motion.div
             initial={{ scaleX: prefersReduced ? clampedScore / 100 : 0 }}
             animate={{ scaleX: clampedScore / 100 }}
@@ -98,17 +98,17 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
-          <div className="rounded-lg border border-[#ABEFC6] bg-[#ECFDF3] py-1.5 px-2">
-            <span className="block font-mono font-bold text-[#16A36A]">0–29</span>
-            <span className="text-[#475569]">Low Risk</span>
+          <div className="rounded-lg border border-[var(--status-low-border)] bg-[var(--status-low-bg)] py-1.5 px-2">
+            <span className="block font-mono font-bold text-[var(--status-low)]">0–29</span>
+            <span className="text-[var(--text-secondary)]">Low Risk</span>
           </div>
-          <div className="rounded-lg border border-[#FEDF89] bg-[#FFFAEB] py-1.5 px-2">
-            <span className="block font-mono font-bold text-[#B45309]">30–59</span>
-            <span className="text-[#475569]">Medium Risk</span>
+          <div className="rounded-lg border border-[var(--status-medium-border)] bg-[var(--status-medium-bg)] py-1.5 px-2">
+            <span className="block font-mono font-bold text-[#B45309] dark:text-[#FBBF24]">30–59</span>
+            <span className="text-[var(--text-secondary)]">Medium Risk</span>
           </div>
-          <div className="rounded-lg border border-[#FECDCA] bg-[#FEF3F2] py-1.5 px-2">
-            <span className="block font-mono font-bold text-[#E5484D]">60–100</span>
-            <span className="text-[#475569]">High Risk</span>
+          <div className="rounded-lg border border-[var(--status-high-border)] bg-[var(--status-high-bg)] py-1.5 px-2">
+            <span className="block font-mono font-bold text-[#DC2626] dark:text-[#F87171]">60–100</span>
+            <span className="text-[var(--text-secondary)]">High Risk</span>
           </div>
         </div>
       </div>

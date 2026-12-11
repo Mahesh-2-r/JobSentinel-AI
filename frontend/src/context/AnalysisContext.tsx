@@ -8,12 +8,19 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { USE_MOCK } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 import { cacheScanResult } from '@/services/job.service';
 import {
   loadInitialHistoryScans,
   removeScanFromStorage,
   syncHistoryFromBackend,
 } from '@/services/history.service';
+import {
+  fetchSavedJobsViaApi,
+  removeSavedJobViaApi,
+  saveJobViaApi,
+} from '@/services/platform.service';
 import {
   deleteReportFromLocal,
   fetchReportsList,
@@ -53,6 +60,7 @@ interface AnalysisContextValue {
   recordScan: (result: AnalysisResult) => void;
   deleteScan: (id: string) => void;
   toggleSaveResult: (id: string) => boolean;
+  removeSavedResult: (id: string) => void;
   isResultSaved: (id: string) => boolean;
   getScanById: (id: string) => AnalysisResult | null;
   submitReport: (input: CreateScamReportInput) => Promise<ScamReport>;
@@ -64,6 +72,8 @@ interface AnalysisContextValue {
 const AnalysisContext = createContext<AnalysisContextValue | null>(null);
 
 export function AnalysisProvider({ children }: { children: ReactNode }) {
+  const { session } = useAuth();
+  const activeUserId = session.userId || 'usr-job-seeker-01';
   const [scans, setScans] = useState<AnalysisResult[]>(() => loadInitialHistoryScans());
   const [savedIds, setSavedIds] = useState<string[]>(() => readSavedIds());
   const [reports, setReports] = useState<ScamReport[]>(() => loadLocalReports());
@@ -77,8 +87,8 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
           setScans(merged);
         }
       })
-      .catch(() => {
-        // Keep local cache when backend history is offline
+      .catch((err) => {
+        console.warn('Backend history sync unavailable:', err);
       });
     fetchReportsList()
       .then((remoteReports) => {
@@ -86,8 +96,8 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
           setReports(remoteReports);
         }
       })
-      .catch(() => {
-        // Keep local reports when backend is offline
+      .catch((err) => {
+        console.warn('Backend reports sync unavailable:', err);
       });
     return () => {
       active = false;
@@ -95,6 +105,22 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     // Run sync once on provider mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let active = true;
+    fetchSavedJobsViaApi(activeUserId)
+      .then((res) => {
+        if (!active) return;
+        setSavedIds((prev) => Array.from(new Set([...res.saved_ids, ...prev])));
+      })
+      .catch((err) => {
+        console.warn('Saved jobs sync unavailable:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeUserId]);
 
   useEffect(() => {
     if (skipNextSavedPersistRef.current) {
@@ -113,23 +139,46 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     setScans((prev) => [result, ...prev.filter((item) => item.id !== result.id)]);
   }, []);
 
-  const deleteScan = useCallback((id: string) => {
-    setScans((prev) => removeScanFromStorage(id, prev));
-    setSavedIds((prev) => prev.filter((savedId) => savedId !== id));
-  }, []);
-
-  const toggleSaveResult = useCallback((id: string): boolean => {
-    let savedNow = false;
-    setSavedIds((prev) => {
-      if (prev.includes(id)) {
-        savedNow = false;
-        return prev.filter((item) => item !== id);
+  const deleteScan = useCallback(
+    (id: string) => {
+      setScans((prev) => removeScanFromStorage(id, prev));
+      setSavedIds((prev) => prev.filter((savedId) => savedId !== id));
+      if (!USE_MOCK) {
+        removeSavedJobViaApi(id, activeUserId).catch(() => {});
       }
-      savedNow = true;
-      return [id, ...prev];
-    });
-    return savedNow;
-  }, []);
+    },
+    [activeUserId]
+  );
+
+  const toggleSaveResult = useCallback(
+    (id: string): boolean => {
+      const currentlySaved = savedIds.includes(id);
+      const savedNow = !currentlySaved;
+      setSavedIds((prev) =>
+        currentlySaved ? prev.filter((item) => item !== id) : [id, ...prev.filter((x) => x !== id)]
+      );
+      if (!USE_MOCK) {
+        const op = savedNow
+          ? saveJobViaApi(id, activeUserId)
+          : removeSavedJobViaApi(id, activeUserId);
+        op.catch((err) => {
+          console.warn('Could not sync saved job state:', err);
+        });
+      }
+      return savedNow;
+    },
+    [activeUserId, savedIds]
+  );
+
+  const removeSavedResult = useCallback(
+    (id: string) => {
+      setSavedIds((prev) => prev.filter((item) => item !== id));
+      if (!USE_MOCK) {
+        removeSavedJobViaApi(id, activeUserId).catch(() => {});
+      }
+    },
+    [activeUserId]
+  );
 
   const isResultSaved = useCallback(
     (id: string) => savedIds.includes(id),
@@ -192,6 +241,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       recordScan,
       deleteScan,
       toggleSaveResult,
+      removeSavedResult,
       isResultSaved,
       getScanById,
       submitReport,
@@ -207,6 +257,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       recordScan,
       deleteScan,
       toggleSaveResult,
+      removeSavedResult,
       isResultSaved,
       getScanById,
       submitReport,

@@ -54,11 +54,11 @@ export function SidebarNavigationItem({
         aria-label={item.label}
         className={({ isActive }) =>
           cn(
-            'group relative flex h-10.5 items-center rounded-lg text-[13.5px] font-medium transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60A5FA] focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]',
+            'group relative flex min-h-11 items-center rounded-lg text-[13.5px] font-medium transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66D1B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]',
             collapsed ? 'mx-auto w-11 justify-center px-0' : 'w-full justify-between gap-2.5 px-3',
             isActive
               ? 'text-[#FFFFFF]'
-              : 'text-[#94A3B8] hover:bg-[#1F2937] hover:text-[#F8FAFC]'
+              : 'text-white/80 hover:bg-white/10 hover:text-white'
           )
         }
       >
@@ -69,7 +69,7 @@ export function SidebarNavigationItem({
                 layoutId={`sidebar-active-pill-${layoutScopeId}`}
                 transition={indicatorTransition}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-lg bg-[#2563EB] shadow-[0_2px_10px_rgba(37,99,235,0.35)]"
+                className="absolute inset-0 rounded-lg bg-[var(--emerald)] shadow-[0_2px_10px_rgba(31,122,99,0.4)]"
               />
             )}
 
@@ -85,7 +85,7 @@ export function SidebarNavigationItem({
                   'h-5 w-5 shrink-0 transition-[transform,color] duration-150 motion-reduce:transform-none',
                   isActive
                     ? 'text-[#FFFFFF]'
-                    : 'text-[#94A3B8] group-hover:scale-105 group-hover:text-[#F8FAFC]'
+                    : 'text-[var(--cool-gray)] group-hover:scale-105 group-hover:text-white'
                 )}
               />
 
@@ -107,7 +107,7 @@ export function SidebarNavigationItem({
                   'relative z-10 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-150',
                   isActive
                     ? 'bg-white/15 text-white'
-                    : 'border border-[#293548] bg-[#1E293B] text-[#94A3B8]'
+                    : 'border border-white/15 bg-white/10 text-[var(--cool-gray)]'
                 )}
               >
                 Soon

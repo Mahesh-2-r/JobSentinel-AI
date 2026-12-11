@@ -79,7 +79,7 @@ export function StudentHistoryPage() {
         <Card className="p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
@@ -88,7 +88,7 @@ export function StudentHistoryPage() {
                   setPage(1);
                 }}
                 placeholder="Search by job title, company, or recruiter email..."
-                className="h-10 w-full rounded-lg border border-[#CBD5E1] bg-white pl-9 pr-3.5 text-sm text-[#101B36] placeholder:text-[#94A3B8] focus:border-[#315EF5] focus:outline-none focus:ring-2 focus:ring-[#315EF5]/20"
+                className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] pl-9 pr-3.5 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] transition-[border-color,box-shadow] duration-200 focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
               />
             </div>
 
@@ -100,7 +100,7 @@ export function StudentHistoryPage() {
                   setRiskFilter(e.target.value as RiskFilter);
                   setPage(1);
                 }}
-                className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#101B36] focus:border-[#315EF5] focus:outline-none"
+                className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
               >
                 <option value="all">All Risk Tiers</option>
                 <option value="Low">Low Risk</option>
@@ -112,7 +112,7 @@ export function StudentHistoryPage() {
                 aria-label="Sort scans"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-xs font-semibold text-[#101B36] focus:border-[#315EF5] focus:outline-none"
+                className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-xs font-semibold text-[var(--text-primary)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
               >
                 <option value="date-desc">Newest First</option>
                 <option value="date-asc">Oldest First</option>
@@ -130,12 +130,12 @@ export function StudentHistoryPage() {
           </div>
         </Card>
 
-        {/* Results Table */}
+        {/* Results Table / Responsive Cards */}
         <Card className="overflow-hidden">
           {pageItems.length === 0 ? (
             <div className="p-12 text-center space-y-3">
-              <p className="text-base font-bold text-[#111827]">No matching scans found</p>
-              <p className="text-sm text-[#64748B]">
+              <p className="text-base font-bold text-[var(--text-primary)]">No matching scans found</p>
+              <p className="text-sm text-[var(--text-muted)]">
                 Adjust your search or risk filter, or scan a new job posting.
               </p>
               <Button asChild variant="primary" size="sm">
@@ -144,9 +144,57 @@ export function StudentHistoryPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Stacked Cards on Mobile (< md) */}
+              <div className="divide-y divide-[var(--border-subtle)] md:hidden">
+                {pageItems.map((item) => (
+                  <div key={item.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link
+                          to={`/job-seeker/analysis/${item.id}`}
+                          className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6]"
+                        >
+                          {item.input.jobTitle}
+                        </Link>
+                        <p className="truncate text-xs text-[var(--text-muted)] mt-0.5">
+                          {item.input.companyName}
+                          {item.input.recruiterEmail ? ` · ${item.input.recruiterEmail}` : ''}
+                        </p>
+                      </div>
+                      <RiskBadge level={item.riskLevel} score={item.riskScore} />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
+                        {formatDate(item.analyzedAt)}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Button asChild variant="secondary" size="sm">
+                          <Link to={`/job-seeker/analysis/${item.id}`}>
+                            View Result
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Delete ${item.input.jobTitle}`}
+                          onClick={() => setDeleteTarget(item)}
+                          className="text-[var(--text-muted)] hover:text-[#DC2626]"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Full Table on Tablet / Desktop (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-bg)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     <tr>
                       <th className="px-5 py-3.5">Job &amp; Company</th>
                       <th className="px-5 py-3.5">Risk Tier</th>
@@ -154,17 +202,17 @@ export function StudentHistoryPage() {
                       <th className="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {pageItems.map((item) => (
-                      <tr key={item.id} className="hover:bg-[#F8FAFC]/80 transition-colors">
+                      <tr key={item.id} className="hover:bg-[var(--surface-subtle)]/80 transition-colors">
                         <td className="px-5 py-4">
                           <Link
                             to={`/job-seeker/analysis/${item.id}`}
-                            className="font-semibold text-[#111827] hover:text-[#2563EB]"
+                            className="font-semibold text-[var(--text-primary)] hover:text-[var(--emerald)] dark:hover:text-[#66D1B6] transition-colors"
                           >
                             {item.input.jobTitle}
                           </Link>
-                          <p className="text-xs text-[#64748B] mt-0.5">
+                          <p className="text-xs text-[var(--text-muted)] mt-0.5">
                             {item.input.companyName}
                             {item.input.recruiterEmail ? ` · ${item.input.recruiterEmail}` : ''}
                           </p>
@@ -172,7 +220,7 @@ export function StudentHistoryPage() {
                         <td className="px-5 py-4">
                           <RiskBadge level={item.riskLevel} score={item.riskScore} />
                         </td>
-                        <td className="px-5 py-4 font-mono text-xs text-[#64748B]">
+                        <td className="px-5 py-4 font-mono text-xs text-[var(--text-muted)]">
                           {formatDate(item.analyzedAt)}
                         </td>
                         <td className="px-5 py-4 text-right">
@@ -189,7 +237,7 @@ export function StudentHistoryPage() {
                               size="icon"
                               aria-label={`Delete ${item.input.jobTitle}`}
                               onClick={() => setDeleteTarget(item)}
-                              className="text-[#64748B] hover:text-[#E5484D]"
+                              className="text-[var(--text-muted)] hover:text-[#DC2626]"
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -202,7 +250,7 @@ export function StudentHistoryPage() {
               </div>
 
               {/* Pagination Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5 text-xs text-[#64748B]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--surface-bg)] px-5 py-3.5 text-xs text-[var(--text-muted)]">
                 <span>
                   Showing {(currentPage - 1) * PAGE_SIZE + 1}–
                   {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} result(s)
@@ -218,7 +266,7 @@ export function StudentHistoryPage() {
                     <ChevronLeft className="w-4 h-4" />
                     Prev
                   </Button>
-                  <span className="px-2 font-mono font-semibold text-[#101B36]">
+                  <span className="px-2 font-mono font-semibold text-[var(--text-primary)]">
                     {currentPage} / {totalPages}
                   </span>
                   <Button

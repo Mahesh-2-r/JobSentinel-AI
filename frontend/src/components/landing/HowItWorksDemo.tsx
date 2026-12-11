@@ -105,9 +105,9 @@ export function HowItWorksDemo() {
             aria-controls="demo-panel-illustrative"
             onClick={() => setActiveTab('illustrative')}
             className={cn(
-              'rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]',
+              'min-h-11 sm:min-h-9 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)]',
               activeTab === 'illustrative'
-                ? 'bg-[#2563EB] text-white'
+                ? 'bg-[var(--emerald)] text-white shadow-[0_2px_8px_rgba(31,122,99,0.3)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -121,9 +121,9 @@ export function HowItWorksDemo() {
             aria-controls="demo-panel-live"
             onClick={() => setActiveTab('live')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]',
+              'inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)]',
               activeTab === 'live'
-                ? 'bg-[#2563EB] text-white'
+                ? 'bg-[var(--emerald)] text-white shadow-[0_2px_8px_rgba(31,122,99,0.3)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -134,7 +134,7 @@ export function HowItWorksDemo() {
 
         <Link
           to="/scan"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+          className="link-underline inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[var(--emerald)] dark:text-[#66D1B6]"
         >
           Open Full Scanner Page
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export function HowItWorksDemo() {
               </p>
             </div>
             <Button type="button" variant="secondary" size="sm" onClick={handleLoadSample}>
-              <Sparkles className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 text-[var(--emerald)] dark:text-[#66D1B6]" aria-hidden="true" />
               Fill Sample Text
             </Button>
           </div>
@@ -192,7 +192,7 @@ export function HowItWorksDemo() {
                   value={jobTitle}
                   onChange={(e) => setJobTitle(e.target.value)}
                   placeholder="e.g. Software Engineer Intern"
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                 />
               </div>
               <div>
@@ -209,7 +209,7 @@ export function HowItWorksDemo() {
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="e.g. Acme Systems"
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                 />
               </div>
               <div>
@@ -225,7 +225,7 @@ export function HowItWorksDemo() {
                   value={recruiterEmail}
                   onChange={(e) => setRecruiterEmail(e.target.value)}
                   placeholder="e.g. hr@company.com"
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
                 />
               </div>
             </div>
@@ -244,7 +244,7 @@ export function HowItWorksDemo() {
                 value={jobDescription}
                 onChange={(e) => setJobDescription(e.target.value)}
                 placeholder="Paste the job posting, internship offer, or recruiter message..."
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] p-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20"
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] p-3 text-base sm:text-sm text-[var(--text-primary)] placeholder:text-[var(--cool-gray)] focus:border-[var(--emerald)] focus:outline-none focus:ring-2 focus:ring-[var(--emerald)]/22"
               />
             </div>
 
@@ -261,7 +261,7 @@ export function HowItWorksDemo() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-[var(--text-muted)]">
                 Need salary, website, or URL checks? Use the{' '}
-                <Link to="/scan" className="font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline">
+                <Link to="/scan" className="font-semibold text-[var(--emerald)] dark:text-[#66D1B6] hover:underline">
                   full public scanner
                 </Link>
                 .
@@ -293,7 +293,7 @@ export function HowItWorksDemo() {
                 </div>
                 <Link
                   to={`/analysis/${liveOutput.result.id}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--emerald)] dark:text-[#66D1B6] hover:underline"
                 >
                   Open Detailed Report
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

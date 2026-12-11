@@ -15,6 +15,7 @@ import {
   loginAdminAccount,
   loginJobSeekerAccount,
   registerJobSeekerAccount,
+  updateStoredSessionProfile,
 } from '@/services/auth.service';
 import type {
   AuthSession,
@@ -31,6 +32,7 @@ interface AuthContextValue {
   signInJobSeeker: (credentials: LoginCredentials) => Promise<AuthSession>;
   signInAdmin: (credentials: LoginCredentials) => Promise<AuthSession>;
   registerJobSeeker: (payload: RegisterPayload) => Promise<UserProfile>;
+  refreshSessionProfile: (profile: UserProfile) => void;
   signOut: () => void;
 }
 
@@ -63,6 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return registerJobSeekerAccount(payload);
   }, []);
 
+  const refreshSessionProfile = useCallback((profile: UserProfile) => {
+    const updated = updateStoredSessionProfile(profile);
+    setSession(updated);
+  }, []);
+
   const signOut = useCallback(() => {
     const cleared = clearAuthSession();
     setSession(cleared);
@@ -77,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInJobSeeker,
       signInAdmin,
       registerJobSeeker,
+      refreshSessionProfile,
       signOut,
     }),
     [
@@ -87,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInJobSeeker,
       signInAdmin,
       registerJobSeeker,
+      refreshSessionProfile,
       signOut,
     ]
   );

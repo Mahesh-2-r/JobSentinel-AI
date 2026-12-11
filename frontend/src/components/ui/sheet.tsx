@@ -21,14 +21,16 @@ function SheetTrigger(props: SheetTriggerProps) {
 
 type SheetOverlayProps = SheetOverlayPrimitiveProps;
 
-function SheetOverlay({ className, ...props }: SheetOverlayProps) {
-  return (
+const SheetOverlay = React.forwardRef<HTMLDivElement, SheetOverlayProps>(
+  ({ className, ...props }, ref) => (
     <SheetOverlayPrimitive
-      className={cn('fixed inset-0 z-50 bg-[#101B36]/60', className)}
+      ref={ref}
+      className={cn('fixed inset-0 z-50 bg-[#081C2D]/60 backdrop-blur-[2px]', className)}
       {...props}
     />
-  );
-}
+  )
+);
+SheetOverlay.displayName = 'SheetOverlay';
 
 type SheetCloseProps = SheetClosePrimitiveProps;
 
@@ -40,17 +42,12 @@ type SheetContentProps = SheetContentPrimitiveProps & {
   showCloseButton?: boolean;
 };
 
-function SheetContent({
-  className,
-  children,
-  side = 'right',
-  showCloseButton = true,
-  ...props
-}: SheetContentProps) {
-  return (
+const SheetContent = React.forwardRef<HTMLDivElement, SheetContentProps>(
+  ({ className, children, side = 'right', showCloseButton = true, ...props }, ref) => (
     <SheetPortalPrimitive>
       <SheetOverlay />
       <SheetContentPrimitive
+        ref={ref}
         className={cn(
           'bg-background fixed z-50 flex flex-col gap-4 shadow-lg',
           side === 'right' && 'h-full w-[350px] border-l',
@@ -71,8 +68,9 @@ function SheetContent({
         )}
       </SheetContentPrimitive>
     </SheetPortalPrimitive>
-  );
-}
+  )
+);
+SheetContent.displayName = 'SheetContent';
 
 type SheetHeaderProps = SheetHeaderPrimitiveProps;
 
@@ -137,8 +135,6 @@ export {
   type SheetDescriptionProps,
 };
 
-
-
 type SheetContextType = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
@@ -199,76 +195,85 @@ type SheetOverlayPrimitiveProps = Omit<
 > &
   HTMLMotionProps<'div'>;
 
-function SheetOverlayPrimitive({
-  transition = { duration: 0.2, ease: 'easeInOut' },
-  ...props
-}: SheetOverlayPrimitiveProps) {
-  return (
+const SheetOverlayPrimitive = React.forwardRef<HTMLDivElement, SheetOverlayPrimitiveProps>(
+  ({ transition = { duration: 0.2, ease: 'easeInOut' }, ...props }, ref) => (
     <SheetPrime.Overlay asChild forceMount>
-        <motion.div
-          key="sheet-overlay"
-          data-slot="sheet-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={transition}
-          {...props}
-        />
+      <motion.div
+        ref={ref}
+        key="sheet-overlay"
+        data-slot="sheet-overlay"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={transition}
+        {...props}
+      />
     </SheetPrime.Overlay>
-  );
-}
+  )
+);
+SheetOverlayPrimitive.displayName = 'SheetOverlayPrimitive';
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
 
-type SheetContentPrimitiveProps = React.ComponentProps<typeof SheetPrime.Content> &
+type SheetContentPrimitiveProps = Omit<
+  React.ComponentProps<typeof SheetPrime.Content>,
+  'asChild' | 'forceMount'
+> &
   HTMLMotionProps<'div'> & {
     side?: Side;
   };
 
-function SheetContentPrimitive({
-  side = 'right',
-  transition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
-  style,
-  children,
-  ...props
-}: SheetContentPrimitiveProps) {
-  const axis = side === 'left' || side === 'right' ? 'x' : 'y';
+const SheetContentPrimitive = React.forwardRef<HTMLDivElement, SheetContentPrimitiveProps>(
+  (
+    {
+      side = 'right',
+      transition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+      style,
+      children,
+      ...props
+    },
+    ref
+  ) => {
+    const axis = side === 'left' || side === 'right' ? 'x' : 'y';
 
-  const offscreen: Record<Side, { x?: string; y?: string; opacity: number }> = {
-    right: { x: '100%', opacity: 0 },
-    left: { x: '-100%', opacity: 0 },
-    top: { y: '-100%', opacity: 0 },
-    bottom: { y: '100%', opacity: 0 },
-  };
+    const offscreen: Record<Side, { x?: string; y?: string; opacity: number }> = {
+      right: { x: '100%', opacity: 0 },
+      left: { x: '-100%', opacity: 0 },
+      top: { y: '-100%', opacity: 0 },
+      bottom: { y: '100%', opacity: 0 },
+    };
 
-  const positionStyle: Record<Side, React.CSSProperties> = {
-    right: { insetBlock: 0, right: 0 },
-    left: { insetBlock: 0, left: 0 },
-    top: { insetInline: 0, top: 0 },
-    bottom: { insetInline: 0, bottom: 0 },
-  };
+    const positionStyle: Record<Side, React.CSSProperties> = {
+      right: { insetBlock: 0, right: 0 },
+      left: { insetBlock: 0, left: 0 },
+      top: { insetInline: 0, top: 0 },
+      bottom: { insetInline: 0, bottom: 0 },
+    };
 
-  return (
-    <SheetPrime.Content asChild forceMount {...props}>
-      <motion.div
-        key="sheet-content"
-        data-slot="sheet-content"
-        data-side={side}
-        initial={offscreen[side]}
-        animate={{ [axis]: 0, opacity: 1 }}
-        exit={offscreen[side]}
-        style={{
-          position: 'fixed',
-          ...positionStyle[side],
-          ...style,
-        }}
-        transition={transition}
-      >
-        {children}
-      </motion.div>
-    </SheetPrime.Content>
-  );
-}
+    return (
+      <SheetPrime.Content asChild forceMount {...props}>
+        <motion.div
+          ref={ref}
+          key="sheet-content"
+          data-slot="sheet-content"
+          data-side={side}
+          initial={offscreen[side]}
+          animate={{ [axis]: 0, opacity: 1 }}
+          exit={offscreen[side]}
+          style={{
+            position: 'fixed',
+            ...positionStyle[side],
+            ...style,
+          }}
+          transition={transition}
+        >
+          {children}
+        </motion.div>
+      </SheetPrime.Content>
+    );
+  }
+);
+SheetContentPrimitive.displayName = 'SheetContentPrimitive';
 
 type SheetHeaderPrimitiveProps = React.ComponentProps<'div'>;
 
@@ -297,7 +302,6 @@ function SheetDescriptionPrimitive(props: SheetDescriptionPrimitiveProps) {
     <SheetPrime.Description data-slot="sheet-description" {...props} />
   );
 }
-
 
 function getStrictContext<T>(
   name?: string,

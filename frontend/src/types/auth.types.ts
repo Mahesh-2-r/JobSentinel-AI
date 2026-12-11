@@ -7,7 +7,7 @@ export interface AuthSession {
   email: string | null;
   fullName: string | null;
   avatarUrl?: string | null;
-  mode: 'mock-demo' | 'signed-out';
+  mode: 'fastapi' | 'mock-demo' | 'signed-out';
 }
 
 export interface LoginCredentials {

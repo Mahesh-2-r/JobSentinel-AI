@@ -69,7 +69,7 @@ function DemoFallback() {
   return (
     <div
       aria-hidden="true"
-      className="h-[460px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)]"
+      className="h-[460px] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] skeleton-shimmer"
     />
   );
 }
@@ -96,15 +96,15 @@ export function LandingBelowFold() {
         id="how-it-works"
         className="landing-section border-b border-[var(--border-subtle)] bg-[var(--surface-alt)]"
       >
-        <div className="mx-auto w-[92%] max-w-[1600px] py-20 sm:py-24">
+        <div className="site-container py-16 sm:py-24">
           <div className="max-w-2xl space-y-3 mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#60A5FA]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--emerald)] dark:text-[#66D1B6]">
               How It Works
             </p>
-            <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl [text-wrap:balance]">
+            <h2 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)] [text-wrap:balance]">
               Three Clear Steps From Posting to Clarity
             </h2>
-            <p className="text-sm sm:text-base text-[var(--text-muted)] dark:text-[#94A3B8] leading-relaxed [text-wrap:pretty]">
+            <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed [text-wrap:pretty]">
               Submit a suspicious listing, inspect automated signals, and review transparent risk
               explanations before you apply.
             </p>
@@ -123,18 +123,18 @@ export function LandingBelowFold() {
                     : { duration: 0.35, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }
                 }
               >
-                <Card className="h-full p-6 sm:p-7 flex flex-col justify-between gap-5 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-[#2563EB]/45 motion-reduce:transform-none">
+                <Card interactive className="h-full p-6 sm:p-8 flex flex-col justify-between gap-6">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center rounded-lg bg-[#EFF6FF] px-3 py-1 font-mono text-xs font-bold text-[#2563EB] dark:bg-[#2563EB]/18 dark:text-[#60A5FA]">
+                      <span className="inline-flex items-center rounded-lg bg-[var(--emerald-soft)] px-3 py-1 font-mono text-xs font-bold text-[var(--emerald)] dark:text-[#66D1B6]">
                         STEP {item.step}
                       </span>
                       <span
                         aria-hidden="true"
-                        className="h-2 w-2 rounded-full bg-[#0F766E] dark:bg-[#2DD4BF]"
+                        className="h-2 w-2 rounded-full bg-[var(--emerald)] dark:bg-[#66D1B6]"
                       />
                     </div>
-                    <h3 className="text-lg font-bold text-[var(--text-primary)] leading-snug">
+                    <h3 className="text-[20px] lg:text-[22px] font-bold text-[var(--text-primary)] leading-snug">
                       {item.title}
                     </h3>
                     <p className="text-sm leading-relaxed text-[var(--text-secondary)] [text-wrap:pretty]">
@@ -157,16 +157,16 @@ export function LandingBelowFold() {
         id="features"
         className="landing-section border-b border-[var(--border-subtle)] bg-[var(--surface-bg)]"
       >
-        <div className="mx-auto w-[92%] max-w-[1600px] py-20 sm:py-24">
+        <div className="site-container py-16 sm:py-24">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between mb-12">
             <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#60A5FA]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--emerald)] dark:text-[#66D1B6]">
                 Features
               </p>
-              <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl [text-wrap:balance]">
+              <h2 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)] [text-wrap:balance]">
                 Designed to Surface Recruitment Red Flags Early
               </h2>
-              <p className="text-sm sm:text-base text-[var(--text-muted)] dark:text-[#94A3B8] leading-relaxed [text-wrap:pretty]">
+              <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed [text-wrap:pretty]">
                 Focused protection tools built for students, interns, and job seekers navigating
                 online postings and direct recruiter outreach.
               </p>
@@ -195,18 +195,18 @@ export function LandingBelowFold() {
                       : { duration: 0.35, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }
                   }
                 >
-                  <Card className="group h-full p-6 sm:p-7 space-y-4 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:border-[#2563EB]/45 motion-reduce:transform-none">
+                  <Card interactive className="group h-full p-6 sm:p-8 space-y-4">
                     <div
                       className={
                         isTeal
-                          ? 'flex h-11 w-11 items-center justify-center rounded-xl bg-[#F0FDFA] text-[#0F766E] border border-[#CCFBF1] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none dark:bg-[#14B8A6]/15 dark:text-[#2DD4BF] dark:border-[#14B8A6]/30'
-                          : 'flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none dark:bg-[#2563EB]/18 dark:text-[#60A5FA] dark:border-[#3B82F6]/30'
+                          ? 'flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--emerald-soft)] text-[var(--emerald)] border border-[var(--status-low-border)] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none dark:text-[#66D1B6]'
+                          : 'flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--navy)]/8 text-[var(--navy)] border border-[var(--border-subtle)] transition-transform duration-200 group-hover:scale-105 motion-reduce:transform-none dark:bg-white/10 dark:text-[#F5F7FA]'
                       }
                     >
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="text-lg font-bold text-[var(--text-primary)] leading-snug">
+                      <h3 className="text-[20px] lg:text-[22px] font-bold text-[var(--text-primary)] leading-snug">
                         {feat.title}
                       </h3>
                       <p className="text-sm leading-relaxed text-[var(--text-secondary)] [text-wrap:pretty]">
@@ -226,13 +226,13 @@ export function LandingBelowFold() {
         id="safety-guide"
         className="landing-section border-b border-[var(--border-subtle)] bg-[var(--surface-alt)]"
       >
-        <div className="mx-auto w-[92%] max-w-[1600px] py-20 sm:py-24">
+        <div className="site-container py-16 sm:py-24">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between mb-12">
             <div className="max-w-2xl space-y-3">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0F766E] dark:text-[#2DD4BF]">
                 Safety Guide
               </p>
-              <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl [text-wrap:balance]">
+              <h2 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)] [text-wrap:balance]">
                 Common Recruitment Scams to Recognize Early
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-[var(--text-muted)] dark:text-[#94A3B8] [text-wrap:pretty]">
@@ -244,7 +244,7 @@ export function LandingBelowFold() {
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="secondary" size="md" className="self-start lg:self-auto shrink-0">
-                  <ClipboardList className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                  <ClipboardList className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6]" aria-hidden="true" />
                   Pre-Apply Safety Checklist
                 </Button>
               </DialogTrigger>
@@ -279,11 +279,11 @@ export function LandingBelowFold() {
           </div>
 
           {/* Five Common Scam Cards */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3 mb-12">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 mb-12">
             {SAFETY_RED_FLAGS.map((flag) => (
               <Card
                 key={flag.id}
-                className="h-full p-6 flex flex-col justify-between gap-4 transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
+                className="h-full p-6 flex flex-col justify-between gap-4 hover:scale-[1.02] hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-card-hover)] motion-reduce:hover:scale-100"
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
@@ -304,7 +304,7 @@ export function LandingBelowFold() {
                   </p>
                 </div>
 
-                <div className="rounded-lg border border-[#CCFBF1] bg-[#F0FDFA] px-3.5 py-2.5 text-xs font-medium text-[#0F766E] dark:border-[#14B8A6]/30 dark:bg-[#14B8A6]/12 dark:text-[#2DD4BF]">
+                <div className="rounded-lg border border-[var(--status-low-border)] bg-[var(--status-low-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--emerald)] dark:text-[#66D1B6]">
                   <span className="font-semibold">Actionable tip: </span>
                   {flag.actionTip}
                 </div>
@@ -314,7 +314,7 @@ export function LandingBelowFold() {
             {/* 6th Grid Card: Risk Tier Reference */}
             <Card className="h-full p-6 flex flex-col justify-between gap-4 bg-[var(--surface-card)]">
               <div className="space-y-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] dark:bg-[#2563EB]/18 dark:border-[#3B82F6]/35 dark:text-[#60A5FA]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--navy)]/8 border border-[var(--border-subtle)] text-[var(--navy)] dark:bg-white/10 dark:text-[#F5F7FA]">
                   <ShieldAlert className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <h3 className="text-base font-bold text-[var(--text-primary)]">
@@ -359,13 +359,13 @@ export function LandingBelowFold() {
         id="about"
         className="landing-section border-b border-[var(--border-subtle)] bg-[var(--surface-bg)]"
       >
-        <div className="mx-auto w-[92%] max-w-[1600px] py-20 sm:py-24">
+        <div className="site-container py-16 sm:py-24">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-5 space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#60A5FA]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--emerald)] dark:text-[#66D1B6]">
                 About JobSentinel AI
               </p>
-              <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl [text-wrap:balance]">
+              <h2 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)] [text-wrap:balance]">
                 An AI-Assisted Safety Layer for Modern Job Seekers
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)] [text-wrap:pretty]">
@@ -382,10 +382,10 @@ export function LandingBelowFold() {
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div className="lg:col-span-7 grid grid-cols-1 gap-6 sm:grid-cols-2">
               {ABOUT_PILLARS.map((pillar) => (
                 <Card key={pillar.id} className="h-full p-6 space-y-3">
-                  <span className="inline-flex items-center rounded-md bg-[#EFF6FF] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2563EB] dark:bg-[#2563EB]/18 dark:text-[#60A5FA]">
+                  <span className="inline-flex items-center rounded-md bg-[var(--emerald-soft)] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--emerald)] dark:text-[#66D1B6]">
                     {pillar.label}
                   </span>
                   <h3 className="text-base font-bold text-[var(--text-primary)] leading-snug">
@@ -406,12 +406,12 @@ export function LandingBelowFold() {
         id="contact"
         className="landing-section bg-[var(--surface-alt)]"
       >
-        <div className="mx-auto w-[92%] max-w-[1600px] py-20 sm:py-24">
+        <div className="site-container py-16 sm:py-24">
           <div className="max-w-2xl space-y-3 mb-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#60A5FA]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--emerald)] dark:text-[#66D1B6]">
               Contact
             </p>
-            <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl [text-wrap:balance]">
+            <h2 className="font-display text-[28px] sm:text-[32px] lg:text-[36px] font-bold tracking-[-0.02em] leading-[1.18] text-[var(--text-primary)] [text-wrap:balance]">
               Questions, Feedback, or Suspicious Listings
             </h2>
             <p className="text-sm sm:text-base leading-relaxed text-[var(--text-muted)] dark:text-[#94A3B8] [text-wrap:pretty]">
@@ -424,7 +424,7 @@ export function LandingBelowFold() {
             <Card className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#2563EB] border border-[#DBEAFE] dark:bg-[#2563EB]/18 dark:text-[#60A5FA] dark:border-[#3B82F6]/30">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--emerald-soft)] text-[var(--emerald)] border border-[var(--status-low-border)] dark:text-[#66D1B6]">
                     <Mail className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div>
@@ -440,7 +440,7 @@ export function LandingBelowFold() {
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-alt)] px-4 py-3.5">
                   <a
                     href={`mailto:${CONTACT_CONFIG.supportEmail}`}
-                    className="font-mono text-sm font-semibold text-[#2563EB] dark:text-[#60A5FA] hover:underline break-all"
+                    className="link-underline font-mono text-sm font-semibold text-[var(--emerald)] dark:text-[#66D1B6] break-all"
                   >
                     {CONTACT_CONFIG.supportEmail}
                   </a>
@@ -466,7 +466,7 @@ export function LandingBelowFold() {
               </div>
 
               <div className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-alt)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
-                <Info className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA] shrink-0 mt-0.5" aria-hidden="true" />
+                <Info className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Direct web contact form submission is not displayed here because no contact
                   messaging endpoint is configured on the backend API. Use your email client above
@@ -479,7 +479,7 @@ export function LandingBelowFold() {
               <Card className="p-6 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
-                    <ScanSearch className="w-4 h-4 text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
+                    <ScanSearch className="w-4 h-4 text-[var(--emerald)] dark:text-[#66D1B6]" aria-hidden="true" />
                     <span>Evaluate a Job Posting</span>
                   </div>
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">

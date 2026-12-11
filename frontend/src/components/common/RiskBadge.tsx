@@ -14,7 +14,7 @@ export function RiskBadge({ level, score, className }: RiskBadgeProps) {
 
   return (
     <Badge variant={variant} className={className}>
-      <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dotClass}`} />
       <span>{meta.label}</span>
       {typeof score === 'number' && (
         <span className="font-mono text-[11px] opacity-85 ml-0.5">({score}/100)</span>
