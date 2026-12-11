@@ -1,8 +1,11 @@
-"""Security middleware, headers, request logging, and safe exception handlers."""
+"""Security middleware, headers, request logging, runtime metrics, and safe exception handlers."""
 
 import logging
 import time
-from typing import Callable
+from collections import deque
+from datetime import datetime, timezone
+from threading import Lock
+from typing import Any, Callable, Deque, Dict, List
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +18,58 @@ _HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 
 logger = logging.getLogger("ai_jobguard.security")
 req_logger = logging.getLogger("ai_jobguard.requests")
+
+
+class _RuntimeRequestMetrics:
+    """Thread-safe in-memory telemetry tracker for genuine backend API health."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self.started_at = datetime.now(timezone.utc)
+        self.total_requests: int = 0
+        self.failed_requests: int = 0
+        self.latencies_ms: Deque[float] = deque(maxlen=250)
+        self.recent_errors: Deque[Dict[str, Any]] = deque(maxlen=15)
+
+    def record(self, method: str, path: str, status_code: int, elapsed_ms: float) -> None:
+        with self._lock:
+            self.total_requests += 1
+            self.latencies_ms.append(round(elapsed_ms, 2))
+            if status_code >= 400:
+                self.failed_requests += 1
+                self.recent_errors.appendleft(
+                    {
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                        "method": method,
+                        "path": path,
+                        "status_code": status_code,
+                        "latency_ms": round(elapsed_ms, 2),
+                    }
+                )
+
+    def snapshot(self) -> Dict[str, Any]:
+        with self._lock:
+            lats = sorted(self.latencies_ms)
+            count = len(lats)
+            avg_ms = round(sum(lats) / count, 2) if count else 0.0
+            p95_ms = lats[min(count - 1, int(count * 0.95))] if count else 0.0
+            error_rate = (
+                round((self.failed_requests / self.total_requests) * 100.0, 2)
+                if self.total_requests
+                else 0.0
+            )
+            return {
+                "started_at": self.started_at.isoformat(),
+                "total_requests": self.total_requests,
+                "failed_requests": self.failed_requests,
+                "error_rate_pct": error_rate,
+                "avg_response_ms": avg_ms,
+                "p95_response_ms": round(p95_ms, 2),
+                "recent_errors": list(self.recent_errors),
+            }
+
+
+runtime_metrics = _RuntimeRequestMetrics()
 
 
 class RequestSizeLimitMiddleware:
@@ -91,12 +146,18 @@ class _PayloadTooLargeError(Exception):
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
-    """/* FIXED: Log structured HTTP method, path, status, and duration for diagnostics. */"""
+    """Log structured HTTP method, path, status, duration and update runtime metrics."""
 
     async def dispatch(self, request: Request, call_next: Callable):
         start = time.perf_counter()
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - start) * 1000.0
+        runtime_metrics.record(
+            request.method,
+            request.url.path,
+            response.status_code,
+            elapsed_ms,
+        )
         req_logger.info(
             "%s %s -> %s (%.1f ms)",
             request.method,
