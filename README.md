@@ -1,6 +1,9 @@
 # JobSentinel-AI (ScamShield AI / AI JobGuard)
 
 AI-powered platform for detecting fraudulent job and internship opportunities.
+ Live Application
+
+Try JobShield AI: https://jobshield-ai.adaptionlabs.app/
 
 ## Repository Structure
 
