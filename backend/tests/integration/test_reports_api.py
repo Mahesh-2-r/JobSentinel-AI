@@ -1,4 +1,4 @@
-"""Integration tests for user fraud reporting endpoints."""
+"""Integration tests for user fraud reporting, moderation, and deletion endpoints."""
 
 from tests.conftest import make_test_client
 
@@ -30,3 +30,23 @@ def test_submit_and_list_reports() -> None:
 
         stats = client.get("/api/v1/dashboard/stats").json()
         assert stats["total_reports"] == 1
+
+        patch_res = client.patch(
+            f"/api/v1/reports/{created['report_id']}",
+            json={"status": "Under Review"},
+        )
+        assert patch_res.status_code == 200
+        assert patch_res.json()["status"] == "Under Review"
+
+        bad_patch = client.patch(
+            f"/api/v1/reports/{created['report_id']}",
+            json={"status": "InvalidStatus"},
+        )
+        assert bad_patch.status_code == 422
+
+        del_res = client.delete(f"/api/v1/reports/{created['report_id']}")
+        assert del_res.status_code == 200
+        assert del_res.json()["deleted"] is True
+
+        missing_del = client.delete(f"/api/v1/reports/{created['report_id']}")
+        assert missing_del.status_code == 404

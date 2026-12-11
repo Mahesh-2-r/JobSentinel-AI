@@ -21,6 +21,13 @@ ALLOWED_REPORT_REASONS = {
     "other",
 }
 
+ALLOWED_REPORT_STATUSES = {
+    "submitted",
+    "Pending",
+    "Under Review",
+    "Resolved",
+}
+
 
 class ReportCreateRequest(BaseModel):
     """Payload for submitting a suspicious job or internship report."""
@@ -170,3 +177,22 @@ class ReportListResponse(BaseModel):
     storage_mode: str
     reports: List[ReportResponse] = Field(default_factory=list)
 
+
+# FIXED: Request schema for moderating scam report status cleanly.
+class ReportStatusUpdateRequest(BaseModel):
+    """Payload to update moderation status on a submitted scam report."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    status: str = Field(..., min_length=2, max_length=40)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def _validate_status(cls, value: object) -> str:
+        if not isinstance(value, str):
+            raise ValueError("status must be a string.")
+        cleaned = value.strip()
+        if cleaned not in ALLOWED_REPORT_STATUSES:
+            allowed = ", ".join(sorted(ALLOWED_REPORT_STATUSES))
+            raise ValueError(f"status must be one of: {allowed}.")
+        return cleaned

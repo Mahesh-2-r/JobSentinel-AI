@@ -90,3 +90,48 @@ class ReportRepository:
             return int(await db[COLLECTION_USER_REPORTS].count_documents({}))
         async with self._lock:
             return len(self._reports)
+
+    # FIXED: Persist report moderation status changes cleanly across storage backends.
+    async def update_report_status(
+        self, report_id: str, next_status: str
+    ) -> Optional[ReportResponse]:
+        """Update moderation status for a report and return the updated record."""
+        db = self.db_manager.database
+        if db is not None:
+            doc = await db[COLLECTION_USER_REPORTS].find_one_and_update(
+                {"report_id": report_id},
+                {"$set": {"status": next_status}},
+                projection={"_id": 0},
+                return_document=True,
+            )
+            return (
+                ReportResponse.model_validate({**doc, "storage_mode": "mongodb"})
+                if doc
+                else None
+            )
+
+        async with self._lock:
+            for item in self._reports:
+                if item.get("report_id") == report_id:
+                    item["status"] = next_status
+                    return ReportResponse.model_validate(
+                        {**item, "storage_mode": "in_memory"}
+                    )
+        return None
+
+    # FIXED: Persist report deletion cleanly across storage backends.
+    async def delete_report(self, report_id: str) -> bool:
+        """Delete a stored user report by ID; return True if removed."""
+        db = self.db_manager.database
+        if db is not None:
+            res = await db[COLLECTION_USER_REPORTS].delete_one(
+                {"report_id": report_id}
+            )
+            return bool(res.deleted_count)
+
+        async with self._lock:
+            before = len(self._reports)
+            self._reports = [
+                r for r in self._reports if r.get("report_id") != report_id
+            ]
+            return len(self._reports) < before

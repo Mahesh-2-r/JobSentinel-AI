@@ -2,9 +2,12 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import analysis, dashboard, reports
+from app.api.v1.endpoints import admin, analysis, auth, dashboard, reports, workspace
 
 router = APIRouter()
 router.include_router(analysis.router)
 router.include_router(dashboard.router)
 router.include_router(reports.router)
+router.include_router(auth.router)
+router.include_router(workspace.router)
+router.include_router(admin.router)

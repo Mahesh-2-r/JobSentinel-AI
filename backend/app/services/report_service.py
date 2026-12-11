@@ -13,7 +13,7 @@ from app.schemas.report import (
 
 
 class ReportService:
-    """Handles submission and listing of user-reported suspicious postings."""
+    """Handles submission, listing, moderation, and deletion of fraud reports."""
 
     def __init__(self, *, report_repo: ReportRepository) -> None:
         self.report_repo = report_repo
@@ -60,3 +60,13 @@ class ReportService:
             storage_mode=storage_mode,
             reports=reports,
         )
+
+    async def update_status(
+        self, report_id: str, next_status: str
+    ) -> Optional[ReportResponse]:
+        """Update moderation status for an existing report."""
+        return await self.report_repo.update_report_status(report_id, next_status)
+
+    async def delete_report(self, report_id: str) -> bool:
+        """Delete a stored user report by ID."""
+        return await self.report_repo.delete_report(report_id)

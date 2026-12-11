@@ -35,7 +35,14 @@ def test_valid_legitimate_job_analysis() -> None:
 
         get_res = client.get(f"/api/v1/analyze/{data['analysis_id']}")
         assert get_res.status_code == 200
+        get_res = client.get(f"/api/v1/analyze/{data['analysis_id']}")
+        assert get_res.status_code == 200
         assert get_res.json()["analysis_id"] == data["analysis_id"]
+
+        del_res = client.delete(f"/api/v1/analyze/{data['analysis_id']}")
+        assert del_res.status_code == 200
+        assert del_res.json()["deleted"] is True
+        assert client.get(f"/api/v1/analyze/{data['analysis_id']}").status_code == 404
 
 
 def test_missing_required_fields_returns_422() -> None:

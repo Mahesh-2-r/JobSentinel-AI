@@ -6,6 +6,7 @@ from typing import List, Optional
 
 from app.core.config import Settings
 from app.db.repositories.analysis_repo import AnalysisRepository
+from app.db.repositories.platform_repo import PlatformRepository
 from app.ml.model_loader import ModelLoader
 from app.ml.predictor import MLPredictor, PredictionResult
 from app.ml.preprocessing import parse_raw_text_to_job_request
@@ -39,6 +40,7 @@ class AnalysisService:
         risk_service: RiskService,
         explanation_service: ExplanationService,
         analysis_repo: AnalysisRepository,
+        platform_repo: Optional[PlatformRepository] = None,
     ) -> None:
         self.settings = settings
         self.model_loader = model_loader
@@ -46,12 +48,13 @@ class AnalysisService:
         self.risk_service = risk_service
         self.explanation_service = explanation_service
         self.analysis_repo = analysis_repo
+        self.platform_repo = platform_repo
 
     @staticmethod
-    def _determine_risk_level(score: int) -> RiskLevel:
-        if score >= 65:
+    def _determine_risk_level(score: int, high_thresh: int = 65, med_thresh: int = 30) -> RiskLevel:
+        if score >= high_thresh:
             return RiskLevel.HIGH
-        if score >= 30:
+        if score >= med_thresh:
             return RiskLevel.MEDIUM
         return RiskLevel.LOW
 
@@ -132,10 +135,14 @@ class AnalysisService:
             heuristic_score=risk_assessment.risk_score,
             prediction_result=prediction_result,
         )
-        risk_level = self._determine_risk_level(fraud_risk_score)
+        runtime_cfg = self.platform_repo.get_admin_settings_sync() if self.platform_repo is not None else None
+        high_thresh = runtime_cfg.high_risk_threshold if runtime_cfg is not None else 65
+        med_thresh = runtime_cfg.medium_risk_threshold if runtime_cfg is not None else 30
+        pred_thresh = runtime_cfg.fraud_prediction_threshold if runtime_cfg is not None else self.settings.FRAUD_PREDICTION_THRESHOLD
+        risk_level = self._determine_risk_level(fraud_risk_score, high_thresh, med_thresh)
         final_prediction = (
             PredictionLabel.POTENTIALLY_FRAUDULENT
-            if fraud_risk_score >= self.settings.FRAUD_PREDICTION_THRESHOLD
+            if fraud_risk_score >= pred_thresh
             else PredictionLabel.GENUINE
         )
 
@@ -212,4 +219,10 @@ class AnalysisService:
 
     async def get_analysis(self, analysis_id: str) -> Optional[JobAnalysisResponse]:
         """Retrieve a previously stored job analysis by ID."""
+    async def get_analysis(self, analysis_id: str) -> Optional[JobAnalysisResponse]:
+        """Retrieve a previously stored job analysis by ID."""
         return await self.analysis_repo.get_analysis_by_id(analysis_id)
+
+    async def delete_analysis(self, analysis_id: str) -> bool:
+        """Delete a previously stored job analysis by ID."""
+        return await self.analysis_repo.delete_analysis(analysis_id)

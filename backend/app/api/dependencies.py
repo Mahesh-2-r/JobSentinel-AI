@@ -3,6 +3,7 @@
 from fastapi import Request
 
 from app.core.container import AppContainer, ensure_container
+from app.db.repositories.platform_repo import PlatformRepository
 from app.services.analysis_service import AnalysisService
 from app.services.dashboard_service import DashboardService
 from app.services.report_service import ReportService
@@ -26,3 +27,8 @@ def get_dashboard_service(request: Request) -> DashboardService:
 def get_report_service(request: Request) -> ReportService:
     """Return the configured ReportService."""
     return ensure_container(request.app).report_service
+
+
+def get_platform_repo(request: Request) -> PlatformRepository:
+    """Return the configured PlatformRepository."""
+    return ensure_container(request.app).platform_repo

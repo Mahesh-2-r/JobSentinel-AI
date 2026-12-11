@@ -7,7 +7,7 @@ from fastapi import FastAPI
 
 from app.core.config import Settings, get_settings
 from app.db.client import DatabaseManager
-from app.db.repositories import AnalysisRepository, ReportRepository
+from app.db.repositories import AnalysisRepository, PlatformRepository, ReportRepository
 from app.ml.model_loader import ModelLoader
 from app.ml.predictor import MLPredictor
 from app.services.analysis_service import AnalysisService
@@ -26,6 +26,7 @@ class AppContainer:
     model_loader: ModelLoader
     analysis_repo: AnalysisRepository
     report_repo: ReportRepository
+    platform_repo: PlatformRepository
     analysis_service: AnalysisService
     dashboard_service: DashboardService
     report_service: ReportService
@@ -40,6 +41,7 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
 
     analysis_repo = AnalysisRepository(db_manager)
     report_repo = ReportRepository(db_manager)
+    platform_repo = PlatformRepository(db_manager)
     predictor = MLPredictor(model_loader)
     risk_service = RiskService()
     explanation_service = ExplanationService(cfg)
@@ -51,6 +53,7 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
         risk_service=risk_service,
         explanation_service=explanation_service,
         analysis_repo=analysis_repo,
+        platform_repo=platform_repo,
     )
     dashboard_service = DashboardService(
         analysis_repo=analysis_repo,
@@ -64,6 +67,7 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
         model_loader=model_loader,
         analysis_repo=analysis_repo,
         report_repo=report_repo,
+        platform_repo=platform_repo,
         analysis_service=analysis_service,
         dashboard_service=dashboard_service,
         report_service=report_service,

@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.container import create_container
 from app.core.logging import configure_logging
 from app.core.security import (
+    RequestLoggingMiddleware,
     RequestSizeLimitMiddleware,
     SecurityHeadersMiddleware,
     register_exception_handlers,
@@ -48,8 +49,9 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         lifespan=lifespan,
     )
 
-    # Security and CORS middleware
+    # Security, request logging, and CORS middleware
     application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(RequestLoggingMiddleware)
     application.add_middleware(
         RequestSizeLimitMiddleware, max_bytes=settings.MAX_REQUEST_SIZE_BYTES
     )
@@ -57,7 +59,8 @@ def create_app(custom_settings: Optional[Settings] = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        # FIXED: Allow PATCH and DELETE alongside GET/POST/OPTIONS for moderation and deletion.
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Accept", "Authorization"],
     )
 

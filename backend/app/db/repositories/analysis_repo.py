@@ -200,3 +200,108 @@ class AnalysisRepository:
             "top_indicator_categories": top_categories,
             "storage_mode": storage_mode,
         }
+
+    # FIXED: Persist scan deletions across MongoDB and in-memory storage.
+    async def delete_analysis(self, analysis_id: str) -> bool:
+        """Delete a stored job analysis and its history entry; return True if removed."""
+        db = self.db_manager.database
+        if db is not None:
+            res = await db[COLLECTION_JOB_ANALYSES].delete_one(
+                {"analysis_id": analysis_id}
+            )
+            await db[COLLECTION_ANALYSIS_HISTORY].delete_one(
+                {"analysis_id": analysis_id}
+            )
+            return bool(res.deleted_count)
+
+        async with self._lock:
+            removed = self._analyses.pop(analysis_id, None) is not None
+            before = len(self._history)
+            self._history = [
+                h for h in self._history if h.get("analysis_id") != analysis_id
+            ]
+            return removed or len(self._history) < before
+
+    async def list_analyses_filtered(
+        self,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+        risk_level: Optional[RiskLevel] = None,
+        q: Optional[str] = None,
+    ) -> Tuple[int, List[DashboardHistoryItem], str]:
+        """Search and filter analysis history records for admin job monitoring."""
+        search = (q or "").strip().lower()
+        db = self.db_manager.database
+        if db is not None:
+            query: Dict[str, Any] = {}
+            if risk_level is not None:
+                query["risk_level"] = risk_level.value
+            if search:
+                escaped = search.replace(".", "\\.")
+                query["$or"] = [
+                    {"job_title": {"$regex": escaped, "$options": "i"}},
+                    {"company_name": {"$regex": escaped, "$options": "i"}},
+                    {"analysis_id": {"$regex": escaped, "$options": "i"}},
+                ]
+            total = await db[COLLECTION_ANALYSIS_HISTORY].count_documents(query)
+            cursor = (
+                db[COLLECTION_ANALYSIS_HISTORY]
+                .find(query, {"_id": 0})
+                .sort("created_at", -1)
+                .skip(offset)
+                .limit(limit)
+            )
+            docs = await cursor.to_list(length=limit)
+            items = [DashboardHistoryItem.model_validate(d) for d in docs]
+            return int(total), items, "mongodb"
+
+        async with self._lock:
+            filtered = list(self._history)
+            if risk_level is not None:
+                filtered = [
+                    item
+                    for item in filtered
+                    if item["risk_level"] == risk_level.value
+                    or item["risk_level"] == risk_level
+                ]
+            if search:
+                filtered = [
+                    item
+                    for item in filtered
+                    if search in str(item.get("job_title", "")).lower()
+                    or search in str(item.get("company_name") or "").lower()
+                    or search in str(item.get("analysis_id", "")).lower()
+                ]
+            total = len(filtered)
+            sliced = filtered[offset : offset + limit]
+            items = [DashboardHistoryItem.model_validate(d) for d in sliced]
+        return total, items, "in_memory"
+
+    async def get_score_distribution(self) -> List[Dict[str, Any]]:
+        """Bucket stored analysis risk scores into 5 ranges for model monitoring."""
+        db = self.db_manager.database
+        if db is not None:
+            docs = await (
+                db[COLLECTION_ANALYSIS_HISTORY]
+                .find({}, {"_id": 0, "fraud_risk_score": 1})
+                .to_list(length=10000)
+            )
+        else:
+            async with self._lock:
+                docs = list(self._history)
+
+        buckets = [
+            {"range": "0-19", "min": 0, "max": 19, "count": 0},
+            {"range": "20-39", "min": 20, "max": 39, "count": 0},
+            {"range": "40-59", "min": 40, "max": 59, "count": 0},
+            {"range": "60-79", "min": 60, "max": 79, "count": 0},
+            {"range": "80-100", "min": 80, "max": 100, "count": 0},
+        ]
+        for doc in docs:
+            score = int(doc.get("fraud_risk_score", 0))
+            for bucket in buckets:
+                if bucket["min"] <= score <= bucket["max"]:
+                    bucket["count"] += 1
+                    break
+        return [{"range": b["range"], "count": b["count"]} for b in buckets]

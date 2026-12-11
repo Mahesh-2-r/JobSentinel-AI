@@ -72,3 +72,29 @@ async def get_analysis_by_id(
             detail=f"Analysis '{analysis_id}' was not found.",
         )
     return result
+
+
+# FIXED: Add DELETE /analyze/{analysis_id} so deleted scans stay deleted after reload.
+@router.delete(
+    "/analyze/{analysis_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Delete stored job analysis",
+    description="Removes an analysis record and its history entry by analysis_id.",
+)
+async def delete_analysis_by_id(
+    analysis_id: str,
+    service: AnalysisService = Depends(get_analysis_service),
+) -> dict:
+    if not _ANALYSIS_ID_RE.match(analysis_id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid analysis_id format.",
+        )
+
+    deleted = await service.delete_analysis(analysis_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Analysis '{analysis_id}' was not found.",
+        )
+    return {"deleted": True, "analysis_id": analysis_id}

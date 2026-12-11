@@ -1,6 +1,7 @@
-"""Security middleware, headers, and safe exception handlers."""
+"""Security middleware, headers, request logging, and safe exception handlers."""
 
 import logging
+import time
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -13,6 +14,7 @@ _HTTP_413 = getattr(status, "HTTP_413_CONTENT_TOO_LARGE", 413)
 _HTTP_422 = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
 
 logger = logging.getLogger("ai_jobguard.security")
+req_logger = logging.getLogger("ai_jobguard.requests")
 
 
 class RequestSizeLimitMiddleware:
@@ -88,6 +90,23 @@ class _PayloadTooLargeError(Exception):
     """Internal sentinel raised when streamed request body exceeds limit."""
 
 
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
+    """/* FIXED: Log structured HTTP method, path, status, and duration for diagnostics. */"""
+
+    async def dispatch(self, request: Request, call_next: Callable):
+        start = time.perf_counter()
+        response = await call_next(request)
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+        req_logger.info(
+            "%s %s -> %s (%.1f ms)",
+            request.method,
+            request.url.path,
+            response.status_code,
+            elapsed_ms,
+        )
+        return response
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Attach baseline HTTP security headers to all API responses."""
 
@@ -121,6 +140,12 @@ def register_exception_handlers(app: FastAPI) -> None:
                     "type": err.get("type", "validation_error"),
                 }
             )
+        logger.warning(
+            "Validation failed at %s %s (%d error(s))",
+            request.method,
+            request.url.path,
+            len(sanitized_errors),
+        )
         return JSONResponse(
             status_code=_HTTP_422,
             content={
@@ -134,6 +159,13 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def http_exception_handler(
         request: Request, exc: HTTPException
     ) -> JSONResponse:
+        logger.warning(
+            "HTTP %s at %s %s: %s",
+            exc.status_code,
+            request.method,
+            request.url.path,
+            exc.detail if isinstance(exc.detail, str) else "Request failed.",
+        )
         return JSONResponse(
             status_code=exc.status_code,
             content={
@@ -154,4 +186,3 @@ def register_exception_handlers(app: FastAPI) -> None:
                 "detail": "An unexpected internal error occurred. Please try again later.",
             },
         )
-
