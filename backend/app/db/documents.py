@@ -10,6 +10,7 @@ from app.schemas.analysis import PredictionLabel, RiskLevel
 COLLECTION_JOB_ANALYSES = "job_analyses"
 COLLECTION_ANALYSIS_HISTORY = "analysis_history"
 COLLECTION_USER_REPORTS = "user_reports"
+COLLECTION_JOB_DRAFTS = "job_drafts"
 
 
 class JobAnalysisDocument(BaseModel):
@@ -33,6 +34,15 @@ class JobAnalysisDocument(BaseModel):
     model_status: str
     model_info: Dict[str, Any]
     input_summary: Dict[str, Any] = Field(default_factory=dict)
+    model_assessment: Optional[Dict[str, Any]] = None
+    salary_reality: Optional[Dict[str, Any]] = None
+    trust_graph: Optional[Dict[str, Any]] = None
+    scam_evidence: Optional[Dict[str, Any]] = None
+    recommended_actions: Optional[Dict[str, Any]] = None
+    data_sources: List[Dict[str, Any]] = Field(default_factory=list)
+    owner_user_id: Optional[str] = None
+    parent_analysis_id: Optional[str] = None
+    submitted_input: Optional[Dict[str, Any]] = None
 
 
 class AnalysisHistoryDocument(BaseModel):
@@ -51,6 +61,9 @@ class AnalysisHistoryDocument(BaseModel):
     indicator_categories: List[str] = Field(default_factory=list)
     model_name: str
     model_status: str
+    owner_user_id: Optional[str] = None
+    parent_analysis_id: Optional[str] = None
+    submitted_input: Optional[Dict[str, Any]] = None
 
 
 class UserReportDocument(BaseModel):

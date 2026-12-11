@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  RotateCw,
   ScanSearch,
   Search,
   Trash2,
@@ -175,6 +176,12 @@ export function StudentHistoryPage() {
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>
                         </Button>
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={`/job-seeker/scan?rescan=${encodeURIComponent(item.id)}`}>
+                            <RotateCw className="w-3.5 h-3.5" />
+                            Re-scan
+                          </Link>
+                        </Button>
                         <Button
                           type="button"
                           variant="ghost"
@@ -229,6 +236,12 @@ export function StudentHistoryPage() {
                               <Link to={`/job-seeker/analysis/${item.id}`}>
                                 View Result
                                 <ExternalLink className="w-3.5 h-3.5" />
+                              </Link>
+                            </Button>
+                            <Button asChild variant="outline" size="sm">
+                              <Link to={`/job-seeker/scan?rescan=${encodeURIComponent(item.id)}`}>
+                                <RotateCw className="w-3.5 h-3.5" />
+                                Scan Again
                               </Link>
                             </Button>
                             <Button

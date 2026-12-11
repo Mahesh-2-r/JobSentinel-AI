@@ -1,5 +1,9 @@
 import axios, { AxiosError } from 'axios';
-import type { JobScanInput } from '@/types/job.types';
+import type {
+  JobScanInput,
+  TextExtractResponse,
+  UrlExtractResponse,
+} from '@/types/job.types';
 import type { ScamReport } from '@/types/report.types';
 
 // FIXED: Read both VITE_USE_MOCK and legacy VITE_USE_MOCK_ANALYSIS so live backend mode engages reliably.
@@ -8,6 +12,7 @@ export const USE_MOCK = rawMockFlag !== 'false';
 
 const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').trim();
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+const AUTH_SESSION_STORAGE_KEY = 'jobsentinel_auth_session_v1';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -16,6 +21,27 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
+});
+
+apiClient.interceptors.request.use((config) => {
+  try {
+    const raw =
+      localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ||
+      sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as {
+        isAuthenticated?: boolean;
+        userId?: string | null;
+      };
+      if (parsed?.isAuthenticated && parsed.userId) {
+        config.headers = config.headers ?? {};
+        (config.headers as Record<string, string>)['X-User-Id'] = parsed.userId;
+      }
+    }
+  } catch {
+    // Ignore storage read errors in restricted contexts
+  }
+  return config;
 });
 
 export class ApiRequestError extends Error {
@@ -45,10 +71,13 @@ export class ApiRequestError extends Error {
 const BACKEND_FIELD_LABELS: Record<string, string> = {
   job_title: 'Job Title',
   company_name: 'Company Name',
-  job_description: 'Job Description',
+  job_description: 'Complete Job Description',
+  recruiter_name: 'Recruiter Name',
   recruiter_email: 'Recruiter Email',
-  salary: 'Salary Offered',
+  recruiter_phone: 'Recruiter Phone Number',
+  salary: 'Salary / Stipend',
   application_url: 'Job URL',
+  url: 'Job URL',
   report_reason: 'Report Reason',
   details: 'Suspicious Activity Description',
   location: 'Location',
@@ -173,9 +202,31 @@ export interface BackendJobAnalyzePayload {
   job_title: string;
   company_name: string | null;
   job_description: string;
+  recruiter_name: string | null;
   recruiter_email: string | null;
+  recruiter_phone: string | null;
   salary: string | null;
+  location: string | null;
+  employment_type: string | null;
+  experience_required: string | null;
   application_url: string | null;
+  company_website: string | null;
+  industry: string | null;
+  work_mode: string | null;
+  working_hours_per_week: number | null;
+  salary_period: string | null;
+  required_skills: string[] | null;
+  education_required: string | null;
+  company_size: string | null;
+  benefits: string | null;
+  asked_for_fee: string | null;
+  identity_docs_requested: string | null;
+  communication_channel: string | null;
+  interview_conducted: string | null;
+  guaranteed_employment: string | null;
+  submission_mode: string | null;
+  parent_analysis_id: string | null;
+  source_draft_id: string | null;
 }
 
 export interface BackendIndicatorDTO {
@@ -192,6 +243,8 @@ export interface BackendIndicatorDTO {
 export interface BackendAnalysisResponseDTO {
   analysis_id: string;
   created_at: string;
+  owner_user_id?: string | null;
+  parent_analysis_id?: string | null;
   job_title: string;
   company_name: string | null;
   prediction: string;
@@ -207,11 +260,11 @@ export interface BackendAnalysisResponseDTO {
     top_features?: Array<{
       feature: string;
       value?: unknown;
-      impact?: number;
-      direction?: string;
+      impact?: number | null;
+      direction?: string | null;
       description: string;
     }>;
-    note?: string;
+    note?: string | null;
   };
   recommendations: string[];
   model_name: string;
@@ -224,6 +277,13 @@ export interface BackendAnalysisResponseDTO {
     score_calibration_note: string;
   };
   storage_mode: string;
+  model_assessment?: import('@/types/analysis.types').ModelAssessmentSummary | null;
+  salary_reality?: import('@/types/analysis.types').SalaryRealityResult | null;
+  trust_graph?: import('@/types/analysis.types').RecruitmentTrustGraphResult | null;
+  scam_evidence?: import('@/types/analysis.types').ScamEvidenceBreakdownResult | null;
+  recommended_actions?: import('@/types/analysis.types').RecommendedActionPlan | null;
+  data_sources?: import('@/types/analysis.types').DataSourceRecord[];
+  submitted_input?: Partial<JobScanInput> | null;
 }
 
 function normalizeOptionalUrl(raw?: string): string | null {
@@ -237,27 +297,50 @@ function normalizeOptionalUrl(raw?: string): string | null {
 }
 
 export function buildFastApiAnalyzePayload(input: JobScanInput): BackendJobAnalyzePayload {
-  const contextAddons: string[] = [];
-  if (input.companyWebsite?.trim()) {
-    contextAddons.push(`Company Website: ${input.companyWebsite.trim()}`);
-  }
-  if (input.askedForFee === 'yes') {
-    contextAddons.push('Applicant reported: Recruiter asked to pay an upfront fee or deposit.');
-  } else if (input.askedForFee === 'unsure') {
-    contextAddons.push('Applicant reported: Unsure whether an upfront payment or fee was implied.');
-  }
+  const skillsList = input.requiredSkills
+    ? input.requiredSkills
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : null;
 
-  const combinedDescription = [input.jobDescription.trim(), ...contextAddons]
-    .filter(Boolean)
-    .join('\n\n');
+  const hoursNumeric =
+    input.workingHoursPerWeek !== undefined &&
+    input.workingHoursPerWeek !== '' &&
+    Number.isFinite(Number(input.workingHoursPerWeek)) &&
+    Number(input.workingHoursPerWeek) >= 1
+      ? Number(input.workingHoursPerWeek)
+      : null;
 
   return {
     job_title: input.jobTitle.trim(),
     company_name: input.companyName.trim() || null,
-    job_description: combinedDescription,
+    job_description: input.jobDescription.trim(),
+    recruiter_name: input.recruiterName?.trim() || null,
     recruiter_email: input.recruiterEmail?.trim() || null,
+    recruiter_phone: input.recruiterPhone?.trim() || null,
     salary: input.salaryOffered?.trim() || null,
+    location: input.location?.trim() || null,
+    employment_type: input.employmentType?.trim() || null,
+    experience_required: input.experienceRequired?.trim() || null,
     application_url: normalizeOptionalUrl(input.jobUrl),
+    company_website: normalizeOptionalUrl(input.companyWebsite),
+    industry: input.industry?.trim() || null,
+    work_mode: input.workMode?.trim() || null,
+    working_hours_per_week: hoursNumeric,
+    salary_period: input.salaryPeriod?.trim() || null,
+    required_skills: skillsList && skillsList.length > 0 ? skillsList : null,
+    education_required: input.educationRequired?.trim() || null,
+    company_size: input.companySize?.trim() || null,
+    benefits: input.benefits?.trim() || null,
+    asked_for_fee: input.askedForFee || 'unknown',
+    identity_docs_requested: input.identityDocsRequested || 'unknown',
+    communication_channel: input.communicationChannel?.trim() || 'unknown',
+    interview_conducted: input.interviewConducted || 'unknown',
+    guaranteed_employment: input.guaranteedEmployment || 'unknown',
+    submission_mode: input.submissionMode || 'paste',
+    parent_analysis_id: input.parentAnalysisId || null,
+    source_draft_id: input.sourceDraftId || null,
   };
 }
 
@@ -270,6 +353,61 @@ export async function postAnalyzeJobToApi(
   try {
     const payload = buildFastApiAnalyzePayload(input);
     const response = await apiClient.post<BackendAnalysisResponseDTO>('/analyze', payload);
+    return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * POST /analyze/{analysis_id}/rescan on FastAPI backend via Axios
+ */
+export async function rescanJobViaApi(
+  analysisId: string,
+  input: JobScanInput
+): Promise<BackendAnalysisResponseDTO> {
+  try {
+    const payload = buildFastApiAnalyzePayload({
+      ...input,
+      parentAnalysisId: analysisId,
+    });
+    const response = await apiClient.post<BackendAnalysisResponseDTO>(
+      `/analyze/${encodeURIComponent(analysisId)}/rescan`,
+      payload
+    );
+    return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * POST /analyze/extract to infer job metadata from raw posting description
+ */
+export async function extractJobFromTextViaApi(
+  rawText: string
+): Promise<TextExtractResponse> {
+  try {
+    const response = await apiClient.post<TextExtractResponse>('/analyze/extract', {
+      raw_text: rawText,
+    });
+    return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+/**
+ * POST /analyze/extract-url to safely retrieve and parse public job URLs
+ */
+export async function extractJobFromUrlViaApi(
+  url: string
+): Promise<UrlExtractResponse> {
+  try {
+    const normalized = normalizeOptionalUrl(url) || url.trim();
+    const response = await apiClient.post<UrlExtractResponse>('/analyze/extract-url', {
+      url: normalized,
+    });
     return response.data;
   } catch (err) {
     throw formatFastApiError(err);
@@ -308,6 +446,8 @@ export async function getBackendHealthFromApi(): Promise<{ status: string } | nu
 export interface BackendHistoryItemDTO {
   analysis_id: string;
   created_at: string;
+  owner_user_id?: string | null;
+  parent_analysis_id?: string | null;
   job_title: string;
   company_name: string | null;
   prediction: string;
@@ -317,6 +457,7 @@ export interface BackendHistoryItemDTO {
   indicator_categories: string[];
   model_name: string;
   model_status: string;
+  submitted_input?: Partial<JobScanInput> | null;
 }
 
 export interface BackendHistoryResponseDTO {
@@ -325,6 +466,19 @@ export interface BackendHistoryResponseDTO {
   offset: number;
   storage_mode: string;
   items: BackendHistoryItemDTO[];
+}
+
+export async function getWorkspaceScanHistoryFromApi(
+  limit = 50
+): Promise<BackendHistoryResponseDTO> {
+  try {
+    const response = await apiClient.get<BackendHistoryResponseDTO>('/workspace/scan-history', {
+      params: { limit },
+    });
+    return response.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
 }
 
 export interface BackendReportCreatePayload {

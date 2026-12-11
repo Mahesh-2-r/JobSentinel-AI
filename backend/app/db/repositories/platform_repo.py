@@ -19,6 +19,8 @@ from app.schemas.platform import (
     AdminUserUpdateRequest,
     DatasetCreateRequest,
     DatasetRecordSchema,
+    JobDraftSchema,
+    JobDraftUpsertRequest,
     PasswordChangeRequest,
     ProfileUpdateRequest,
     UserPublicProfile,
@@ -28,6 +30,7 @@ from app.schemas.platform import (
 
 COLLECTION_USERS = "users"
 COLLECTION_SAVED_JOBS = "saved_jobs"
+COLLECTION_JOB_DRAFTS = "job_drafts"
 COLLECTION_SAFETY_CHECKLISTS = "safety_checklists"
 COLLECTION_WORKSPACE_SETTINGS = "workspace_settings"
 COLLECTION_ADMIN_SETTINGS = "admin_settings"
@@ -165,6 +168,7 @@ class PlatformRepository:
             u["id"]: u for u in _initial_users()
         }
         self._saved_jobs: Dict[str, List[str]] = {}
+        self._drafts: Dict[str, Dict[str, Any]] = {}
         self._checklists: Dict[str, List[str]] = {}
         self._workspace_settings: Dict[str, Dict[str, Any]] = {}
         self._admin_settings: Dict[str, Any] = {
@@ -707,3 +711,137 @@ class PlatformRepository:
                 return False, "Built-in canonical schema reference cannot be deleted."
             self._datasets = [d for d in self._datasets if d["id"] != dataset_id]
             return True, None
+
+    # ---------------- Saved Job Drafts (User-Owned) ----------------
+
+    async def increment_user_scan_count(self, user_id: str) -> None:
+        """Increment persisted scans_count for an authenticated user after a scan."""
+        db = self.db_manager.database
+        if db is not None:
+            await db[COLLECTION_USERS].update_one(
+                {"id": user_id}, {"$inc": {"scans_count": 1}}
+            )
+            return
+        async with self._lock:
+            doc = self._users.get(user_id)
+            if doc:
+                doc["scans_count"] = int(doc.get("scans_count", 0)) + 1
+
+    async def list_drafts_for_user(
+        self, user_id: str
+    ) -> Tuple[List[JobDraftSchema], str]:
+        db = self.db_manager.database
+        if db is not None:
+            docs = await (
+                db[COLLECTION_JOB_DRAFTS]
+                .find({"user_id": user_id}, {"_id": 0})
+                .sort("updated_at", -1)
+                .to_list(length=50)
+            )
+            return [JobDraftSchema.model_validate(d) for d in docs], "mongodb"
+
+        async with self._lock:
+            docs = [
+                d for d in self._drafts.values() if d.get("user_id") == user_id
+            ]
+            docs.sort(key=lambda d: d["updated_at"], reverse=True)
+            return [JobDraftSchema.model_validate(d) for d in docs[:50]], "in_memory"
+
+    async def get_draft_for_user(
+        self, draft_id: str, user_id: str
+    ) -> Tuple[str, Optional[JobDraftSchema]]:
+        """Fetch draft only if owned by user_id; returns ('ok'|'not_found'|'forbidden', draft)."""
+        db = self.db_manager.database
+        if db is not None:
+            doc = await db[COLLECTION_JOB_DRAFTS].find_one(
+                {"draft_id": draft_id}, {"_id": 0}
+            )
+        else:
+            async with self._lock:
+                doc = self._drafts.get(draft_id)
+
+        if not doc:
+            return "not_found", None
+        if doc.get("user_id") != user_id:
+            return "forbidden", None
+        return "ok", JobDraftSchema.model_validate(doc)
+
+    async def create_draft_for_user(
+        self, user_id: str, payload: JobDraftUpsertRequest
+    ) -> JobDraftSchema:
+        now = _now_utc()
+        doc = {
+            "draft_id": f"drf_{uuid.uuid4().hex[:14]}",
+            "user_id": user_id,
+            "created_at": now,
+            "updated_at": now,
+            **payload.model_dump(exclude={"user_id"}, mode="python"),
+        }
+        db = self.db_manager.database
+        if db is not None:
+            await db[COLLECTION_JOB_DRAFTS].insert_one(dict(doc))
+        else:
+            async with self._lock:
+                self._drafts[doc["draft_id"]] = doc
+        return JobDraftSchema.model_validate(doc)
+
+    async def update_draft_for_user(
+        self, draft_id: str, user_id: str, payload: JobDraftUpsertRequest
+    ) -> Tuple[str, Optional[JobDraftSchema]]:
+        now = _now_utc()
+        updates = {
+            "updated_at": now,
+            **payload.model_dump(exclude={"user_id"}, mode="python"),
+        }
+        db = self.db_manager.database
+        if db is not None:
+            existing = await db[COLLECTION_JOB_DRAFTS].find_one(
+                {"draft_id": draft_id}, {"_id": 0}
+            )
+            if not existing:
+                return "not_found", None
+            if existing.get("user_id") != user_id:
+                return "forbidden", None
+            await db[COLLECTION_JOB_DRAFTS].update_one(
+                {"draft_id": draft_id, "user_id": user_id},
+                {"$set": updates},
+            )
+            updated = await db[COLLECTION_JOB_DRAFTS].find_one(
+                {"draft_id": draft_id}, {"_id": 0}
+            )
+            return "ok", JobDraftSchema.model_validate(updated)
+
+        async with self._lock:
+            existing = self._drafts.get(draft_id)
+            if not existing:
+                return "not_found", None
+            if existing.get("user_id") != user_id:
+                return "forbidden", None
+            existing.update(updates)
+            return "ok", JobDraftSchema.model_validate(existing)
+
+    async def delete_draft_for_user(
+        self, draft_id: str, user_id: str
+    ) -> str:
+        db = self.db_manager.database
+        if db is not None:
+            existing = await db[COLLECTION_JOB_DRAFTS].find_one(
+                {"draft_id": draft_id}, {"_id": 0}
+            )
+            if not existing:
+                return "not_found"
+            if existing.get("user_id") != user_id:
+                return "forbidden"
+            await db[COLLECTION_JOB_DRAFTS].delete_one(
+                {"draft_id": draft_id, "user_id": user_id}
+            )
+            return "ok"
+
+        async with self._lock:
+            existing = self._drafts.get(draft_id)
+            if not existing:
+                return "not_found"
+            if existing.get("user_id") != user_id:
+                return "forbidden"
+            self._drafts.pop(draft_id, None)
+            return "ok"

@@ -6,6 +6,7 @@ import {
   Calendar,
   ExternalLink,
   History,
+  RotateCw,
   ScanSearch,
   Search,
   ShieldAlert,
@@ -242,9 +243,15 @@ export function SavedJobsPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button asChild variant="primary" size="sm">
                         <Link to={`/job-seeker/analysis/${item.id}`}>Inspect Report</Link>
+                      </Button>
+                      <Button asChild variant="outline" size="sm">
+                        <Link to={`/job-seeker/scan?rescan=${encodeURIComponent(item.id)}`}>
+                          <RotateCw className="w-3.5 h-3.5" />
+                          Scan Again
+                        </Link>
                       </Button>
                       {externalUrl && (
                         <Button asChild variant="outline" size="sm">

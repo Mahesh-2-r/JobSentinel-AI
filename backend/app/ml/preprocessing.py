@@ -136,10 +136,14 @@ class FeatureSchemaConfig:
 def map_request_to_kaggle_record(job: JobAnalysisRequest) -> Dict[str, Any]:
     """Map validated JobAnalysisRequest fields into Kaggle Fake Job Postings columns."""
     location_text = job.location or ""
-    combined_remote_context = f"{job.job_title} {location_text} {job.job_description}"
+    combined_remote_context = f"{job.job_title} {location_text} {job.work_mode or ''} {job.job_description}"
     telecommuting_flag = 1 if _REMOTE_HINT_RE.search(combined_remote_context) else 0
 
     company_profile = job.company_name or ""
+    skills_str = ", ".join(job.required_skills) if job.required_skills else ""
+    requirements_combined = " ".join(
+        part for part in (job.experience_required or "", skills_str) if part
+    )
 
     record: Dict[str, Any] = {
         "title": job.job_title,
@@ -147,15 +151,15 @@ def map_request_to_kaggle_record(job: JobAnalysisRequest) -> Dict[str, Any]:
         "department": "",
         "company_profile": company_profile,
         "description": job.job_description,
-        "requirements": job.experience_required or "",
-        "benefits": "",
+        "requirements": requirements_combined,
+        "benefits": job.benefits or "",
         "telecommuting": telecommuting_flag,
         "has_company_logo": 0,
         "has_questions": 0,
         "employment_type": job.employment_type or "",
         "required_experience": job.experience_required or "",
-        "required_education": "",
-        "industry": "",
+        "required_education": job.education_required or "",
+        "industry": job.industry or "",
         "function": "",
         "salary_range": job.salary or "",
         # Extended metadata columns in case a custom AutoScientist model uses them

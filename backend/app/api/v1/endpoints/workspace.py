@@ -1,19 +1,49 @@
-"""Job seeker workspace endpoints: Saved Jobs, Safety Guidelines, and Settings."""
+"""Job seeker workspace endpoints: Drafts, Scan History, Saved Jobs, Safety Guidelines, and Settings."""
 
-from fastapi import APIRouter, Depends, Query, status
+from typing import Optional
 
-from app.api.dependencies import get_container, get_platform_repo
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+
+from app.api.dependencies import (
+    get_container,
+    get_dashboard_service,
+    get_platform_repo,
+)
 from app.core.container import AppContainer
 from app.db.repositories.platform_repo import PlatformRepository
+from app.schemas.analysis import DashboardHistoryResponse, RiskLevel
 from app.schemas.platform import (
+    JobDraftListResponse,
+    JobDraftSchema,
+    JobDraftUpsertRequest,
     SafetyChecklistUpdateRequest,
     SavedJobActionResponse,
     SavedJobsListResponse,
     WorkspaceSettingsSchema,
     WorkspaceSettingsUpdateRequest,
 )
+from app.services.dashboard_service import DashboardService
 
 router = APIRouter(prefix="/workspace", tags=["Job Seeker Workspace"])
+
+
+async def _require_authenticated_user(
+    x_user_id: Optional[str] = Header(default=None, alias="X-User-Id"),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> str:
+    candidate = (x_user_id or "").strip()
+    if not candidate:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication header X-User-Id is required for private workspace records.",
+        )
+    user = await repo.get_user_by_id(candidate)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated user session not found.",
+        )
+    return user.id
 
 SAFETY_MODULES = [
     {
@@ -99,6 +129,153 @@ CHECKLIST_ITEMS = [
         "description": "Cross-check salary claims and job duties against standard market compensation.",
     },
 ]
+
+
+@router.get(
+    "/drafts",
+    response_model=JobDraftListResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List saved job submission drafts for the authenticated user",
+)
+async def list_user_drafts(
+    auth_user_id: str = Depends(_require_authenticated_user),
+    user_id: Optional[str] = Query(default=None, min_length=2, max_length=80),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> JobDraftListResponse:
+    if user_id and user_id != auth_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: cannot list drafts belonging to another user.",
+        )
+    drafts, storage_mode = await repo.list_drafts_for_user(auth_user_id)
+    return JobDraftListResponse(
+        user_id=auth_user_id,
+        total=len(drafts),
+        drafts=drafts,
+        storage_mode=storage_mode,
+    )
+
+
+@router.post(
+    "/drafts",
+    response_model=JobDraftSchema,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new user-owned job submission draft",
+)
+async def create_user_draft(
+    payload: JobDraftUpsertRequest,
+    auth_user_id: str = Depends(_require_authenticated_user),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> JobDraftSchema:
+    if payload.user_id and payload.user_id != auth_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: cannot create drafts for another user.",
+        )
+    return await repo.create_draft_for_user(auth_user_id, payload)
+
+
+@router.get(
+    "/drafts/{draft_id}",
+    response_model=JobDraftSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Get a single saved job submission draft",
+)
+async def get_user_draft(
+    draft_id: str,
+    auth_user_id: str = Depends(_require_authenticated_user),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> JobDraftSchema:
+    outcome, draft = await repo.get_draft_for_user(draft_id, auth_user_id)
+    if outcome == "forbidden":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: you do not own this draft.",
+        )
+    if outcome == "not_found" or draft is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Draft '{draft_id}' was not found.",
+        )
+    return draft
+
+
+@router.patch(
+    "/drafts/{draft_id}",
+    response_model=JobDraftSchema,
+    status_code=status.HTTP_200_OK,
+    summary="Update a saved job submission draft",
+)
+async def update_user_draft(
+    draft_id: str,
+    payload: JobDraftUpsertRequest,
+    auth_user_id: str = Depends(_require_authenticated_user),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> JobDraftSchema:
+    if payload.user_id and payload.user_id != auth_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: cannot transfer draft ownership.",
+        )
+    outcome, draft = await repo.update_draft_for_user(
+        draft_id, auth_user_id, payload
+    )
+    if outcome == "forbidden":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: you do not own this draft.",
+        )
+    if outcome == "not_found" or draft is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Draft '{draft_id}' was not found.",
+        )
+    return draft
+
+
+@router.delete(
+    "/drafts/{draft_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Delete a saved job submission draft",
+)
+async def delete_user_draft(
+    draft_id: str,
+    auth_user_id: str = Depends(_require_authenticated_user),
+    repo: PlatformRepository = Depends(get_platform_repo),
+) -> dict:
+    outcome = await repo.delete_draft_for_user(draft_id, auth_user_id)
+    if outcome == "not_found":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Draft '{draft_id}' was not found.",
+        )
+    if outcome == "forbidden":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: you do not own this draft.",
+        )
+    return {"deleted": True, "draft_id": draft_id}
+
+
+@router.get(
+    "/scan-history",
+    response_model=DashboardHistoryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List completed job scan history belonging to the authenticated user",
+)
+async def list_user_scan_history(
+    auth_user_id: str = Depends(_require_authenticated_user),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    risk_level: Optional[RiskLevel] = Query(default=None),
+    dashboard_service: DashboardService = Depends(get_dashboard_service),
+) -> DashboardHistoryResponse:
+    return await dashboard_service.get_history(
+        limit=limit,
+        offset=offset,
+        risk_level=risk_level,
+        owner_user_id=auth_user_id,
+    )
 
 
 @router.get(

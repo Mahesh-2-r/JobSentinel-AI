@@ -1,5 +1,6 @@
 import { apiClient, formatFastApiError } from '@/services/api';
 import type { BackendHistoryItemDTO } from '@/services/api';
+import type { JobDraftPayload, JobDraftRecord } from '@/types/job.types';
 import type { UserProfile } from '@/types/user.types';
 
 export interface BackendUserProfileDTO {
@@ -402,6 +403,100 @@ export async function updateAdminSettingsViaApi(
   try {
     const res = await apiClient.patch<AdminSettingsDTO>('/admin/settings', payload);
     return res.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+// -------- Workspace: User-Owned Saved Job Drafts --------
+
+function sanitizeDraftPayload(payload: JobDraftPayload): JobDraftPayload {
+  return {
+    submission_mode: payload.submission_mode === 'url' ? 'url' : 'paste',
+    job_title: (payload.job_title || '').slice(0, 200),
+    company_name: (payload.company_name || '').slice(0, 200),
+    job_description: (payload.job_description || '').slice(0, 30000),
+    job_url: (payload.job_url || '').slice(0, 2048),
+    location: (payload.location || '').slice(0, 200),
+    employment_type: (payload.employment_type || '').slice(0, 100),
+    salary_offered: (payload.salary_offered || '').slice(0, 150),
+    salary_period: (payload.salary_period || '').slice(0, 30),
+    working_hours_per_week:
+      typeof payload.working_hours_per_week === 'number' &&
+      payload.working_hours_per_week >= 1 &&
+      payload.working_hours_per_week <= 120
+        ? payload.working_hours_per_week
+        : null,
+    recruiter_name: (payload.recruiter_name || '').slice(0, 150),
+    recruiter_email: (payload.recruiter_email || '').slice(0, 254),
+    recruiter_phone: (payload.recruiter_phone || '').slice(0, 40),
+    company_website: (payload.company_website || '').slice(0, 2048),
+    industry: (payload.industry || '').slice(0, 120),
+    work_mode: (payload.work_mode || '').slice(0, 40),
+    experience_required: (payload.experience_required || '').slice(0, 150),
+    required_skills: (payload.required_skills || '').slice(0, 600),
+    education_required: (payload.education_required || '').slice(0, 150),
+    asked_for_fee: payload.asked_for_fee || 'unknown',
+    identity_docs_requested: payload.identity_docs_requested || 'unknown',
+    communication_channel: payload.communication_channel || '',
+    interview_conducted: payload.interview_conducted || 'unknown',
+    guaranteed_employment: payload.guaranteed_employment || 'unknown',
+    extracted_fields: Array.isArray(payload.extracted_fields)
+      ? payload.extracted_fields.slice(0, 30)
+      : [],
+    source_analysis_id: payload.source_analysis_id ?? null,
+  };
+}
+
+export async function fetchDraftsViaApi(): Promise<{
+  user_id: string;
+  total: number;
+  drafts: JobDraftRecord[];
+}> {
+  try {
+    const res = await apiClient.get<{
+      user_id: string;
+      total: number;
+      drafts: JobDraftRecord[];
+    }>('/workspace/drafts');
+    return res.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+export async function createDraftViaApi(
+  payload: JobDraftPayload
+): Promise<JobDraftRecord> {
+  try {
+    const res = await apiClient.post<JobDraftRecord>(
+      '/workspace/drafts',
+      sanitizeDraftPayload(payload)
+    );
+    return res.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+export async function updateDraftViaApi(
+  draftId: string,
+  payload: JobDraftPayload
+): Promise<JobDraftRecord> {
+  try {
+    const res = await apiClient.patch<JobDraftRecord>(
+      `/workspace/drafts/${encodeURIComponent(draftId)}`,
+      sanitizeDraftPayload(payload)
+    );
+    return res.data;
+  } catch (err) {
+    throw formatFastApiError(err);
+  }
+}
+
+export async function deleteDraftViaApi(draftId: string): Promise<void> {
+  try {
+    await apiClient.delete(`/workspace/drafts/${encodeURIComponent(draftId)}`);
   } catch (err) {
     throw formatFastApiError(err);
   }

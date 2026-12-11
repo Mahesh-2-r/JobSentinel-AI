@@ -1,8 +1,8 @@
-"""Analysis, explainability, and dashboard response schemas."""
+"""Analysis, explainability, recruitment intelligence, and dashboard response schemas."""
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -120,6 +120,246 @@ class ModelStatusInfo(BaseModel):
     score_calibration_note: str
 
 
+# -------- Recruitment Intelligence Modules (Modules 1-6) --------
+
+
+class DataSourceRecord(BaseModel):
+    """Provenance record for every internal benchmark or external verification source."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_name: str
+    source_url: Optional[str] = None
+    retrieved_at: datetime
+    verification_status: Literal[
+        "verified",
+        "consistent",
+        "inconsistent",
+        "unverified",
+        "unavailable",
+        "requires_credentials",
+        "curated_dataset",
+        "corroborated",
+    ]
+    freshness: str
+    notes: Optional[str] = None
+
+
+class SalaryBenchmarkRange(BaseModel):
+    """Comparable market benchmark details with full source provenance."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str
+    period: str
+    min_expected: float
+    median_expected: float
+    max_expected: float
+    upper_plausible: float
+    geography: str
+    role_matched: str
+    experience_tier: str
+    sample_size: Optional[int] = None
+    collection_date: str
+    source_name: str
+    source_url: Optional[str] = None
+
+
+class WorkingHoursCompensation(BaseModel):
+    """Hours-normalized compensation estimates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    stated_hours_per_week: Optional[float] = None
+    assumed_hours_per_week: float
+    hours_source: str
+    effective_hourly_min: Optional[float] = None
+    effective_hourly_max: Optional[float] = None
+    annualized_min: Optional[float] = None
+    annualized_max: Optional[float] = None
+    currency: Optional[str] = None
+
+
+SalaryComparisonLabel = Literal[
+    "Within Expected Range",
+    "Above Typical Range",
+    "Unusually High",
+    "Below Typical Range",
+    "Insufficient Benchmark Data",
+]
+
+
+class SalaryRealityResult(BaseModel):
+    """Module 1 output: salary parsing, market benchmark comparison, and anomaly notes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: SalaryComparisonLabel
+    advertised_salary_raw: Optional[str] = None
+    parsed_currency: Optional[str] = None
+    parsed_period: Optional[str] = None
+    parsed_amount_min: Optional[float] = None
+    parsed_amount_max: Optional[float] = None
+    benchmark: Optional[SalaryBenchmarkRange] = None
+    working_hours_compensation: Optional[WorkingHoursCompensation] = None
+    anomaly_indicators: List[str] = Field(default_factory=list)
+    missing_inputs: List[str] = Field(default_factory=list)
+    extracted_context: Dict[str, Any] = Field(default_factory=dict)
+    explanation: str
+    sources: List[DataSourceRecord] = Field(default_factory=list)
+
+
+TrustEntityType = Literal[
+    "company",
+    "company_website",
+    "website_domain",
+    "recruiter",
+    "recruiter_email",
+    "phone_number",
+    "job_posting",
+    "public_professional_profile",
+    "company_registration_record",
+    "public_fraud_report",
+]
+
+TrustVerificationState = Literal[
+    "verified",
+    "consistent",
+    "inconsistent",
+    "unverified",
+    "suspicious",
+]
+
+
+class TrustGraphNode(BaseModel):
+    """Entity node inside the Recruitment Trust Graph."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    entity_type: TrustEntityType
+    label: str
+    value: Optional[str] = None
+    status: TrustVerificationState
+    evidence: str
+    source_name: str
+    source_url: Optional[str] = None
+    retrieved_at: Optional[datetime] = None
+
+
+class TrustGraphEdge(BaseModel):
+    """Relationship edge connecting two nodes in the Recruitment Trust Graph."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    source: str
+    target: str
+    relationship: str
+    label: str
+    status: TrustVerificationState
+    evidence: str
+    source_name: str
+
+
+class RecruitmentTrustGraphResult(BaseModel):
+    """Module 2 output: entity relationship graph and verification checks."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    summary: str
+    nodes: List[TrustGraphNode] = Field(default_factory=list)
+    edges: List[TrustGraphEdge] = Field(default_factory=list)
+    verified_count: int = 0
+    consistent_count: int = 0
+    inconsistent_count: int = 0
+    unverified_count: int = 0
+    suspicious_count: int = 0
+    verification_checks: List[DataSourceRecord] = Field(default_factory=list)
+
+
+EvidenceSeverity = Literal[
+    "Informational",
+    "Low",
+    "Medium",
+    "High",
+    "Critical",
+]
+
+EvidenceSignalType = Literal[
+    "direct_evidence",
+    "suspicious_indicator",
+    "unverified_information",
+    "missing_information",
+]
+
+
+class EvidenceItem(BaseModel):
+    """Structured explainable finding from Module 3 Scam Evidence Breakdown."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    category: str
+    title: str
+    matched_phrase: str
+    source_field: str
+    explanation: str
+    severity: EvidenceSeverity
+    detection_source: str
+    evidence_confidence: str
+    verification_status: str
+    signal_type: EvidenceSignalType
+    recommended_action: str
+
+
+class ScamEvidenceBreakdownResult(BaseModel):
+    """Module 3 output: categorized recruitment scam evidence and verification distinctions."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    summary: str
+    direct_evidence_count: int = 0
+    suspicious_indicator_count: int = 0
+    unverified_info_count: int = 0
+    missing_info_count: int = 0
+    categories_triggered: List[str] = Field(default_factory=list)
+    items: List[EvidenceItem] = Field(default_factory=list)
+
+
+class RecommendedActionPlan(BaseModel):
+    """Module 4 Section E output: actionable safety guidance."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    proceed_stance: Literal[
+        "proceed_standard_caution",
+        "proceed_cautiously",
+        "high_caution_avoid_payment_and_pii",
+    ]
+    headline: str
+    verify_items: List[str] = Field(default_factory=list)
+    do_not_share: List[str] = Field(default_factory=list)
+    payment_guidance: str
+    employer_verification_steps: List[str] = Field(default_factory=list)
+
+
+class ModelAssessmentSummary(BaseModel):
+    """Explicit separation between trained ML output and heuristic/evidence components."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    classification: PredictionLabel
+    model_name: str
+    model_status: str
+    is_demo_fallback: bool
+    raw_ml_score: Optional[float] = None
+    heuristic_risk_score: int = Field(..., ge=0, le=100)
+    composite_risk_score: int = Field(..., ge=0, le=100)
+    risk_score_meaningful: bool
+    attribution_note: str
+
+
 class JobAnalysisResponse(BaseModel):
     """Complete structured output returned by job analysis endpoints."""
 
@@ -152,6 +392,17 @@ class JobAnalysisResponse(BaseModel):
     model_status: str
     model_info: ModelStatusInfo
     storage_mode: str = Field(..., description="'mongodb' or 'in_memory'.")
+
+    # Extended Recruitment Intelligence outputs (optional defaults keep legacy docs valid)
+    model_assessment: Optional[ModelAssessmentSummary] = None
+    salary_reality: Optional[SalaryRealityResult] = None
+    trust_graph: Optional[RecruitmentTrustGraphResult] = None
+    scam_evidence: Optional[ScamEvidenceBreakdownResult] = None
+    recommended_actions: Optional[RecommendedActionPlan] = None
+    data_sources: List[DataSourceRecord] = Field(default_factory=list)
+    owner_user_id: Optional[str] = None
+    parent_analysis_id: Optional[str] = None
+    submitted_input: Optional[Dict[str, Any]] = None
 
 
 class DashboardStatsResponse(BaseModel):
@@ -189,6 +440,9 @@ class DashboardHistoryItem(BaseModel):
     indicator_categories: List[str] = Field(default_factory=list)
     model_name: str
     model_status: str
+    owner_user_id: Optional[str] = None
+    parent_analysis_id: Optional[str] = None
+    submitted_input: Optional[Dict[str, Any]] = None
 
 
 class DashboardHistoryResponse(BaseModel):
@@ -201,4 +455,3 @@ class DashboardHistoryResponse(BaseModel):
     offset: int = Field(..., ge=0)
     storage_mode: str
     items: List[DashboardHistoryItem] = Field(default_factory=list)
-

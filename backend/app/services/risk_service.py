@@ -165,7 +165,7 @@ _TEXT_RULES: Tuple[_PatternRule, ...] = (
         ),
         score_impact=45.0,
         pattern=re.compile(
-            r"\b(?:upfront\s+payment|pay\s+in\s+advance|send\s+money|wire\s+transfer|"
+            r"\b(?:upfront\s+(?:payment|fee)|pay\s+in\s+advance|send\s+money|wire\s+transfer|"
             r"western\s+union|moneygram|gift\s*card|google\s+play\s+card|itunes\s+card|"
             r"pay\s+(?:via|through)\s+(?:upi|crypto|bitcoin|usdt)|"
             r"buy\s+(?:your\s+)?(?:laptop|equipment|software)\s+from\s+our\s+(?:approved\s+)?vendor)\b",
@@ -296,22 +296,22 @@ class RiskService:
                     )
                 )
 
-        # 2. Missing or obscured company information
+        # 2. Missing or obscured company information (caution only, never proof of fraud)
         company_clean = (job.company_name or "").strip()
         if not company_clean or company_clean.lower() in _GENERIC_COMPANY_NAMES:
             indicators.append(
                 SuspiciousIndicator(
                     code="MISSING_COMPANY_INFO",
                     category="missing_company_info",
-                    severity=RiskSeverity.MEDIUM,
+                    severity=RiskSeverity.LOW,
                     title="Missing or generic company name",
                     description=(
-                        "The posting omits a verifiable employer name or uses a generic "
-                        "placeholder, making independent background verification difficult."
+                        "The posting omits a verifiable employer name or uses a generic placeholder. "
+                        "Missing information alone is not proof of fraud, but lowers verifiability."
                     ),
                     evidence=company_clean or "company_name not provided",
                     is_verified_fact=False,
-                    score_impact=16.0,
+                    score_impact=10.0,
                 )
             )
 
@@ -324,6 +324,9 @@ class RiskService:
         # 5. Application URL anomalies (offline structural inspection only)
         self._evaluate_application_url(job, indicators)
 
+        # 5b. Applicant-provided additional recruitment answers (structured checks)
+        self._evaluate_structured_answers(job, indicators)
+
         # 6. Compounding low-transparency signal (no email + no URL + no company)
         if not company_clean and not job.recruiter_email and not job.application_url:
             indicators.append(
@@ -334,17 +337,110 @@ class RiskService:
                     title="Minimal verifiable contact or organization metadata",
                     description=(
                         "Company name, official recruiter email, and application URL are all "
-                        "absent, reducing transparency for applicants."
+                        "absent, reducing transparency for independent verification."
                     ),
                     evidence="company_name, recruiter_email, and application_url all omitted",
                     is_verified_fact=False,
-                    score_impact=10.0,
+                    score_impact=6.0,
                 )
             )
 
         raw_sum = sum(ind.score_impact for ind in indicators)
         bounded_score = int(min(100, round(raw_sum)))
         return RiskAssessmentResult(risk_score=bounded_score, indicators=indicators)
+
+    @staticmethod
+    def _evaluate_structured_answers(
+        job: JobAnalysisRequest, indicators: List[SuspiciousIndicator]
+    ) -> None:
+        existing_codes = {ind.code for ind in indicators}
+        fee_val = (job.asked_for_fee or "").strip().lower()
+        if fee_val == "yes" and not (
+            existing_codes
+            & {
+                "REGISTRATION_FEE_MENTION",
+                "SECURITY_DEPOSIT_MENTION",
+                "UPFRONT_PAYMENT_REQUEST",
+            }
+        ):
+            indicators.append(
+                SuspiciousIndicator(
+                    code="APPLICANT_REPORTED_FEE",
+                    category="upfront_payment",
+                    severity=RiskSeverity.HIGH,
+                    title="Applicant indicated an upfront fee or deposit request",
+                    description=(
+                        "Applicant reported being asked for a registration fee, training charge, or deposit. "
+                        "Legitimate employers cover hiring expenses themselves."
+                    ),
+                    evidence="asked_for_fee=yes",
+                    is_verified_fact=False,
+                    score_impact=42.0,
+                )
+            )
+
+        id_val = (job.identity_docs_requested or "").strip().lower()
+        if id_val == "yes" and "SENSITIVE_PII_UPFRONT" not in existing_codes:
+            indicators.append(
+                SuspiciousIndicator(
+                    code="APPLICANT_REPORTED_ID_DOCS",
+                    category="unusual_application_requirements",
+                    severity=RiskSeverity.HIGH,
+                    title="Premature identity or bank documents reported",
+                    description=(
+                        "Applicant reported premature requests for sensitive identity or banking details prior to verification."
+                    ),
+                    evidence="identity_docs_requested=yes",
+                    is_verified_fact=False,
+                    score_impact=28.0,
+                )
+            )
+
+        channel_val = (job.communication_channel or "").strip().lower()
+        if (
+            channel_val in {"whatsapp", "telegram", "signal", "whatsapp_telegram"}
+            and "UNUSUAL_MESSAGING_CHANNEL" not in existing_codes
+        ):
+            indicators.append(
+                SuspiciousIndicator(
+                    code="APPLICANT_REPORTED_MESSAGING_CHANNEL",
+                    category="unusual_application_channel",
+                    severity=RiskSeverity.MEDIUM,
+                    title="Informal messaging channel reported for recruiting",
+                    description=(
+                        "Recruitment handled primarily on messaging apps instead of verified employer portals "
+                        "reduces auditability."
+                    ),
+                    evidence=f"communication_channel={channel_val}",
+                    is_verified_fact=False,
+                    score_impact=16.0,
+                )
+            )
+
+        interview_val = (job.interview_conducted or "").strip().lower()
+        guaranteed_val = (job.guaranteed_employment or "").strip().lower()
+        if (
+            interview_val == "no_interview" or guaranteed_val == "yes"
+        ) and "SUSPICIOUS_RECRUITMENT_LANGUAGE" not in existing_codes:
+            evidence_parts = []
+            if interview_val == "no_interview":
+                evidence_parts.append("interview_conducted=no_interview")
+            if guaranteed_val == "yes":
+                evidence_parts.append("guaranteed_employment=yes")
+            indicators.append(
+                SuspiciousIndicator(
+                    code="APPLICANT_REPORTED_BYPASSED_SELECTION",
+                    category="suspicious_language",
+                    severity=RiskSeverity.MEDIUM,
+                    title="Selection process bypassed or guaranteed offer claimed",
+                    description=(
+                        "Bypassing standard screening interviews or promising guaranteed placement is a common recruitment scam signal."
+                    ),
+                    evidence=", ".join(evidence_parts),
+                    is_verified_fact=False,
+                    score_impact=18.0,
+                )
+            )
 
     @staticmethod
     def _evaluate_recruiter_email(
@@ -379,15 +475,15 @@ class RiskService:
                 SuspiciousIndicator(
                     code="FREEMAIL_RECRUITER_EMAIL",
                     category="recruiter_email",
-                    severity=RiskSeverity.MEDIUM,
+                    severity=RiskSeverity.LOW,
                     title="Personal webmail domain used for recruiting",
                     description=(
-                        "Recruiting from a free personal email address instead of an official "
-                        "company domain warrants extra verification, especially for corporate roles."
+                        "Recruiting from a free personal email address does not prove fraud, "
+                        "though corporate domain ownership remains unverified."
                     ),
                     evidence=job.recruiter_email,
                     is_verified_fact=False,
-                    score_impact=15.0,
+                    score_impact=12.0,
                 )
             )
             return

@@ -68,6 +68,18 @@ class Settings(BaseSettings):
     MONGODB_DB_NAME: str = "ai_jobguard"
     MONGODB_CONNECT_TIMEOUT_MS: int = Field(default=3000, ge=500, le=30000)
 
+    # Recruitment Intelligence verification, caching & optional provider credentials
+    ENABLE_EXTERNAL_VERIFICATION: bool = False
+    ALLOW_URL_FETCH: bool = True
+    URL_FETCH_TIMEOUT_SECONDS: float = Field(default=5.0, ge=1.0, le=15.0)
+    EXTERNAL_HTTP_TIMEOUT_SECONDS: float = Field(default=3.0, ge=0.5, le=15.0)
+    VERIFICATION_CACHE_TTL_SECONDS: int = Field(default=3600, ge=60, le=86400)
+    VERIFICATION_MAX_CONCURRENT_REQUESTS: int = Field(default=4, ge=1, le=20)
+    ADZUNA_APP_ID: Optional[str] = None
+    ADZUNA_APP_KEY: Optional[str] = None
+    OPENCORPORATES_API_TOKEN: Optional[str] = None
+    CLEARBIT_API_KEY: Optional[str] = None
+
     @property
     def cors_origins(self) -> List[str]:
         """Return deduplicated list of permitted CORS origins."""

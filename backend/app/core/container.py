@@ -10,11 +10,17 @@ from app.db.client import DatabaseManager
 from app.db.repositories import AnalysisRepository, PlatformRepository, ReportRepository
 from app.ml.model_loader import ModelLoader
 from app.ml.predictor import MLPredictor
+from app.services.analysis_orchestrator import AnalysisOrchestrator
 from app.services.analysis_service import AnalysisService
 from app.services.dashboard_service import DashboardService
 from app.services.explanation_service import ExplanationService
+from app.services.intelligence_cache import IntelligenceVerificationClient
+from app.services.model_inference import ModelInferenceService
+from app.services.recruiter_trust_graph import RecruiterTrustGraphService
 from app.services.report_service import ReportService
 from app.services.risk_service import RiskService
+from app.services.salary_reality import SalaryRealityService
+from app.services.scam_evidence import ScamEvidenceService
 
 
 @dataclass
@@ -46,6 +52,30 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
     risk_service = RiskService()
     explanation_service = ExplanationService(cfg)
 
+    verification_client = IntelligenceVerificationClient(cfg)
+    model_inference = ModelInferenceService(
+        model_loader=model_loader,
+        predictor=predictor,
+        explanation_service=explanation_service,
+    )
+    salary_service = SalaryRealityService()
+    trust_graph_service = RecruiterTrustGraphService(
+        settings=cfg,
+        verification_client=verification_client,
+        report_repo=report_repo,
+    )
+    scam_evidence_service = ScamEvidenceService()
+    orchestrator = AnalysisOrchestrator(
+        settings=cfg,
+        model_inference=model_inference,
+        risk_service=risk_service,
+        salary_service=salary_service,
+        trust_graph_service=trust_graph_service,
+        scam_evidence_service=scam_evidence_service,
+        analysis_repo=analysis_repo,
+        platform_repo=platform_repo,
+    )
+
     analysis_service = AnalysisService(
         settings=cfg,
         model_loader=model_loader,
@@ -54,6 +84,8 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
         explanation_service=explanation_service,
         analysis_repo=analysis_repo,
         platform_repo=platform_repo,
+        report_repo=report_repo,
+        orchestrator=orchestrator,
     )
     dashboard_service = DashboardService(
         analysis_repo=analysis_repo,

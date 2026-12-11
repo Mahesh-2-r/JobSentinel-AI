@@ -53,6 +53,35 @@ class AnalysisRepository:
             model_status=response.model_status,
             model_info=response.model_info.model_dump(mode="json"),
             input_summary=input_summary or {},
+            model_assessment=(
+                response.model_assessment.model_dump(mode="json")
+                if response.model_assessment is not None
+                else None
+            ),
+            salary_reality=(
+                response.salary_reality.model_dump(mode="json")
+                if response.salary_reality is not None
+                else None
+            ),
+            trust_graph=(
+                response.trust_graph.model_dump(mode="json")
+                if response.trust_graph is not None
+                else None
+            ),
+            scam_evidence=(
+                response.scam_evidence.model_dump(mode="json")
+                if response.scam_evidence is not None
+                else None
+            ),
+            recommended_actions=(
+                response.recommended_actions.model_dump(mode="json")
+                if response.recommended_actions is not None
+                else None
+            ),
+            data_sources=[src.model_dump(mode="json") for src in response.data_sources],
+            owner_user_id=response.owner_user_id,
+            parent_analysis_id=response.parent_analysis_id,
+            submitted_input=response.submitted_input,
         ).model_dump(mode="python")
 
         history_doc = AnalysisHistoryDocument(
@@ -69,6 +98,9 @@ class AnalysisRepository:
             ),
             model_name=response.model_name,
             model_status=response.model_status,
+            owner_user_id=response.owner_user_id,
+            parent_analysis_id=response.parent_analysis_id,
+            submitted_input=response.submitted_input,
         ).model_dump(mode="python")
 
         db = self.db_manager.database
@@ -111,6 +143,7 @@ class AnalysisRepository:
         limit: int = 20,
         offset: int = 0,
         risk_level: Optional[RiskLevel] = None,
+        owner_user_id: Optional[str] = None,
     ) -> Tuple[int, List[DashboardHistoryItem], str]:
         """Return paginated analysis history ordered newest-first."""
         db = self.db_manager.database
@@ -118,6 +151,8 @@ class AnalysisRepository:
             query: Dict[str, Any] = {}
             if risk_level is not None:
                 query["risk_level"] = risk_level.value
+            if owner_user_id is not None:
+                query["owner_user_id"] = owner_user_id
             total = await db[COLLECTION_ANALYSIS_HISTORY].count_documents(query)
             cursor = (
                 db[COLLECTION_ANALYSIS_HISTORY]
@@ -135,9 +170,15 @@ class AnalysisRepository:
             if risk_level is not None:
                 filtered = [
                     item
-                    for item in self._history
+                    for item in filtered
                     if item["risk_level"] == risk_level.value
                     or item["risk_level"] == risk_level
+                ]
+            if owner_user_id is not None:
+                filtered = [
+                    item
+                    for item in filtered
+                    if item.get("owner_user_id") == owner_user_id
                 ]
             total = len(filtered)
             sliced = filtered[offset : offset + limit]

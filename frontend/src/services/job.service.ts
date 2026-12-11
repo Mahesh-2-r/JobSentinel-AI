@@ -1,6 +1,7 @@
 import {
   getAnalysisByIdFromApi,
   postAnalyzeJobToApi,
+  rescanJobViaApi,
   USE_MOCK,
   type BackendAnalysisResponseDTO,
 } from '@/services/api';
@@ -12,9 +13,20 @@ import type {
   HighlightedPhrase,
   RiskLevel,
 } from '@/types/analysis.types';
-import type { JobScanInput } from '@/types/job.types';
+import type {
+  CommunicationChannelOption,
+  FeeQuestionAnswer,
+  GuaranteedEmploymentOption,
+  IdentityDocQuestionAnswer,
+  InterviewConductedOption,
+  JobScanInput,
+  SalaryPeriodOption,
+  SubmissionMode,
+  WorkModeOption,
+} from '@/types/job.types';
 
-const STORAGE_KEY_SCANS = 'jobsentinel_scans_v1';
+const STORAGE_KEY_SCANS_PREFIX = 'jobsentinel_scans_v1';
+const AUTH_SESSION_STORAGE_KEY = 'jobsentinel_auth_session_v1';
 
 export type { SampleJobPreset };
 
@@ -22,9 +34,30 @@ export function getSampleJobPresets(): SampleJobPreset[] {
   return SAMPLE_JOB_PRESETS;
 }
 
-function readStoredScans(): AnalysisResult[] {
+export function getActiveScanStorageScope(): string {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_SCANS);
+    const raw =
+      localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ||
+      sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+    if (!raw) return 'guest';
+    const parsed = JSON.parse(raw) as { isAuthenticated?: boolean; userId?: string | null };
+    if (parsed?.isAuthenticated && parsed.userId) {
+      return parsed.userId;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'guest';
+}
+
+function getScopedScanKey(scopeKey?: string | null): string {
+  const resolved = scopeKey || getActiveScanStorageScope();
+  return `${STORAGE_KEY_SCANS_PREFIX}_${resolved}`;
+}
+
+function readStoredScans(scopeKey?: string | null): AnalysisResult[] {
+  try {
+    const raw = localStorage.getItem(getScopedScanKey(scopeKey));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -33,21 +66,74 @@ function readStoredScans(): AnalysisResult[] {
   }
 }
 
-function writeStoredScans(list: AnalysisResult[]): void {
+function writeStoredScans(list: AnalysisResult[], scopeKey?: string | null): void {
   try {
-    localStorage.setItem(STORAGE_KEY_SCANS, JSON.stringify(list.slice(0, 50)));
+    localStorage.setItem(getScopedScanKey(scopeKey), JSON.stringify(list.slice(0, 50)));
   } catch {
     // Ignore storage quota errors
   }
 }
 
-export function getCachedScans(): AnalysisResult[] {
-  return readStoredScans();
+export function getCachedScans(scopeKey?: string | null): AnalysisResult[] {
+  return readStoredScans(scopeKey);
 }
 
-export function cacheScanResult(result: AnalysisResult): void {
-  const existing = readStoredScans().filter((item) => item.id !== result.id);
-  writeStoredScans([result, ...existing]);
+export function cacheScanResult(result: AnalysisResult, scopeKey?: string | null): void {
+  const effectiveScope = scopeKey ?? result.ownerUserId ?? getActiveScanStorageScope();
+  const existing = readStoredScans(effectiveScope).filter((item) => item.id !== result.id);
+  writeStoredScans([result, ...existing], effectiveScope);
+}
+
+export function normalizeSubmittedInput(
+  raw: Record<string, unknown> | null | undefined,
+  fallbackTitle = '',
+  fallbackCompany = ''
+): Partial<JobScanInput> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawSkills = raw.requiredSkills;
+  const skillsStr = Array.isArray(rawSkills)
+    ? rawSkills.filter((s): s is string => typeof s === 'string').join(', ')
+    : typeof rawSkills === 'string'
+      ? rawSkills
+      : '';
+
+  return {
+    jobTitle: typeof raw.jobTitle === 'string' ? raw.jobTitle : fallbackTitle,
+    companyName: typeof raw.companyName === 'string' ? raw.companyName : fallbackCompany,
+    jobDescription: typeof raw.jobDescription === 'string' ? raw.jobDescription : '',
+    jobUrl: typeof raw.jobUrl === 'string' ? raw.jobUrl : '',
+    companyWebsite: typeof raw.companyWebsite === 'string' ? raw.companyWebsite : '',
+    location: typeof raw.location === 'string' ? raw.location : '',
+    employmentType: typeof raw.employmentType === 'string' ? raw.employmentType : '',
+    salaryOffered: typeof raw.salaryOffered === 'string' ? raw.salaryOffered : '',
+    salaryPeriod: (typeof raw.salaryPeriod === 'string' ? raw.salaryPeriod : '') as SalaryPeriodOption,
+    workingHoursPerWeek:
+      typeof raw.workingHoursPerWeek === 'number' ? raw.workingHoursPerWeek : '',
+    recruiterName: typeof raw.recruiterName === 'string' ? raw.recruiterName : '',
+    recruiterEmail: typeof raw.recruiterEmail === 'string' ? raw.recruiterEmail : '',
+    recruiterPhone: typeof raw.recruiterPhone === 'string' ? raw.recruiterPhone : '',
+    industry: typeof raw.industry === 'string' ? raw.industry : '',
+    workMode: (typeof raw.workMode === 'string' ? raw.workMode : '') as WorkModeOption,
+    experienceRequired: typeof raw.experienceRequired === 'string' ? raw.experienceRequired : '',
+    requiredSkills: skillsStr,
+    educationRequired: typeof raw.educationRequired === 'string' ? raw.educationRequired : '',
+    companySize: typeof raw.companySize === 'string' ? raw.companySize : '',
+    benefits: typeof raw.benefits === 'string' ? raw.benefits : '',
+    askedForFee: (typeof raw.askedForFee === 'string' ? raw.askedForFee : 'unknown') as FeeQuestionAnswer,
+    identityDocsRequested: (typeof raw.identityDocsRequested === 'string'
+      ? raw.identityDocsRequested
+      : 'unknown') as IdentityDocQuestionAnswer,
+    communicationChannel: (typeof raw.communicationChannel === 'string'
+      ? raw.communicationChannel
+      : 'unknown') as CommunicationChannelOption,
+    interviewConducted: (typeof raw.interviewConducted === 'string'
+      ? raw.interviewConducted
+      : 'unknown') as InterviewConductedOption,
+    guaranteedEmployment: (typeof raw.guaranteedEmployment === 'string'
+      ? raw.guaranteedEmployment
+      : 'unknown') as GuaranteedEmploymentOption,
+    submissionMode: (raw.submissionMode === 'url' ? 'url' : 'paste') as SubmissionMode,
+  };
 }
 
 function mapSeverity(raw?: string): RiskLevel {
@@ -111,15 +197,33 @@ function mapBackendResponseToAnalysisResult(
       ? Math.round(Math.max(rawModelScore, 1 - rawModelScore) * 100)
       : Math.min(92, Math.max(58, dto.fraud_risk_score >= 60 ? 84 : 72));
 
+  const normalizedSubmitted = normalizeSubmittedInput(
+    dto.submitted_input as Record<string, unknown> | null | undefined,
+    dto.job_title,
+    dto.company_name || ''
+  );
+
+  const effectiveInput: JobScanInput = originalInput
+    ? {
+        ...normalizedSubmitted,
+        ...originalInput,
+      }
+    : {
+        jobTitle: normalizedSubmitted?.jobTitle || dto.job_title,
+        companyName: normalizedSubmitted?.companyName ?? dto.company_name ?? '',
+        jobDescription: normalizedSubmitted?.jobDescription || '',
+        askedForFee: normalizedSubmitted?.askedForFee || 'unknown',
+        ...normalizedSubmitted,
+      };
+
   return {
     id: dto.analysis_id,
     analyzedAt: dto.created_at || new Date().toISOString(),
-    input: originalInput || {
-      jobTitle: dto.job_title,
-      companyName: dto.company_name || 'Unspecified',
-      jobDescription: '',
-      askedForFee: 'no',
-    },
+    ownerUserId: dto.owner_user_id ?? null,
+    parentAnalysisId: dto.parent_analysis_id ?? null,
+    submittedInput: normalizedSubmitted,
+    input: effectiveInput,
+    predictionLabel: dto.prediction,
     riskLevel,
     riskScore: dto.fraud_risk_score,
     demoConfidence,
@@ -142,20 +246,31 @@ function mapBackendResponseToAnalysisResult(
           ],
     recommendations: dto.recommendations || [],
     isSimulatedDemo: dto.model_info?.is_demo_fallback ?? dto.model_status !== 'loaded',
+    modelName: dto.model_name,
+    modelStatus: dto.model_status,
+    verificationBoundaryNote: dto.verification_boundary_note,
+    explainability: dto.explainability,
+    modelAssessment: dto.model_assessment ?? null,
+    salaryReality: dto.salary_reality ?? null,
+    trustGraph: dto.trust_graph ?? null,
+    scamEvidence: dto.scam_evidence ?? null,
+    recommendedActions: dto.recommended_actions ?? null,
+    dataSources: dto.data_sources ?? [],
   };
 }
 
 export const SCANNING_STAGES = [
-  'Validating job posting metadata',
-  'Scanning description for suspicious phrases',
-  'Evaluating compensation & fee demands',
-  'Inspecting recruiter email & domain consistency',
-  'Generating Low / Medium / High Risk assessment',
+  'Validating posting metadata & Adaption ML input',
+  'Running Adaption classification & explainability',
+  'Benchmarking salary reality & working hours',
+  'Building Recruitment Trust Graph & checking reports',
+  'Categorizing Scam Evidence & safety actions',
 ];
 
 export async function analyzeJobOpportunity(
   input: JobScanInput,
-  onStageChange?: (stageIndex: number) => void
+  onStageChange?: (stageIndex: number) => void,
+  rescanAnalysisId?: string | null
 ): Promise<AnalysisResult> {
   if (USE_MOCK) {
     for (let i = 0; i < SCANNING_STAGES.length; i += 1) {
@@ -175,10 +290,12 @@ export async function analyzeJobOpportunity(
   }, 180);
 
   try {
-    const dto = await postAnalyzeJobToApi(input);
+    const dto = rescanAnalysisId
+      ? await rescanJobViaApi(rescanAnalysisId, input)
+      : await postAnalyzeJobToApi(input);
     onStageChange?.(SCANNING_STAGES.length - 1);
     const result = mapBackendResponseToAnalysisResult(dto, input);
-    cacheScanResult(result);
+    cacheScanResult(result, dto.owner_user_id ?? getActiveScanStorageScope());
     return result;
   } finally {
     clearInterval(timer);
@@ -204,16 +321,23 @@ export async function analyzeJobViaApi(input: JobScanInput): Promise<{
 
 export async function fetchAnalysisResultById(id: string): Promise<AnalysisResult | null> {
   const cached = readStoredScans().find((item) => item.id === id);
-  if (cached) {
+  if (cached && (USE_MOCK || cached.salaryReality !== undefined)) {
     return cached;
   }
 
   if (USE_MOCK) {
-    return null;
+    return cached ?? null;
   }
 
-  const dto = await getAnalysisByIdFromApi(id);
-  const mapped = mapBackendResponseToAnalysisResult(dto);
-  cacheScanResult(mapped);
-  return mapped;
+  try {
+    const dto = await getAnalysisByIdFromApi(id);
+    const mapped = mapBackendResponseToAnalysisResult(dto, cached?.input);
+    cacheScanResult(mapped);
+    return mapped;
+  } catch (err) {
+    if (cached) {
+      return cached;
+    }
+    throw err;
+  }
 }

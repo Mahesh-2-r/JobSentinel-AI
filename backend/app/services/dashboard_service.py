@@ -52,10 +52,14 @@ class DashboardService:
         limit: int = 20,
         offset: int = 0,
         risk_level: Optional[RiskLevel] = None,
+        owner_user_id: Optional[str] = None,
     ) -> DashboardHistoryResponse:
         """Return paginated analysis history records."""
         total, items, storage_mode = await self.analysis_repo.get_history(
-            limit=limit, offset=offset, risk_level=risk_level
+            limit=limit,
+            offset=offset,
+            risk_level=risk_level,
+            owner_user_id=owner_user_id,
         )
         return DashboardHistoryResponse(
             total=total,

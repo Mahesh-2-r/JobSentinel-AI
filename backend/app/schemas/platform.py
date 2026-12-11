@@ -206,3 +206,63 @@ class AdminModelTelemetryResponse(BaseModel):
     ml_enable_shap: bool = True
     score_buckets: List[Dict[str, Any]] = Field(default_factory=list)
     top_indicator_categories: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+# -------- Saved Job Drafts (User-Owned Incomplete Submissions) --------
+
+
+class JobDraftPayload(BaseModel):
+    """Non-sensitive job submission fields persisted inside a user's saved draft."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    submission_mode: Literal["paste", "url"] = "paste"
+    job_title: str = Field(default="", max_length=200)
+    company_name: str = Field(default="", max_length=200)
+    job_description: str = Field(default="", max_length=30000)
+    job_url: str = Field(default="", max_length=2048)
+    location: str = Field(default="", max_length=200)
+    employment_type: str = Field(default="", max_length=100)
+    salary_offered: str = Field(default="", max_length=150)
+    salary_period: str = Field(default="", max_length=30)
+    working_hours_per_week: Optional[float] = Field(default=None, ge=1.0, le=120.0)
+    recruiter_name: str = Field(default="", max_length=150)
+    recruiter_email: str = Field(default="", max_length=254)
+    recruiter_phone: str = Field(default="", max_length=40)
+    company_website: str = Field(default="", max_length=2048)
+    industry: str = Field(default="", max_length=120)
+    work_mode: str = Field(default="", max_length=40)
+    experience_required: str = Field(default="", max_length=150)
+    required_skills: str = Field(default="", max_length=600)
+    education_required: str = Field(default="", max_length=150)
+    asked_for_fee: str = Field(default="unknown", max_length=30)
+    identity_docs_requested: str = Field(default="unknown", max_length=30)
+    communication_channel: str = Field(default="", max_length=80)
+    interview_conducted: str = Field(default="unknown", max_length=40)
+    guaranteed_employment: str = Field(default="unknown", max_length=30)
+    extracted_fields: List[str] = Field(default_factory=list)
+    source_analysis_id: Optional[str] = Field(default=None, max_length=64)
+
+
+class JobDraftUpsertRequest(JobDraftPayload):
+    """Create or update request for a user-owned job draft."""
+
+    user_id: Optional[str] = Field(default=None, min_length=2, max_length=80)
+
+
+class JobDraftSchema(JobDraftPayload):
+    """Persisted user-owned job submission draft."""
+
+    draft_id: str
+    user_id: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class JobDraftListResponse(BaseModel):
+    """List of saved drafts owned by the authenticated user."""
+
+    user_id: str
+    total: int
+    drafts: List[JobDraftSchema] = Field(default_factory=list)
+    storage_mode: str = "in_memory"
