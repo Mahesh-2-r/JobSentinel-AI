@@ -8,6 +8,7 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   status: AccountStatus;
+  avatarUrl?: string | null;
   institution?: string;
   joinedAt: string;
   scansCount: number;

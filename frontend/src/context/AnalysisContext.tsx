@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -57,6 +58,7 @@ interface AnalysisContextValue {
   submitReport: (input: CreateScamReportInput) => Promise<ScamReport>;
   updateReportStatus: (id: string, nextStatus: ReportStatus) => void;
   deleteReport: (id: string) => void;
+  clearPrivateData: () => void;
 }
 
 const AnalysisContext = createContext<AnalysisContextValue | null>(null);
@@ -65,6 +67,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   const [scans, setScans] = useState<AnalysisResult[]>(() => loadInitialHistoryScans());
   const [savedIds, setSavedIds] = useState<string[]>(() => readSavedIds());
   const [reports, setReports] = useState<ScamReport[]>(() => loadLocalReports());
+  const skipNextSavedPersistRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +97,10 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (skipNextSavedPersistRef.current) {
+      skipNextSavedPersistRef.current = false;
+      return;
+    }
     try {
       localStorage.setItem(SAVED_IDS_KEY, JSON.stringify(savedIds));
     } catch {
@@ -150,6 +157,20 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
     setReports(next);
   }, []);
 
+  const clearPrivateData = useCallback(() => {
+    skipNextSavedPersistRef.current = true;
+    setScans([]);
+    setSavedIds([]);
+    setReports([]);
+    try {
+      localStorage.removeItem(SAVED_IDS_KEY);
+      localStorage.removeItem('jobsentinel_scans_v1');
+      localStorage.removeItem('jobsentinel_scam_reports_v1');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   const stats = useMemo<ScanStats>(() => {
     let low = 0;
     let medium = 0;
@@ -176,6 +197,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       submitReport,
       updateReportStatus,
       deleteReport,
+      clearPrivateData,
     }),
     [
       scans,
@@ -190,6 +212,7 @@ export function AnalysisProvider({ children }: { children: ReactNode }) {
       submitReport,
       updateReportStatus,
       deleteReport,
+      clearPrivateData,
     ]
   );
 

@@ -1,19 +1,26 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ChevronDown,
-  Flag,
-  History,
-  LayoutDashboard,
+  IdCard,
   LogOut,
+  Mail,
   Menu,
-  ScanSearch,
   Settings,
-  User,
+  ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +30,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useAnalysisContext } from '@/context/AnalysisContext';
 import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types/auth.types';
 
 interface DashboardHeaderProps {
@@ -33,8 +42,30 @@ interface DashboardHeaderProps {
   onOpenMobileSidebar: () => void;
 }
 
-function getUserInitials(fullName: string | null | undefined, role: UserRole): string {
-  const trimmed = fullName?.trim();
+const ROLE_DISPLAY_META: Record<
+  UserRole,
+  {
+    label: string;
+    badgeVariant: 'primary' | 'high';
+    settingsPath: string;
+    profilePath?: string;
+  }
+> = {
+  job_seeker: {
+    label: 'Job Seeker',
+    badgeVariant: 'primary',
+    settingsPath: '/job-seeker/settings',
+    profilePath: '/job-seeker/profile',
+  },
+  admin: {
+    label: 'Administrator',
+    badgeVariant: 'high',
+    settingsPath: '/admin/settings',
+  },
+};
+
+function getUserInitials(name: string | null | undefined, role: UserRole): string {
+  const trimmed = name?.trim();
   if (!trimmed) {
     return role === 'admin' ? 'AD' : 'JS';
   }
@@ -45,6 +76,54 @@ function getUserInitials(fullName: string | null | undefined, role: UserRole): s
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+interface UserAvatarProps {
+  name: string | null | undefined;
+  role: UserRole;
+  avatarUrl?: string | null;
+  size?: 'md' | 'lg';
+  className?: string;
+}
+
+function UserAvatar({
+  name,
+  role,
+  avatarUrl,
+  size = 'md',
+  className,
+}: UserAvatarProps) {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [avatarUrl]);
+
+  const initials = getUserInitials(name, role);
+  const sizeClass =
+    size === 'lg' ? 'h-11 w-11 text-sm' : 'h-10 w-10 text-sm';
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#2563EB] font-bold tracking-tight text-white shadow-[0_2px_8px_rgba(37,99,235,0.28)] select-none',
+        sizeClass,
+        className
+      )}
+    >
+      {avatarUrl && !imgError ? (
+        <img
+          src={avatarUrl}
+          alt=""
+          onError={() => setImgError(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        initials
+      )}
+    </span>
+  );
+}
+
 export function DashboardHeader({
   role = 'job_seeker',
   title,
@@ -52,186 +131,238 @@ export function DashboardHeader({
   onOpenMobileSidebar,
 }: DashboardHeaderProps) {
   const { session, signOut } = useAuth();
+  const { clearPrivateData } = useAnalysisContext();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountDialogOpen, setAccountDialogOpen] = useState(false);
 
-  const displayName =
-    session.fullName || (role === 'admin' ? 'System Administrator' : 'Job Seeker');
-  const displayEmail =
-    session.email || (role === 'admin' ? 'admin@jobsentinel.ai' : 'user@jobsentinel.ai');
-  const roleLabel = role === 'admin' ? 'Admin Console' : 'Job Seeker';
-  const initials = getUserInitials(session.fullName, role);
+  const effectiveRole = session.role ?? role;
+  const roleMeta = ROLE_DISPLAY_META[effectiveRole] ?? ROLE_DISPLAY_META.job_seeker;
+
+  const displayName = session.fullName?.trim() || roleMeta.label;
+  const displayEmail = session.email?.trim() || 'No email on file';
+
+  const handleOpenAccountDetails = () => {
+    setMenuOpen(false);
+    window.requestAnimationFrame(() => {
+      setAccountDialogOpen(true);
+    });
+  };
 
   const handleLogout = () => {
+    setMenuOpen(false);
+    setAccountDialogOpen(false);
+    clearPrivateData();
     navigate('/', { replace: true });
     signOut();
     toast.info('Signed out of your workspace.');
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 sm:px-6 lg:px-8 transition-colors duration-150">
-      <div className="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={onOpenMobileSidebar}
-          aria-label="Open navigation menu"
-          className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer"
-        >
-          <Menu className="w-5 h-5" aria-hidden="true" />
-        </button>
+    <>
+      <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 sm:px-6 lg:px-8 transition-colors duration-150">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onOpenMobileSidebar}
+            aria-label="Open navigation menu"
+            className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)] transition-transform active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] cursor-pointer"
+          >
+            <Menu className="w-5 h-5" aria-hidden="true" />
+          </button>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg">
-              {title}
-            </h1>
-            <Badge
-              variant={role === 'admin' ? 'high' : 'primary'}
-              className="hidden sm:inline-flex font-mono text-[10px]"
-            >
-              {roleLabel}
-            </Badge>
-          </div>
-          {subtitle && (
-            <p className="hidden sm:block truncate text-xs text-[var(--text-muted)]">
-              {subtitle}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 shrink-0">
-        <ThemeToggle />
-
-        {role === 'admin' ? (
-          <Button asChild variant="primary" size="sm">
-            <Link to="/admin/scam-reports">
-              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Review Reports</span>
-              <span className="sm:hidden">Reports</span>
-            </Link>
-          </Button>
-        ) : (
-          <Button asChild variant="primary" size="sm">
-            <Link to="/job-seeker/scan">
-              <ScanSearch className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Quick Scan</span>
-              <span className="sm:hidden">Scan</span>
-            </Link>
-          </Button>
-        )}
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label={`Account menu for ${displayName}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] px-2 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--surface-muted)] hover:border-[var(--border-strong)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] cursor-pointer"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-[11px] font-bold text-white shadow-2xs"
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg">
+                {title}
+              </h1>
+              <Badge
+                variant={roleMeta.badgeVariant}
+                className="hidden sm:inline-flex font-mono text-[10px] shrink-0"
               >
-                {initials}
-              </span>
-              <span className="hidden md:inline max-w-[136px] truncate font-semibold text-[var(--text-primary)]">
-                {displayName}
-              </span>
-              <ChevronDown
-                className="hidden sm:inline w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
-                aria-hidden="true"
-              />
-            </button>
-          </DropdownMenuTrigger>
+                {roleMeta.label}
+              </Badge>
+            </div>
+            {subtitle && (
+              <p className="hidden sm:block truncate text-xs text-[var(--text-muted)]">
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </div>
 
-          <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel className="py-2">
-              <div className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-xs font-bold text-white"
-                >
-                  {initials}
-                </span>
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {displayName}
-                  </p>
-                  <p className="truncate text-xs font-normal text-[var(--text-muted)]">
-                    {displayEmail}
-                  </p>
-                  <div className="pt-1">
-                    <Badge
-                      variant={role === 'admin' ? 'high' : 'primary'}
-                      className="font-mono text-[10px]"
-                    >
-                      {roleLabel}
-                    </Badge>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <ThemeToggle />
+
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Account menu for ${displayName}`}
+                className="group relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] cursor-pointer"
+              >
+                <UserAvatar
+                  name={displayName}
+                  role={effectiveRole}
+                  avatarUrl={session.avatarUrl}
+                  size="md"
+                  className="transition-[background-color,box-shadow] duration-150 group-hover:bg-[#1D4ED8] group-hover:shadow-[0_4px_14px_rgba(37,99,235,0.36)]"
+                />
+              </button>
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuLabel className="p-2.5">
+                <div className="flex items-center gap-3">
+                  <UserAvatar
+                    name={displayName}
+                    role={effectiveRole}
+                    avatarUrl={session.avatarUrl}
+                    size="lg"
+                  />
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="truncate text-sm font-semibold text-[#111827] dark:text-[#F8FAFC]">
+                      {displayName}
+                    </p>
+                    <p className="truncate text-xs font-normal text-[#64748B] dark:text-[#94A3B8]">
+                      {displayEmail}
+                    </p>
+                    <div className="pt-1">
+                      <Badge
+                        variant={roleMeta.badgeVariant}
+                        className="font-mono text-[10px]"
+                      >
+                        {roleMeta.label}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </DropdownMenuLabel>
+              </DropdownMenuLabel>
 
-            <DropdownMenuSeparator />
+              <DropdownMenuSeparator />
 
-            <DropdownMenuGroup>
-              <DropdownMenuItem asChild>
-                <Link to={role === 'admin' ? '/admin/dashboard' : '/job-seeker/dashboard'}>
-                  <LayoutDashboard className="text-[var(--text-muted)]" />
-                  <span>Overview</span>
-                </Link>
+              <DropdownMenuGroup className="space-y-0.5 py-0.5">
+                <DropdownMenuItem onSelect={handleOpenAccountDetails}>
+                  <IdCard className="opacity-75" />
+                  <span>Account Details</span>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild>
+                  <Link to={roleMeta.settingsPath}>
+                    <Settings className="opacity-75" />
+                    <span>Profile Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+
+              <DropdownMenuSeparator />
+
+              <DropdownMenuItem
+                onSelect={handleLogout}
+                className="text-[#E5484D] hover:bg-[#FEF3F2] hover:text-[#D1373C] focus:bg-[#FEF3F2] focus:text-[#D1373C] data-[highlighted]:bg-[#FEF3F2] data-[highlighted]:text-[#D1373C] dark:text-[#FCA5A5] dark:hover:bg-[#E5484D]/15 dark:hover:text-[#FECACA] dark:focus:bg-[#E5484D]/15 dark:focus:text-[#FECACA] dark:data-[highlighted]:bg-[#E5484D]/15 dark:data-[highlighted]:text-[#FECACA]"
+              >
+                <LogOut />
+                <span>Sign Out</span>
               </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
 
-              {role === 'admin' ? (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin/scam-reports">
-                      <Flag className="text-[var(--text-muted)]" />
-                      <span>Scam Reports</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin/settings">
-                      <Settings className="text-[var(--text-muted)]" />
-                      <span>Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              ) : (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link to="/job-seeker/history">
-                      <History className="text-[var(--text-muted)]" />
-                      <span>Scan History</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/job-seeker/profile">
-                      <User className="text-[var(--text-muted)]" />
-                      <span>My Profile</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/job-seeker/settings">
-                      <Settings className="text-[var(--text-muted)]" />
-                      <span>Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuGroup>
+      <Dialog open={accountDialogOpen} onOpenChange={setAccountDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-[#111827] dark:text-[#F8FAFC]">
+              <UserCheck className="h-5 w-5 text-[#2563EB]" aria-hidden="true" />
+              <span>Account Details</span>
+            </DialogTitle>
+            <DialogDescription>
+              Authenticated account details for your current JobSentinel AI session.
+            </DialogDescription>
+          </DialogHeader>
 
-            <DropdownMenuSeparator />
+          <div className="space-y-4 py-1">
+            <div className="flex items-center gap-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5">
+              <UserAvatar
+                name={displayName}
+                role={effectiveRole}
+                avatarUrl={session.avatarUrl}
+                size="lg"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="truncate text-base font-bold text-[var(--text-primary)]">
+                  {displayName}
+                </p>
+                <Badge variant={roleMeta.badgeVariant} className="font-mono text-[10px]">
+                  {roleMeta.label}
+                </Badge>
+              </div>
+            </div>
 
-            <DropdownMenuItem
-              onSelect={handleLogout}
-              className="text-[#E5484D] focus:bg-[#FEF3F2] focus:text-[#D1373C] data-[highlighted]:bg-[#FEF3F2] data-[highlighted]:text-[#D1373C] dark:text-[#FCA5A5] dark:focus:bg-[#E5484D]/15 dark:focus:text-[#FECACA] dark:data-[highlighted]:bg-[#E5484D]/15 dark:data-[highlighted]:text-[#FECACA]"
+            <dl className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] text-sm">
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                  <IdCard className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Full Name</span>
+                </dt>
+                <dd className="truncate font-semibold text-[var(--text-primary)]">
+                  {displayName}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                  <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Registered Email</span>
+                </dt>
+                <dd className="truncate font-medium text-[var(--text-primary)]">
+                  {displayEmail}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <dt className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Account Role</span>
+                </dt>
+                <dd className="font-semibold text-[var(--text-primary)]">
+                  {roleMeta.label}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            {roleMeta.profilePath && (
+              <Button asChild variant="secondary" size="sm">
+                <Link
+                  to={roleMeta.profilePath}
+                  onClick={() => setAccountDialogOpen(false)}
+                >
+                  Open Profile
+                </Link>
+              </Button>
+            )}
+            <Button asChild variant="secondary" size="sm">
+              <Link
+                to={roleMeta.settingsPath}
+                onClick={() => setAccountDialogOpen(false)}
+              >
+                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Profile Settings</span>
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setAccountDialogOpen(false)}
             >
-              <LogOut />
-              <span>Sign Out</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </header>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -14,6 +14,11 @@ import type { UserProfile } from '@/types/user.types';
 
 const ACCOUNTS_KEY = 'jobsentinel_mock_accounts_v1';
 const SESSION_KEY = 'jobsentinel_auth_session_v1';
+const PRIVATE_CACHE_KEYS = [
+  'jobsentinel_saved_ids_v1',
+  'jobsentinel_scans_v1',
+  'jobsentinel_scam_reports_v1',
+];
 
 const SIGNED_OUT_SESSION: AuthSession = {
   isAuthenticated: false,
@@ -21,6 +26,7 @@ const SIGNED_OUT_SESSION: AuthSession = {
   userId: null,
   email: null,
   fullName: null,
+  avatarUrl: null,
   mode: 'signed-out',
 };
 
@@ -138,10 +144,26 @@ export function clearAuthSession(): AuthSession {
   try {
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
+    for (const key of PRIVATE_CACHE_KEYS) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
   } catch {
     // Ignore storage errors
   }
   return SIGNED_OUT_SESSION;
+}
+
+function buildAuthenticatedSession(profile: UserProfile): AuthSession {
+  return {
+    isAuthenticated: true,
+    role: profile.role,
+    userId: profile.id,
+    email: profile.email,
+    fullName: profile.fullName,
+    avatarUrl: profile.avatarUrl ?? null,
+    mode: 'mock-demo',
+  };
 }
 
 export async function loginAccount(credentials: LoginCredentials): Promise<AuthSession> {
@@ -161,14 +183,7 @@ export async function loginAccount(credentials: LoginCredentials): Promise<AuthS
     throw new Error('This demo account is suspended.');
   }
 
-  const session: AuthSession = {
-    isAuthenticated: true,
-    role: match.profile.role,
-    userId: match.profile.id,
-    email: match.profile.email,
-    fullName: match.profile.fullName,
-    mode: 'mock-demo',
-  };
+  const session = buildAuthenticatedSession(match.profile);
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }
@@ -194,14 +209,7 @@ export async function loginJobSeekerAccount(
     throw new Error('This demo account is suspended.');
   }
 
-  const session: AuthSession = {
-    isAuthenticated: true,
-    role: 'job_seeker',
-    userId: match.profile.id,
-    email: match.profile.email,
-    fullName: match.profile.fullName,
-    mode: 'mock-demo',
-  };
+  const session = buildAuthenticatedSession(match.profile);
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }
@@ -250,14 +258,7 @@ export async function loginAdminAccount(
     throw new Error('Invalid administrator credentials. Use the configured demo admin login.');
   }
 
-  const session: AuthSession = {
-    isAuthenticated: true,
-    role: 'admin',
-    userId: match.profile.id,
-    email: match.profile.email,
-    fullName: match.profile.fullName,
-    mode: 'mock-demo',
-  };
+  const session = buildAuthenticatedSession(match.profile);
   persistAuthSession(session, Boolean(credentials.rememberMe));
   return session;
 }

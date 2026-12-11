@@ -6,6 +6,7 @@ export interface AuthSession {
   userId: string | null;
   email: string | null;
   fullName: string | null;
+  avatarUrl?: string | null;
   mode: 'mock-demo' | 'signed-out';
 }
 
