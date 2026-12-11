@@ -171,7 +171,7 @@ export function DashboardSidebar({
     return ADMIN_NAV_GROUPS.map((group) => (
       <div key={group.section} className="space-y-1 pb-2">
         {!isCollapsed ? (
-          <p className="px-3 pt-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#D89AAE]">
+          <p className="px-3 pt-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#F2B8CB]">
             {group.section}
           </p>
         ) : (

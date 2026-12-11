@@ -78,19 +78,19 @@ export function AdminThreatForecastPage() {
                   layout="vertical"
                   margin={{ top: 6, right: 16, left: 10, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
-                  <XAxis type="number" allowDecimals={false} stroke="#8E7B84" fontSize={11} />
-                  <YAxis type="category" dataKey="pattern" width={160} stroke="#C4B4BC" fontSize={10} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                  <XAxis type="number" allowDecimals={false} stroke="var(--text-muted)" fontSize={11} />
+                  <YAxis type="category" dataKey="pattern" width={140} stroke="var(--text-secondary)" fontSize={10} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#130B10',
-                      borderColor: 'rgba(190,18,60,0.45)',
+                      backgroundColor: 'var(--surface-card)',
+                      borderColor: 'var(--border-strong)',
                       borderRadius: 8,
-                      color: '#F8F4F6',
+                      color: 'var(--text-primary)',
                       fontSize: 12,
                     }}
                   />
-                  <Bar dataKey="occurrences" name="Observed Count" fill="#BE123C" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="occurrences" name="Observed Count" fill="var(--emerald)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

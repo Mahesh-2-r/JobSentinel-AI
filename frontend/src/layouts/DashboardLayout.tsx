@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
 import { DashboardHeader } from '@/components/layout/DashboardHeader';
@@ -35,6 +35,21 @@ export function DashboardLayout({
   const [collapsed, setCollapsed] = useState<boolean>(readInitialCollapsed);
   const isAdmin = role === 'admin';
 
+  // Sync admin theme class to <html> so portaled modals, sheets, and dropdowns
+  // inherit the active Admin Light/Dark wine-red palette consistently.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (isAdmin) {
+      root.classList.add('admin-command-theme');
+      return () => {
+        root.classList.remove('admin-command-theme');
+      };
+    }
+    root.classList.remove('admin-command-theme');
+    return undefined;
+  }, [isAdmin]);
+
   const handleToggleCollapse = () => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -50,7 +65,7 @@ export function DashboardLayout({
   const mainShell = (
     <main
       className={cn(
-        'flex-1 w-full mx-auto px-4 py-6 sm:px-6 sm:py-7 lg:px-8 min-w-0',
+        'flex-1 w-full mx-auto px-4 py-5 sm:px-6 sm:py-7 lg:px-8 min-w-0',
         isAdmin ? 'max-w-[1440px]' : 'max-w-7xl'
       )}
     >
@@ -61,7 +76,7 @@ export function DashboardLayout({
   return (
     <div
       className={cn(
-        'min-h-screen flex bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom',
+        'min-h-screen flex bg-[var(--surface-bg)] text-[var(--text-primary)] overflow-x-clip safe-area-inset-bottom transition-colors duration-300',
         isAdmin && 'admin-command-theme admin-command-grid'
       )}
     >

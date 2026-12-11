@@ -56,8 +56,8 @@ export function CommandSectionHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
       <div className="space-y-1 min-w-0">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#FB7185]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#9F1239] dark:text-[#FB7185]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#BE123C] dark:bg-[#E11D48]" aria-hidden="true" />
           {eyebrow}
         </span>
         <h2 className="font-display text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl">
@@ -66,7 +66,7 @@ export function CommandSectionHeader({
         <p className="text-xs text-[var(--text-secondary)] max-w-2xl">{description}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full sm:w-auto flex-wrap items-center gap-2">
         {actions}
         {onRefresh && (
           <Button
@@ -100,15 +100,15 @@ export function IntelStatCard({
 }) {
   const iconTone =
     tone === 'emerald'
-      ? 'text-[#10B981] border-[#10B981]/30 bg-[#10B981]/10'
+      ? 'text-[var(--status-low)] border-[var(--status-low-border)] bg-[var(--status-low-bg)]'
       : tone === 'amber'
-        ? 'text-[#F59E0B] border-[#F59E0B]/30 bg-[#F59E0B]/10'
+        ? 'text-[var(--status-medium)] border-[var(--status-medium-border)] bg-[var(--status-medium-bg)]'
         : tone === 'crimson'
-          ? 'text-[#FB7185] border-[#E11D48]/35 bg-[#E11D48]/12'
-          : 'text-[#F43F5E] border-[var(--border-subtle)] bg-[var(--surface-subtle)]';
+          ? 'text-[var(--status-high)] border-[var(--status-high-border)] bg-[var(--status-high-bg)]'
+          : 'text-[var(--emerald)] border-[var(--border-subtle)] bg-[var(--surface-subtle)]';
 
   return (
-    <Card className="p-4 flex items-center justify-between gap-3 hover:border-[var(--border-strong)] transition-colors">
+    <Card interactive className="p-4 flex items-center justify-between gap-3">
       <div className="min-w-0">
         <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           {label}

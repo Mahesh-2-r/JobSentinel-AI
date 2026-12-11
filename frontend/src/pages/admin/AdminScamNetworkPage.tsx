@@ -17,6 +17,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { useTheme } from '@/context/ThemeContext';
 import {
   CommandSectionHeader,
   DataOriginBadge,
@@ -30,6 +31,8 @@ import {
 } from '@/services/adminIntel.service';
 
 export function AdminScamNetworkPage() {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const [network, setNetwork] = useState<ScamNetworkResponseDTO | null>(null);
   const [relFilter, setRelFilter] = useState<string>('all');
   const [selectedNode, setSelectedNode] = useState<NetworkNodeDTO | null>(null);
@@ -95,8 +98,8 @@ export function AdminScamNetworkPage() {
           label: `${n.label}\n[${n.node_type.replace(/_/g, ' ')}]`,
         },
         style: {
-          background: '#160B10',
-          color: '#F8F4F6',
+          background: isDark ? '#160B10' : '#FFFFFF',
+          color: isDark ? '#F8F4F6' : '#1F0B12',
           border: `1.5px solid ${borderColor}`,
           borderRadius: 10,
           padding: '8px 10px',
@@ -110,10 +113,16 @@ export function AdminScamNetworkPage() {
     const edges: Edge[] = network.edges.map((e) => {
       const color =
         e.verification_status === 'confirmed'
-          ? '#FB7185'
+          ? isDark
+            ? '#FB7185'
+            : '#BE123C'
           : e.verification_status === 'suspected'
-            ? '#F59E0B'
-            : '#8E7B84';
+            ? isDark
+              ? '#F59E0B'
+              : '#D97706'
+            : isDark
+              ? '#8E7B84'
+              : '#7C5C68';
       return {
         id: e.id,
         source: e.source,
@@ -122,13 +131,13 @@ export function AdminScamNetworkPage() {
         animated: e.verification_status === 'suspected',
         markerEnd: { type: MarkerType.ArrowClosed, color },
         style: { stroke: color, strokeWidth: 1.8 },
-        labelStyle: { fill: '#C4B4BC', fontSize: 10 },
-        labelBgStyle: { fill: '#130B10', fillOpacity: 0.9 },
+        labelStyle: { fill: isDark ? '#C4B4BC' : '#583B46', fontSize: 10 },
+        labelBgStyle: { fill: isDark ? '#130B10' : '#FFFFFF', fillOpacity: 0.92 },
       };
     });
 
     return { flowNodes: nodes, flowEdges: edges };
-  }, [network]);
+  }, [network, isDark]);
 
   const handleSaveEdge = async () => {
     if (!selectedEdge) return;
@@ -187,16 +196,17 @@ export function AdminScamNetworkPage() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Interactive Graph Canvas */}
           <Card className="lg:col-span-8 p-2 overflow-hidden">
-            <div className="h-[500px] w-full rounded-lg bg-[#090407]">
+            <div className="h-[440px] sm:h-[500px] w-full rounded-lg bg-[var(--surface-subtle)] dark:bg-[#090407]">
               {flowNodes.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-xs text-[var(--text-muted)]">
                   {loading ? 'Loading entity relationship graph...' : 'No correlated entities match the current filter.'}
                 </div>
               ) : (
                 <ReactFlow
-                  key={`${relFilter}-${flowNodes.length}-${flowEdges.length}`}
+                  key={`${relFilter}-${flowNodes.length}-${flowEdges.length}-${theme}`}
                   nodes={flowNodes}
                   edges={flowEdges}
+                  style={{ backgroundColor: isDark ? '#090407' : '#F6EFF2' }}
                   fitView
                   fitViewOptions={{ padding: 0.2 }}
                   minZoom={0.35}
@@ -215,7 +225,13 @@ export function AdminScamNetworkPage() {
                     }
                   }}
                 >
-                  <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="rgba(220,38,69,0.28)" />
+                  <Background
+                    variant={BackgroundVariant.Dots}
+                    gap={18}
+                    size={1}
+                    bgColor={isDark ? '#090407' : '#F6EFF2'}
+                    color={isDark ? 'rgba(220,38,69,0.28)' : 'rgba(159,18,57,0.22)'}
+                  />
                   <Controls />
                 </ReactFlow>
               )}

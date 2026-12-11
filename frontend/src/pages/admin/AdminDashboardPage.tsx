@@ -266,15 +266,15 @@ export function AdminDashboardPage() {
                   data={data?.threat_activity_series || []}
                   margin={{ top: 10, right: 12, left: -16, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
-                  <XAxis dataKey="day" stroke="#8E7B84" fontSize={11} />
-                  <YAxis allowDecimals={false} stroke="#8E7B84" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                  <XAxis dataKey="day" stroke="var(--text-muted)" fontSize={11} />
+                  <YAxis allowDecimals={false} stroke="var(--text-muted)" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#130B10',
-                      borderColor: 'rgba(190,18,60,0.45)',
+                      backgroundColor: 'var(--surface-card)',
+                      borderColor: 'var(--border-strong)',
                       borderRadius: 8,
-                      color: '#F8F4F6',
+                      color: 'var(--text-primary)',
                       fontSize: 12,
                     }}
                   />
@@ -282,16 +282,16 @@ export function AdminDashboardPage() {
                     type="monotone"
                     dataKey="suspicious"
                     name="Suspicious"
-                    stroke="#FB7185"
-                    fill="rgba(225,29,72,0.22)"
+                    stroke="var(--status-high)"
+                    fill="var(--status-high-bg)"
                     strokeWidth={2}
                   />
                   <Area
                     type="monotone"
                     dataKey="genuine"
                     name="Legitimate"
-                    stroke="#10B981"
-                    fill="rgba(16,185,129,0.18)"
+                    stroke="var(--status-low)"
+                    fill="var(--status-low-bg)"
                     strokeWidth={2}
                   />
                 </AreaChart>
@@ -323,19 +323,19 @@ export function AdminDashboardPage() {
                   layout="vertical"
                   margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
-                  <XAxis type="number" allowDecimals={false} stroke="#8E7B84" fontSize={11} />
-                  <YAxis type="category" dataKey="category" width={120} stroke="#C4B4BC" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                  <XAxis type="number" allowDecimals={false} stroke="var(--text-muted)" fontSize={11} />
+                  <YAxis type="category" dataKey="category" width={120} stroke="var(--text-secondary)" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#130B10',
-                      borderColor: 'rgba(190,18,60,0.45)',
+                      backgroundColor: 'var(--surface-card)',
+                      borderColor: 'var(--border-strong)',
                       borderRadius: 8,
-                      color: '#F8F4F6',
+                      color: 'var(--text-primary)',
                       fontSize: 12,
                     }}
                   />
-                  <Bar dataKey="count" name="Signals" fill="#BE123C" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" name="Signals" fill="var(--emerald)" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

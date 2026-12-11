@@ -201,20 +201,20 @@ export function AdminThreatMapPage() {
               <div className="h-[240px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={clusters} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(190,18,60,0.18)" />
-                    <XAxis dataKey="region" stroke="#8E7B84" fontSize={10} />
-                    <YAxis allowDecimals={false} stroke="#8E7B84" fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
+                    <XAxis dataKey="region" stroke="var(--text-muted)" fontSize={10} />
+                    <YAxis allowDecimals={false} stroke="var(--text-muted)" fontSize={11} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#130B10',
-                        borderColor: 'rgba(190,18,60,0.45)',
+                        backgroundColor: 'var(--surface-card)',
+                        borderColor: 'var(--border-strong)',
                         borderRadius: 8,
-                        color: '#F8F4F6',
+                        color: 'var(--text-primary)',
                         fontSize: 12,
                       }}
                     />
-                    <Bar dataKey="liveScans" name="Live Scans" stackId="a" fill="#10B981" />
-                    <Bar dataKey="demoSignals" name="Demo Baseline" stackId="a" fill="#BE123C" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="liveScans" name="Live Scans" stackId="a" fill="var(--status-low)" />
+                    <Bar dataKey="demoSignals" name="Demo Baseline" stackId="a" fill="var(--emerald)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
