@@ -1,0 +1,205 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import { cacheScanResult } from '@/services/job.service';
+import {
+  loadInitialHistoryScans,
+  removeScanFromStorage,
+  syncHistoryFromBackend,
+} from '@/services/history.service';
+import {
+  deleteReportFromLocal,
+  fetchReportsList,
+  loadLocalReports,
+  submitScamReport,
+  updateScamReportStatus,
+  type CreateScamReportInput,
+} from '@/services/reports.service';
+import type { AnalysisResult } from '@/types/analysis.types';
+import type { ReportStatus, ScamReport } from '@/types/report.types';
+
+const SAVED_IDS_KEY = 'jobsentinel_saved_ids_v1';
+
+function readSavedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(SAVED_IDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+interface ScanStats {
+  total: number;
+  low: number;
+  medium: number;
+  high: number;
+}
+
+interface AnalysisContextValue {
+  scans: AnalysisResult[];
+  savedIds: string[];
+  reports: ScamReport[];
+  stats: ScanStats;
+  recordScan: (result: AnalysisResult) => void;
+  deleteScan: (id: string) => void;
+  toggleSaveResult: (id: string) => boolean;
+  isResultSaved: (id: string) => boolean;
+  getScanById: (id: string) => AnalysisResult | null;
+  submitReport: (input: CreateScamReportInput) => Promise<ScamReport>;
+  updateReportStatus: (id: string, nextStatus: ReportStatus) => void;
+  deleteReport: (id: string) => void;
+}
+
+const AnalysisContext = createContext<AnalysisContextValue | null>(null);
+
+export function AnalysisProvider({ children }: { children: ReactNode }) {
+  const [scans, setScans] = useState<AnalysisResult[]>(() => loadInitialHistoryScans());
+  const [savedIds, setSavedIds] = useState<string[]>(() => readSavedIds());
+  const [reports, setReports] = useState<ScamReport[]>(() => loadLocalReports());
+
+  useEffect(() => {
+    let active = true;
+    syncHistoryFromBackend(scans)
+      .then((merged) => {
+        if (active && merged.length !== scans.length) {
+          setScans(merged);
+        }
+      })
+      .catch(() => {
+        // Keep local cache when backend history is offline
+      });
+    fetchReportsList()
+      .then((remoteReports) => {
+        if (active && remoteReports.length > 0) {
+          setReports(remoteReports);
+        }
+      })
+      .catch(() => {
+        // Keep local reports when backend is offline
+      });
+    return () => {
+      active = false;
+    };
+    // Run sync once on provider mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SAVED_IDS_KEY, JSON.stringify(savedIds));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [savedIds]);
+
+  const recordScan = useCallback((result: AnalysisResult) => {
+    cacheScanResult(result);
+    setScans((prev) => [result, ...prev.filter((item) => item.id !== result.id)]);
+  }, []);
+
+  const deleteScan = useCallback((id: string) => {
+    setScans((prev) => removeScanFromStorage(id, prev));
+    setSavedIds((prev) => prev.filter((savedId) => savedId !== id));
+  }, []);
+
+  const toggleSaveResult = useCallback((id: string): boolean => {
+    let savedNow = false;
+    setSavedIds((prev) => {
+      if (prev.includes(id)) {
+        savedNow = false;
+        return prev.filter((item) => item !== id);
+      }
+      savedNow = true;
+      return [id, ...prev];
+    });
+    return savedNow;
+  }, []);
+
+  const isResultSaved = useCallback(
+    (id: string) => savedIds.includes(id),
+    [savedIds]
+  );
+
+  const getScanById = useCallback(
+    (id: string) => scans.find((s) => s.id === id) || null,
+    [scans]
+  );
+
+  const submitReport = useCallback(async (input: CreateScamReportInput) => {
+    const created = await submitScamReport(input, 'student');
+    setReports((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+    return created;
+  }, []);
+
+  const deleteReport = useCallback((id: string) => {
+    const next = deleteReportFromLocal(id);
+    setReports(next);
+  }, []);
+
+  const updateReportStatus = useCallback((id: string, nextStatus: ReportStatus) => {
+    const next = updateScamReportStatus(id, nextStatus);
+    setReports(next);
+  }, []);
+
+  const stats = useMemo<ScanStats>(() => {
+    let low = 0;
+    let medium = 0;
+    let high = 0;
+    for (const s of scans) {
+      if (s.riskLevel === 'High') high += 1;
+      else if (s.riskLevel === 'Medium') medium += 1;
+      else low += 1;
+    }
+    return { total: scans.length, low, medium, high };
+  }, [scans]);
+
+  const value = useMemo(
+    () => ({
+      scans,
+      savedIds,
+      reports,
+      stats,
+      recordScan,
+      deleteScan,
+      toggleSaveResult,
+      isResultSaved,
+      getScanById,
+      submitReport,
+      updateReportStatus,
+      deleteReport,
+    }),
+    [
+      scans,
+      savedIds,
+      reports,
+      stats,
+      recordScan,
+      deleteScan,
+      toggleSaveResult,
+      isResultSaved,
+      getScanById,
+      submitReport,
+      updateReportStatus,
+      deleteReport,
+    ]
+  );
+
+  return <AnalysisContext.Provider value={value}>{children}</AnalysisContext.Provider>;
+}
+
+export function useAnalysisContext(): AnalysisContextValue {
+  const ctx = useContext(AnalysisContext);
+  if (!ctx) {
+    throw new Error('useAnalysisContext must be used inside AnalysisProvider');
+  }
+  return ctx;
+}

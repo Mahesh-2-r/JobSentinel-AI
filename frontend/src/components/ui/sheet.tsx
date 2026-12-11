@@ -24,7 +24,7 @@ type SheetOverlayProps = SheetOverlayPrimitiveProps;
 function SheetOverlay({ className, ...props }: SheetOverlayProps) {
   return (
     <SheetOverlayPrimitive
-      className={cn('fixed inset-0 z-50 bg-black/50', className)}
+      className={cn('fixed inset-0 z-50 bg-[#101B36]/60', className)}
       {...props}
     />
   );
@@ -205,15 +205,15 @@ function SheetOverlayPrimitive({
 }: SheetOverlayPrimitiveProps) {
   return (
     <SheetPrime.Overlay asChild forceMount>
-      <motion.div
-        key="sheet-overlay"
-        data-slot="sheet-overlay"
-        initial={{ opacity: 0, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, filter: 'blur(0px)' }}
-        exit={{ opacity: 0, filter: 'blur(4px)' }}
-        transition={transition}
-        {...props}
-      />
+        <motion.div
+          key="sheet-overlay"
+          data-slot="sheet-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={transition}
+          {...props}
+        />
     </SheetPrime.Overlay>
   );
 }
@@ -227,7 +227,7 @@ type SheetContentPrimitiveProps = React.ComponentProps<typeof SheetPrime.Content
 
 function SheetContentPrimitive({
   side = 'right',
-  transition = { type: 'spring', stiffness: 150, damping: 22 },
+  transition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
   style,
   children,
   ...props

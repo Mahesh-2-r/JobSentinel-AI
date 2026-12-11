@@ -26,45 +26,48 @@ function DialogClose(props: DialogCloseProps) {
 
 type DialogOverlayProps = DialogOverlayPrimitiveProps;
 
-const DialogOverlay = React.forwardRef<HTMLDivElement, DialogOverlayProps>(
-  ({ className, ...props }, ref) => (
+function DialogOverlay({ className, ...props }: DialogOverlayProps) {
+  return (
     <DialogOverlayPrimitive
-      ref={ref}
-      className={cn('fixed inset-0 z-50 bg-black/50', className)}
+      className={cn('fixed inset-0 z-50 bg-[#101B36]/60', className)}
       {...props}
     />
-  ),
-);
-DialogOverlay.displayName = 'DialogOverlay';
+  );
+}
 
 type DialogContentProps = DialogContentPrimitiveProps & {
   showCloseButton?: boolean;
 };
 
-const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, showCloseButton = true, ...props }, ref) => (
+function DialogContent({
+  className,
+  children,
+  showCloseButton = true,
+  ...props
+}: DialogContentProps) {
+  return (
     <DialogPortalPrimitive>
       <DialogOverlay />
-      <DialogContentPrimitive
-        ref={ref}
-        className={cn(
-          'bg-background fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogClosePrimitive className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogClosePrimitive>
-        )}
-      </DialogContentPrimitive>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+        <DialogContentPrimitive
+          className={cn(
+            'pointer-events-auto relative bg-background grid w-full max-w-lg gap-4 rounded-2xl border p-6 shadow-2xl focus:outline-none',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+          {showCloseButton && (
+            <DialogClosePrimitive className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4">
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </DialogClosePrimitive>
+          )}
+        </DialogContentPrimitive>
+      </div>
     </DialogPortalPrimitive>
-  ),
-);
-DialogContent.displayName = 'DialogContent';
+  );
+}
 
 type DialogHeaderProps = DialogHeaderPrimitiveProps;
 
@@ -132,6 +135,8 @@ export {
   type DialogDescriptionProps,
 };
 
+
+
 type DialogContextType = {
   isOpen: boolean;
   setIsOpen: DialogProps['onOpenChange'];
@@ -193,22 +198,23 @@ type DialogOverlayPrimitiveProps = Omit<
 > &
   HTMLMotionProps<'div'>;
 
-const DialogOverlayPrimitive = React.forwardRef<HTMLDivElement, DialogOverlayPrimitiveProps>(
-  ({ transition = { duration: 0.2, ease: 'easeInOut' }, ...props }, ref) => (
+function DialogOverlayPrimitive({
+  transition = { duration: 0.16, ease: 'easeOut' },
+  ...props
+}: DialogOverlayProps) {
+  return (
     <DialogPrime.Overlay data-slot="dialog-overlay" asChild forceMount>
       <motion.div
-        ref={ref}
         key="dialog-overlay"
-        initial={{ opacity: 0, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, filter: 'blur(0px)' }}
-        exit={{ opacity: 0, filter: 'blur(4px)' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
         transition={transition}
         {...props}
       />
     </DialogPrime.Overlay>
-  ),
-);
-DialogOverlayPrimitive.displayName = 'DialogOverlayPrimitive';
+  );
+}
 
 type DialogFlipDirection = 'top' | 'bottom' | 'left' | 'right';
 
@@ -220,62 +226,38 @@ type DialogContentPrimitiveProps = Omit<
     from?: DialogFlipDirection;
   };
 
-const DialogContentPrimitive = React.forwardRef<HTMLDivElement, DialogContentPrimitiveProps>(
-  (
-    {
-      from = 'top',
-      onOpenAutoFocus,
-      onCloseAutoFocus,
-      onEscapeKeyDown,
-      onPointerDownOutside,
-      onInteractOutside,
-      transition = { type: 'spring', stiffness: 150, damping: 25 },
-      ...props
-    },
-    ref,
-  ) => {
-    const initialRotation =
-      from === 'bottom' || from === 'left' ? '20deg' : '-20deg';
-    const isVertical = from === 'top' || from === 'bottom';
-    const rotateAxis = isVertical ? 'rotateX' : 'rotateY';
-
-    return (
-      <DialogPrime.Content
-        asChild
-        forceMount
-        onOpenAutoFocus={onOpenAutoFocus}
-        onCloseAutoFocus={onCloseAutoFocus}
-        onEscapeKeyDown={onEscapeKeyDown}
-        onPointerDownOutside={onPointerDownOutside}
-        onInteractOutside={onInteractOutside}
-      >
-        <motion.div
-          ref={ref}
-          key="dialog-content"
-          data-slot="dialog-content"
-          initial={{
-            opacity: 0,
-            filter: 'blur(4px)',
-            transform: `perspective(500px) ${rotateAxis}(${initialRotation}) scale(0.8)`,
-          }}
-          animate={{
-            opacity: 1,
-            filter: 'blur(0px)',
-            transform: `perspective(500px) ${rotateAxis}(0deg) scale(1)`,
-          }}
-          exit={{
-            opacity: 0,
-            filter: 'blur(4px)',
-            transform: `perspective(500px) ${rotateAxis}(${initialRotation}) scale(0.8)`,
-          }}
-          transition={transition}
-          {...props}
-        />
-      </DialogPrime.Content>
-    );
-  },
-);
-DialogContentPrimitive.displayName = 'DialogContentPrimitive';
+function DialogContentPrimitive({
+  from: _from = 'top',
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  onEscapeKeyDown,
+  onPointerDownOutside,
+  onInteractOutside,
+  transition = { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
+  ...props
+}: DialogContentPrimitiveProps) {
+  return (
+    <DialogPrime.Content
+      asChild
+      forceMount
+      onOpenAutoFocus={onOpenAutoFocus}
+      onCloseAutoFocus={onCloseAutoFocus}
+      onEscapeKeyDown={onEscapeKeyDown}
+      onPointerDownOutside={onPointerDownOutside}
+      onInteractOutside={onInteractOutside}
+    >
+      <motion.div
+        key="dialog-content"
+        data-slot="dialog-content"
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={transition}
+        {...props}
+      />
+    </DialogPrime.Content>
+  );
+}
 
 type DialogClosePrimitiveProps = React.ComponentProps<typeof DialogPrime.Close>;
 
@@ -311,6 +293,8 @@ function DialogDescriptionPrimitive(props: DialogDescriptionPrimitiveProps) {
   );
 }
 
+
+
 interface CommonControlledStateProps<T> {
   value?: T;
   defaultValue?: T;
@@ -342,6 +326,7 @@ export function useControlledState<T, Rest extends any[] = []>(
 
   return [state, setState] as const;
 }
+
 
 function getStrictContext<T>(
   name?: string,

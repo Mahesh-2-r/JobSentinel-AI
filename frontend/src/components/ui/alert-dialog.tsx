@@ -23,7 +23,7 @@ type AlertDialogOverlayProps = AlertDialogOverlayPrimitiveProps;
 function AlertDialogOverlay({ className, ...props }: AlertDialogOverlayProps) {
   return (
     <AlertDialogOverlayPrimitive
-      className={cn('fixed inset-0 z-50 bg-black/50', className)}
+      className={cn('fixed inset-0 z-50 bg-[#101B36]/60', className)}
       {...props}
     />
   );
@@ -35,13 +35,15 @@ function AlertDialogContent({ className, ...props }: AlertDialogContentProps) {
   return (
     <AlertDialogPortalPrimitive>
       <AlertDialogOverlay />
-      <AlertDialogContentPrimitive
-        className={cn(
-          'bg-background fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg sm:max-w-lg',
-          className,
-        )}
-        {...props}
-      />
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+        <AlertDialogContentPrimitive
+          className={cn(
+            'pointer-events-auto relative bg-background grid w-full max-w-md gap-4 rounded-2xl border p-6 shadow-2xl focus:outline-none',
+            className,
+          )}
+          {...props}
+        />
+      </div>
     </AlertDialogPortalPrimitive>
   );
 }
@@ -146,7 +148,7 @@ export {
 };
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[box-shadow,_color,_background-color,_border-color,_outline-color,_text-decoration-color,_fill,_stroke] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,border-color,opacity] duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -247,7 +249,7 @@ type AlertDialogOverlayPrimitiveProps = Omit<
   HTMLMotionProps<'div'>;
 
 function AlertDialogOverlayPrimitive({
-  transition = { duration: 0.2, ease: 'easeInOut' },
+  transition = { duration: 0.16, ease: 'easeOut' },
   ...props
 }: AlertDialogOverlayPrimitiveProps) {
   return (
@@ -258,9 +260,9 @@ function AlertDialogOverlayPrimitive({
     >
       <motion.div
         key="alert-dialog-overlay"
-        initial={{ opacity: 0, filter: 'blur(4px)' }}
-        animate={{ opacity: 1, filter: 'blur(0px)' }}
-        exit={{ opacity: 0, filter: 'blur(4px)' }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
         transition={transition}
         {...props}
       />
@@ -279,20 +281,16 @@ type AlertDialogContentPrimitiveProps = Omit<
   };
 
 function AlertDialogContentPrimitive({
-  from = 'top',
+  from: _from = 'top',
   onOpenAutoFocus,
   onCloseAutoFocus,
   onEscapeKeyDown,
-  transition = { type: 'spring', stiffness: 150, damping: 25 },
+  transition = { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
   ...props
 }: AlertDialogContentPrimitiveProps) {
-  const initialRotation =
-    from === 'bottom' || from === 'left' ? '20deg' : '-20deg';
-  const isVertical = from === 'top' || from === 'bottom';
-  const rotateAxis = isVertical ? 'rotateX' : 'rotateY';
-
   return (
     <AlertDialogPrime.Content
+      asChild
       forceMount
       onOpenAutoFocus={onOpenAutoFocus}
       onCloseAutoFocus={onCloseAutoFocus}
@@ -301,21 +299,9 @@ function AlertDialogContentPrimitive({
       <motion.div
         key="alert-dialog-content"
         data-slot="alert-dialog-content"
-        initial={{
-          opacity: 0,
-          filter: 'blur(4px)',
-          transform: `perspective(500px) ${rotateAxis}(${initialRotation}) scale(0.8)`,
-        }}
-        animate={{
-          opacity: 1,
-          filter: 'blur(0px)',
-          transform: `perspective(500px) ${rotateAxis}(0deg) scale(1)`,
-        }}
-        exit={{
-          opacity: 0,
-          filter: 'blur(4px)',
-          transform: `perspective(500px) ${rotateAxis}(${initialRotation}) scale(0.8)`,
-        }}
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
         transition={transition}
         {...props}
       />

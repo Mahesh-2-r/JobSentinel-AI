@@ -3,37 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ScamShield AI — Your First Line of Defense Against Recruitment Fraud</title>
+    <title>JobSentinel AI — Detect Fake Jobs. Protect Your Future.</title>
     <meta
       name="description"
-      content="Verify job and internship opportunities with AI-powered fraud detection before sharing your information or applying."
+      content="JobSentinel AI helps students and job seekers identify fraudulent job postings, suspicious internships, and misleading recruitment opportunities before applying."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#EEE5D8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#121114" media="(prefers-color-scheme: dark)" />
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('scamshield_theme_v1') || 'system';
-          var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var resolved = pref === 'light' || pref === 'dark' ? pref : (systemDark ? 'dark' : 'light');
-          var root = document.documentElement;
-          root.classList.toggle('dark', resolved === 'dark');
-          root.dataset.theme = resolved;
-        } catch (e) {
-          document.documentElement.classList.add('dark');
-        }
+          var s = localStorage.getItem('jobsentinel_theme_v1');
+          var dark = s === 'dark' || (!s && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var r = document.documentElement;
+          if (dark) {
+            r.classList.add('dark');
+            r.style.colorScheme = 'dark';
+          } else {
+            r.style.colorScheme = 'light';
+          }
+        } catch (e) {}
       })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      />
+    </noscript>
   </head>
-  <body class="bg-background text-foreground antialiased selection:bg-[var(--brand-primary-soft)] selection:text-foreground">
+  <body class="bg-[var(--surface-bg)] text-[var(--text-primary)] antialiased selection:bg-[#315EF5]/20">
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

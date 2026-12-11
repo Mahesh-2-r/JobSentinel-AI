@@ -2,12 +2,20 @@
 
 import * as React from 'react';
 import { Progress as ProgressPrime } from 'radix-ui';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 
-type ProgressProps = ProgressPrimitiveProps;
+type ProgressProps = ProgressPrimitiveProps & {
+  indicatorClassName?: string;
+  indicatorStyle?: React.CSSProperties;
+};
 
-function Progress({ className, ...props }: ProgressProps) {
+function Progress({
+  className,
+  indicatorClassName,
+  indicatorStyle,
+  ...props
+}: ProgressProps) {
   return (
     <ProgressPrimitive
       className={cn(
@@ -16,14 +24,15 @@ function Progress({ className, ...props }: ProgressProps) {
       )}
       {...props}
     >
-      <ProgressIndicatorPrimitive className="bg-primary rounded-full h-full w-full flex-1" />
+      <ProgressIndicatorPrimitive
+        className={cn('bg-primary rounded-full h-full w-full flex-1', indicatorClassName)}
+        style={indicatorStyle}
+      />
     </ProgressPrimitive>
   );
 }
 
 export { Progress, type ProgressProps };
-
-
 
 type ProgressContextType = {
   value: number;
@@ -44,21 +53,22 @@ function ProgressPrimitive(props: ProgressPrimitiveProps) {
 
 const MotionProgressIndicator = motion.create(ProgressPrime.Indicator);
 
-type ProgressIndicatorProps = React.ComponentProps<
-  typeof MotionProgressIndicator
->;
+type ProgressIndicatorProps = React.ComponentProps<typeof MotionProgressIndicator>;
 
 function ProgressIndicatorPrimitive({
-  transition = { type: 'spring', stiffness: 100, damping: 30 },
+  transition = { duration: 0.45, ease: 'easeOut' },
   ...props
 }: ProgressIndicatorProps) {
   const { value } = useProgress();
+  const prefersReduced = useReducedMotion();
+  const clamped = Math.max(0, Math.min(100, value || 0));
 
   return (
     <MotionProgressIndicator
       data-slot="progress-indicator"
-      animate={{ x: `-${100 - (value || 0)}%` }}
-      transition={transition}
+      initial={{ x: prefersReduced ? `-${100 - clamped}%` : '-100%' }}
+      animate={{ x: `-${100 - clamped}%` }}
+      transition={prefersReduced ? { duration: 0 } : transition}
       {...props}
     />
   );
