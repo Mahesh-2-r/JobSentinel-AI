@@ -270,7 +270,7 @@ def test_rescan_preserves_original_record_and_isolates_user_history() -> None:
         assert second["parent_analysis_id"] == first_id
         assert second["risk_level"] == "High"
         assert any(
-            item["category"] == "Financial Recruitment Fraud"
+            item["category"] == "Financial recruitment fraud"
             for item in second["scam_evidence"]["items"]
         )
 

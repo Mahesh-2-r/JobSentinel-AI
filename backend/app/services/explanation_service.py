@@ -307,24 +307,28 @@ class ExplanationService:
         explainability: ExplainabilityResult,
     ) -> str:
         mode_label = (
-            "heuristic demo fallback analyzer (no trained ML model loaded)"
+            "heuristic rule analyzer (no trained ML model loaded)"
             if prediction_result.is_demo_fallback
-            else f"ML model '{prediction_result.model_name}' combined with heuristic risk checks"
+            else f"ML model '{prediction_result.model_name}' combined with deterministic evidence checks"
         )
+        actionable_indicators = [ind for ind in indicators if ind.score_impact > 0]
 
-        if not indicators:
+        if not actionable_indicators:
+            if indicators:
+                return (
+                    f"Assessed using the {mode_label} with an indicator index of {fraud_risk_score}/100. "
+                    "No suspicious fraud patterns were found, though omitted employer or compensation details "
+                    "limit independent verification."
+                )
             return (
-                f"Assessed as '{final_prediction.value}' with a fraud risk score of "
-                f"{fraud_risk_score}/100 using the {mode_label}. No suspicious recruitment "
-                "patterns were detected in the submitted text or metadata, though applicants "
-                "should still verify employer legitimacy independently."
+                f"Assessed as '{final_prediction.value}' using the {mode_label} (indicator index {fraud_risk_score}/100). "
+                "No suspicious recruitment patterns were detected in the submitted text or metadata, though "
+                "applicants should confirm employer details on official company channels."
             )
 
-        top_titles = "; ".join(ind.title for ind in indicators[:3])
+        top_titles = "; ".join(ind.title for ind in actionable_indicators[:3])
         return (
-            f"Assessed as '{final_prediction.value}' with a fraud risk score of "
-            f"{fraud_risk_score}/100 using the {mode_label}. Detected {len(indicators)} "
-            f"warning sign(s), led by: {top_titles}. Explainability method: "
-            f"{explainability.method}."
+            f"Assessed as '{final_prediction.value}' (indicator index {fraud_risk_score}/100, not a fraud probability) "
+            f"using the {mode_label}. Detected {len(actionable_indicators)} risk signal(s), led by: {top_titles}."
         )
 

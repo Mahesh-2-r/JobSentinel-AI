@@ -191,12 +191,6 @@ function mapBackendResponseToAnalysisResult(
       ? indicators.map((i) => `${i.title}: ${i.summary}`)
       : ['No obvious fraud patterns were detected in the submitted details.'];
 
-  const rawModelScore = dto.model_info?.raw_model_score;
-  const demoConfidence =
-    typeof rawModelScore === 'number'
-      ? Math.round(Math.max(rawModelScore, 1 - rawModelScore) * 100)
-      : Math.min(92, Math.max(58, dto.fraud_risk_score >= 60 ? 84 : 72));
-
   const normalizedSubmitted = normalizeSubmittedInput(
     dto.submitted_input as Record<string, unknown> | null | undefined,
     dto.job_title,
@@ -226,7 +220,6 @@ function mapBackendResponseToAnalysisResult(
     predictionLabel: dto.prediction,
     riskLevel,
     riskScore: dto.fraud_risk_score,
-    demoConfidence,
     explanation: dto.explanation,
     warningSigns,
     highlightedPhrases,

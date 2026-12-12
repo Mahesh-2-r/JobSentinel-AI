@@ -8,6 +8,8 @@ from app.core.config import Settings
 from app.db.repositories.report_repo import ReportRepository
 from app.schemas.analysis import (
     DataSourceRecord,
+    RecruiterCheckStatus,
+    RecruiterVerificationItem,
     RecruitmentTrustGraphResult,
     TrustGraphEdge,
     TrustGraphNode,
@@ -690,6 +692,22 @@ class RecruiterTrustGraphService:
                 "until checked via official company directories."
             )
 
+        verification_items = self._build_verification_items(
+            job=job,
+            now=now,
+            company_clean=company_clean,
+            is_generic_company=is_generic_company,
+            company_tokens=company_tokens,
+            website_url=website_url,
+            website_domain=website_domain,
+            website_status=website_status,
+            email_domain=email_domain,
+            email_status=email_status if job.recruiter_email and email_domain else "unverified",
+            app_url_domain=app_url_domain,
+            phone_matches=phone_matches,
+            matched_reports=matched_reports,
+        )
+
         return RecruitmentTrustGraphResult(
             summary=summary,
             nodes=nodes,
@@ -700,7 +718,267 @@ class RecruiterTrustGraphService:
             unverified_count=unverified_count,
             suspicious_count=suspicious_count,
             verification_checks=checks,
+            verification_items=verification_items,
         )
+
+    @staticmethod
+    def _build_verification_items(
+        *,
+        job: JobAnalysisRequest,
+        now: datetime,
+        company_clean: str,
+        is_generic_company: bool,
+        company_tokens: List[str],
+        website_url: Optional[str],
+        website_domain: Optional[str],
+        website_status: TrustVerificationState,
+        email_domain: Optional[str],
+        email_status: TrustVerificationState,
+        app_url_domain: Optional[str],
+        phone_matches: List[str],
+        matched_reports: List[Tuple[str, str, str]],
+    ) -> List[RecruiterVerificationItem]:
+        """Produce 4 concise, plain-language verification cards without fabricating certainty."""
+        # A. Company identity
+        if matched_reports:
+            company_item = RecruiterVerificationItem(
+                key="company_identity",
+                label="Company identity",
+                value=None if is_generic_company else company_clean,
+                status="Suspicious",
+                explanation="Submitted community scam reports match details listed for this employer.",
+                source_name="JobSentinel Community Scam Reports Store",
+                verified_at=now,
+            )
+        elif is_generic_company:
+            company_item = RecruiterVerificationItem(
+                key="company_identity",
+                label="Company identity",
+                value=None,
+                status="Not checked",
+                explanation="No specific company name was provided, so employer identity could not be checked.",
+                source_name="Submitted Job Posting",
+                verified_at=None,
+            )
+        elif website_status == "verified" and company_tokens:
+            company_item = RecruiterVerificationItem(
+                key="company_identity",
+                label="Company identity",
+                value=company_clean,
+                status="Consistent",
+                explanation="Listed website matches the employer name, though official company registration could not be confirmed.",
+                source_name="Public DNS & Domain Check",
+                verified_at=now,
+            )
+        else:
+            company_item = RecruiterVerificationItem(
+                key="company_identity",
+                label="Company identity",
+                value=company_clean,
+                status="Unverified",
+                explanation="Company registration could not be independently confirmed from public registries.",
+                source_name="Public Corporate Registry Check",
+                verified_at=now,
+            )
+
+        # B. Recruiter email
+        if not job.recruiter_email or not email_domain:
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=None,
+                status="Not checked",
+                explanation="No recruiter email address was provided.",
+                source_name="Submitted Job Posting",
+                verified_at=None,
+            )
+        elif email_domain in _DISPOSABLE_EMAIL_DOMAINS:
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Suspicious",
+                explanation=f"Recruiter email uses disposable provider '{email_domain}', which is incompatible with standard corporate hiring.",
+                source_name="Disposable Email Filter",
+                verified_at=now,
+            )
+        elif email_domain in _FREE_EMAIL_DOMAINS:
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Unverified",
+                explanation="Recruiter uses a personal email address. Corporate ownership could not be established.",
+                source_name="Email Domain Check",
+                verified_at=now,
+            )
+        elif email_domain in _ATS_EMAIL_DOMAINS:
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Consistent",
+                explanation=f"Recruiter email routes through recognized hiring platform '{email_domain}'.",
+                source_name="ATS Domain Registry",
+                verified_at=now,
+            )
+        elif email_status == "verified":
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Verified",
+                explanation=f"Recruiter email domain '{email_domain}' matches the corporate domain and passed DNS verification.",
+                source_name="Public DNS Inspection",
+                verified_at=now,
+            )
+        elif email_status == "consistent":
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Consistent",
+                explanation=f"Company website domain matches the recruiter email domain ('{email_domain}').",
+                source_name="Domain Consistency Analyzer",
+                verified_at=now,
+            )
+        elif email_status == "inconsistent":
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Suspicious",
+                explanation=f"Recruiter email domain '{email_domain}' differs from the stated company details; verify whether a staffing partner is authorized.",
+                source_name="Domain Consistency Analyzer",
+                verified_at=now,
+            )
+        else:
+            email_item = RecruiterVerificationItem(
+                key="recruiter_email",
+                label="Recruiter email",
+                value=job.recruiter_email,
+                status="Unverified",
+                explanation=f"Email domain '{email_domain}' could not be matched to a verified employer domain.",
+                source_name="Email Domain Check",
+                verified_at=now,
+            )
+
+        # C. Company website
+        if not website_url:
+            website_item = RecruiterVerificationItem(
+                key="company_website",
+                label="Company website",
+                value=None,
+                status="Not checked",
+                explanation="No company website URL was provided. Missing website details alone do not prove fraud.",
+                source_name="Submitted Job Posting",
+                verified_at=None,
+            )
+        elif website_status == "verified":
+            website_item = RecruiterVerificationItem(
+                key="company_website",
+                label="Company website",
+                value=website_url,
+                status="Verified",
+                explanation=f"Website domain '{website_domain}' resolves publicly and matches the stated employer name.",
+                source_name="Public Web & DNS Check",
+                verified_at=now,
+            )
+        elif website_status == "consistent":
+            website_item = RecruiterVerificationItem(
+                key="company_website",
+                label="Company website",
+                value=website_url,
+                status="Consistent",
+                explanation=f"Listed website domain '{website_domain}' aligns with the stated company name.",
+                source_name="Domain Consistency Analyzer",
+                verified_at=now,
+            )
+        elif website_status == "inconsistent":
+            website_item = RecruiterVerificationItem(
+                key="company_website",
+                label="Company website",
+                value=website_url,
+                status="Suspicious",
+                explanation=f"Listed website domain '{website_domain}' does not match the stated company name.",
+                source_name="Domain Consistency Analyzer",
+                verified_at=now,
+            )
+        else:
+            website_item = RecruiterVerificationItem(
+                key="company_website",
+                label="Company website",
+                value=website_url,
+                status="Unverified",
+                explanation=f"Listed website '{website_domain}' could not be independently confirmed online.",
+                source_name="Public Web Check",
+                verified_at=now,
+            )
+
+        # D. Contact and communication consistency
+        website_base = _base_registrable_domain(website_domain)
+        app_base = _base_registrable_domain(app_url_domain)
+        channel_val = (job.communication_channel or "").strip().lower()
+        contact_val = job.application_url or (phone_matches[0] if phone_matches else None) or (
+            job.communication_channel if channel_val else None
+        )
+
+        app_differs_from_site = bool(
+            website_base
+            and app_base
+            and app_base != website_base
+            and app_url_domain not in _ATS_EMAIL_DOMAINS
+        )
+
+        if matched_reports:
+            contact_status: RecruiterCheckStatus = "Suspicious"
+            contact_explanation = "Contact details match one or more community fraud reports on file."
+            contact_source = "JobSentinel Community Scam Reports Store"
+            contact_time: Optional[datetime] = now
+        elif app_url_domain and app_url_domain in _URL_SHORTENER_DOMAINS:
+            contact_status = "Suspicious"
+            contact_explanation = f"Application link uses a URL shortener ('{app_url_domain}') that hides the final destination."
+            contact_source = "URL Structural Analyzer"
+            contact_time = now
+        elif channel_val in {"whatsapp", "telegram", "signal", "whatsapp_telegram"}:
+            contact_status = "Suspicious"
+            contact_explanation = "Hiring communication relies on an informal messaging app rather than an official corporate portal."
+            contact_source = "Applicant Input / Channel Check"
+            contact_time = now
+        elif app_differs_from_site:
+            contact_status = "Suspicious"
+            contact_explanation = f"Application link domain '{app_url_domain}' differs from the listed company website '{website_domain}'."
+            contact_source = "Domain Consistency Analyzer"
+            contact_time = now
+        elif email_status in {"verified", "consistent"} and (
+            website_status in {"verified", "consistent"} or (app_url_domain in _ATS_EMAIL_DOMAINS) or not job.application_url
+        ):
+            contact_status = "Consistent"
+            contact_explanation = "Email domain, company domain, and application channel align without conflicting links."
+            contact_source = "Contact Consistency Analyzer"
+            contact_time = now
+        elif not contact_val and not job.recruiter_email:
+            contact_status = "Not checked"
+            contact_explanation = "No application link, phone number, or recruiter contact details were supplied to cross-check."
+            contact_source = "Submitted Job Posting"
+            contact_time = None
+        else:
+            contact_status = "Unverified"
+            contact_explanation = "Listed contact or phone details cannot be verified against an official company portal."
+            contact_source = "Contact Consistency Analyzer"
+            contact_time = now
+
+        contact_item = RecruiterVerificationItem(
+            key="contact_consistency",
+            label="Contact and communication consistency",
+            value=contact_val,
+            status=contact_status,
+            explanation=contact_explanation,
+            source_name=contact_source,
+            verified_at=contact_time,
+        )
+
+        return [company_item, email_item, website_item, contact_item]
 
     async def _find_matching_fraud_reports(
         self,

@@ -64,7 +64,7 @@ def test_02_unusually_high_salary_no_experience_required() -> None:
         assert data["salary_reality"]["status"] == "Unusually High"
         assert len(data["salary_reality"]["anomaly_indicators"]) >= 1
         cats = [item["category"] for item in data["scam_evidence"]["items"]]
-        assert "Salary Deception" in cats
+        assert "Misleading salary promises" in cats
 
 
 def test_03_upfront_registration_fee_detected() -> None:
@@ -84,7 +84,7 @@ def test_03_upfront_registration_fee_detected() -> None:
         assert data["prediction"] == "Potentially Fraudulent"
         assert data["scam_evidence"]["direct_evidence_count"] >= 1
         fee_items = [
-            i for i in data["scam_evidence"]["items"] if i["category"] == "Financial Recruitment Fraud"
+            i for i in data["scam_evidence"]["items"] if i["category"] == "Financial recruitment fraud"
         ]
         assert len(fee_items) >= 1
         assert any(i["severity"] == "Critical" for i in fee_items)
@@ -179,7 +179,7 @@ def test_07_premature_identity_document_request() -> None:
         res = client.post("/api/v1/analyze", json=payload)
         assert res.status_code == 200
         data = res.json()
-        id_items = [i for i in data["scam_evidence"]["items"] if i["category"] == "Identity Theft"]
+        id_items = [i for i in data["scam_evidence"]["items"] if i["category"] == "Identity theft"]
         assert len(id_items) >= 1
         assert any(i["signal_type"] == "direct_evidence" for i in id_items)
 
@@ -201,8 +201,10 @@ def test_08_fake_internship_with_training_fee() -> None:
         assert res.status_code == 200
         data = res.json()
         assert data["prediction"] == "Potentially Fraudulent"
-        intern_items = [i for i in data["scam_evidence"]["items"] if i["category"] == "Fake Internship"]
-        assert len(intern_items) >= 1
+        intern_items = [
+            i for i in data["scam_evidence"]["items"] if i["category"] == "Financial recruitment fraud"
+        ]
+        assert len(intern_items) == 1
         assert intern_items[0]["severity"] == "Critical"
 
 
@@ -265,4 +267,130 @@ def test_benchmarks_metadata_endpoint() -> None:
         body = res.json()
         assert body["benchmark_count"] >= 10
         assert "external_verification" in body
+
+
+def test_11_section8_legitimate_internship() -> None:
+    payload = {
+        "job_title": "Software Engineering Intern",
+        "company_name": "Kestrel Systems",
+        "company_website": "https://kestrelsyst.example.com",
+        "recruiter_email": "university-hiring@kestrelsyst.example.com",
+        "employment_type": "Internship",
+        "industry": "Technology",
+        "location": "Bengaluru, India",
+        "salary": "₹25,000 / month",
+        "salary_period": "monthly",
+        "asked_for_fee": "no",
+        "identity_docs_requested": "no",
+        "interview_conducted": "yes_technical",
+        "guaranteed_employment": "no",
+        "job_description": (
+            "6-month paid software engineering internship working on Python APIs and unit tests. "
+            "Candidates complete one coding assignment and two engineering interviews."
+        ),
+    }
+    with make_test_client() as client:
+        res = client.post("/api/v1/analyze", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["model_assessment"]["assessment_tier"] == "Low concern"
+        assert data["salary_reality"]["simple_assessment"] == "Within expected range"
+        assert data["scam_evidence"]["direct_evidence_count"] == 0
+        assert len(data["trust_graph"]["verification_items"]) == 4
+
+
+def test_12_section8_registration_fee_and_unrealistic_salary() -> None:
+    payload = {
+        "job_title": "Data Entry Operator",
+        "company_name": "QuickCash Careers",
+        "location": "Delhi, India",
+        "salary": "₹1,20,000 / month",
+        "salary_period": "monthly",
+        "experience_required": "No experience required",
+        "job_description": (
+            "Work from phone for simple typing work and earn ₹1,20,000 per month with no interview needed. "
+            "Candidates must pay a registration fee of ₹1,500 via UPI before receiving offer details."
+        ),
+    }
+    with make_test_client() as client:
+        res = client.post("/api/v1/analyze", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["model_assessment"]["assessment_tier"] == "High concern"
+        cats = {item["category"] for item in data["scam_evidence"]["items"]}
+        assert "Financial recruitment fraud" in cats
+        assert "Misleading salary promises" in cats
+
+
+def test_13_section8_personal_email_without_other_red_flags() -> None:
+    payload = {
+        "job_title": "Backend Software Engineer",
+        "company_name": "Banyan Studio",
+        "recruiter_email": "hiring.banyan@gmail.com",
+        "location": "Pune, India",
+        "salary": "₹60,000 / month",
+        "salary_period": "monthly",
+        "experience_required": "1 year",
+        "job_description": (
+            "Early-stage engineering studio seeking a Python/FastAPI developer. "
+            "Hiring involves portfolio review, pairing challenge, and founder chat."
+        ),
+    }
+    with make_test_client() as client:
+        res = client.post("/api/v1/analyze", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["model_assessment"]["assessment_tier"] == "Low concern"
+        assert data["scam_evidence"]["direct_evidence_count"] == 0
+        email_check = next(
+            item for item in data["trust_graph"]["verification_items"] if item["key"] == "recruiter_email"
+        )
+        assert email_check["status"] == "Unverified"
+        assert "personal email" in email_check["explanation"].lower()
+
+
+def test_14_section8_missing_company_and_salary_insufficient_info() -> None:
+    payload = {
+        "job_title": "Project Coordinator",
+        "job_description": "Coordinate team meetings, project schedules, and stakeholder notes.",
+    }
+    with make_test_client() as client:
+        res = client.post("/api/v1/analyze", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        assert data["fraud_risk_score"] == 0
+        assert data["model_assessment"]["assessment_tier"] == "Insufficient information"
+        assert data["model_assessment"]["is_insufficient_evidence"] is True
+        assert data["salary_reality"]["simple_assessment"] == "Insufficient market data"
+        assert data["scam_evidence"]["direct_evidence_count"] == 0
+        assert data["scam_evidence"]["suspicious_indicator_count"] == 0
+        assert data["scam_evidence"]["missing_info_count"] >= 2
+
+
+def test_15_section8_deduplicated_applicant_and_posting_fee_incident() -> None:
+    payload = {
+        "job_title": "Operations Trainee",
+        "company_name": "Vanguard Recruiters",
+        "employment_type": "Internship",
+        "location": "Mumbai, India",
+        "asked_for_fee": "yes",
+        "job_description": (
+            "Join our paid internship training program. Applicants must submit a mandatory "
+            "registration fee of ₹2,000 before training access."
+        ),
+    }
+    with make_test_client() as client:
+        res = client.post("/api/v1/analyze", json=payload)
+        assert res.status_code == 200
+        data = res.json()
+        fee_items = [
+            item
+            for item in data["scam_evidence"]["items"]
+            if item.get("incident_key") == "fee_request"
+        ]
+        assert len(fee_items) == 1
+        assert fee_items[0]["applicant_reported"] is True
+        assert "Job posting text & Applicant input" in (fee_items[0].get("source_summary") or "")
+        assert "posting_text_and_applicant_input" == fee_items[0]["detection_source"]
+
 

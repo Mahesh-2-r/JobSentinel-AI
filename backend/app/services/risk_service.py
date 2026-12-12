@@ -130,7 +130,7 @@ _TEXT_RULES: Tuple[_PatternRule, ...] = (
             "Legitimate employers and internship providers do not charge candidates "
             "registration, processing, training, or onboarding fees to apply or join."
         ),
-        score_impact=45.0,
+        score_impact=55.0,
         pattern=re.compile(
             r"\b(?:registration|application|processing|onboarding|training|certification|"
             r"verification|id\s*card|kit|joining)\s+(?:fee|fees|charge|charges|payment)\b"
@@ -147,7 +147,7 @@ _TEXT_RULES: Tuple[_PatternRule, ...] = (
             "Requests for a refundable security deposit, caution deposit, or laptop "
             "deposit prior to employment are a strong hallmark of recruitment scams."
         ),
-        score_impact=45.0,
+        score_impact=55.0,
         pattern=re.compile(
             r"\b(?:security|refundable|caution|equipment|laptop|asset)\s+deposit\b"
             r"|\bdeposit\s+(?:money|amount|fee)\s+(?:before|prior|for)\b",
@@ -163,7 +163,7 @@ _TEXT_RULES: Tuple[_PatternRule, ...] = (
             "Demanding upfront payments, wire transfers, gift cards, cryptocurrency, "
             "or purchasing equipment from a designated vendor is a common advance-fee scam."
         ),
-        score_impact=45.0,
+        score_impact=55.0,
         pattern=re.compile(
             r"\b(?:upfront\s+(?:payment|fee)|pay\s+in\s+advance|send\s+money|wire\s+transfer|"
             r"western\s+union|moneygram|gift\s*card|google\s+play\s+card|itunes\s+card|"
@@ -311,7 +311,7 @@ class RiskService:
                     ),
                     evidence=company_clean or "company_name not provided",
                     is_verified_fact=False,
-                    score_impact=10.0,
+                    score_impact=0.0,
                 )
             )
 
@@ -327,7 +327,7 @@ class RiskService:
         # 5b. Applicant-provided additional recruitment answers (structured checks)
         self._evaluate_structured_answers(job, indicators)
 
-        # 6. Compounding low-transparency signal (no email + no URL + no company)
+        # 6. Informational low-transparency signal (does not add risk score)
         if not company_clean and not job.recruiter_email and not job.application_url:
             indicators.append(
                 SuspiciousIndicator(
@@ -341,13 +341,58 @@ class RiskService:
                     ),
                     evidence="company_name, recruiter_email, and application_url all omitted",
                     is_verified_fact=False,
-                    score_impact=6.0,
+                    score_impact=0.0,
                 )
             )
 
-        raw_sum = sum(ind.score_impact for ind in indicators)
-        bounded_score = int(min(100, round(raw_sum)))
+        bounded_score = self._aggregate_clustered_score(indicators)
         return RiskAssessmentResult(risk_score=bounded_score, indicators=indicators)
+
+    @staticmethod
+    def _aggregate_clustered_score(indicators: List[SuspiciousIndicator]) -> int:
+        """Aggregate heuristic risk across distinct signal clusters without double-counting."""
+        clusters: dict[str, List[float]] = {}
+        for ind in indicators:
+            if ind.score_impact <= 0:
+                continue
+            code = ind.code
+            if code in {
+                "REGISTRATION_FEE_MENTION",
+                "SECURITY_DEPOSIT_MENTION",
+                "UPFRONT_PAYMENT_REQUEST",
+                "APPLICANT_REPORTED_FEE",
+            }:
+                cluster = "financial_fraud"
+            elif code in {"SENSITIVE_PII_UPFRONT", "APPLICANT_REPORTED_ID_DOCS"}:
+                cluster = "identity_theft"
+            elif code in {"SUSPICIOUS_RECRUITMENT_LANGUAGE", "APPLICANT_REPORTED_BYPASSED_SELECTION"}:
+                cluster = "selection_process"
+            elif code in {
+                "UNUSUAL_MESSAGING_CHANNEL",
+                "APPLICANT_REPORTED_MESSAGING_CHANNEL",
+                "INSECURE_HTTP_APPLICATION_URL",
+                "SHORTENED_APPLICATION_URL",
+            }:
+                cluster = "communication_and_links"
+            elif code in {"UNREALISTIC_SALARY_PROMISE", "UNREALISTIC_WFH_PROMISE"}:
+                cluster = "salary_claims"
+            elif code in {
+                "DISPOSABLE_RECRUITER_EMAIL",
+                "FREEMAIL_RECRUITER_EMAIL",
+                "EMAIL_COMPANY_DOMAIN_MISMATCH",
+            }:
+                cluster = "recruiter_email"
+            else:
+                cluster = f"other:{ind.category}"
+            clusters.setdefault(cluster, []).append(float(ind.score_impact))
+
+        total = 0.0
+        for impacts in clusters.values():
+            ordered = sorted(impacts, reverse=True)
+            primary = ordered[0]
+            secondary_total = sum(ordered[1:])
+            total += primary + min(12.0, secondary_total * 0.25)
+        return int(min(100, round(total)))
 
     @staticmethod
     def _evaluate_structured_answers(
@@ -483,7 +528,7 @@ class RiskService:
                     ),
                     evidence=job.recruiter_email,
                     is_verified_fact=False,
-                    score_impact=12.0,
+                    score_impact=8.0,
                 )
             )
             return
@@ -511,7 +556,7 @@ class RiskService:
                         ),
                         evidence=f"{job.recruiter_email} vs {job.company_name}",
                         is_verified_fact=False,
-                        score_impact=10.0,
+                        score_impact=8.0,
                     )
                 )
 

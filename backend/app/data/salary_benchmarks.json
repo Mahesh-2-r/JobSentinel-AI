@@ -2,6 +2,7 @@
   "metadata": {
     "dataset_version": "2025.1",
     "description": "Curated reference salary benchmarks compiled from public government occupational statistics and published compensation surveys. Figures represent base cash compensation.",
+    "methodology": "Matches role title, skills, experience tier, employment type, industry, and location currency against OEWS and regional pay percentiles (P25-P75 typical range, P90 upper plausible ceiling), normalizing monthly/annual/hourly units consistently.",
     "sources": [
       {
         "id": "bls_oews_2024",

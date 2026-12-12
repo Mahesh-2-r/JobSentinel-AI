@@ -163,6 +163,10 @@ class SalaryBenchmarkRange(BaseModel):
     collection_date: str
     source_name: str
     source_url: Optional[str] = None
+    methodology: Optional[str] = None
+    display_period_min: Optional[float] = None
+    display_period_max: Optional[float] = None
+    display_period_unit: Optional[str] = None
 
 
 class WorkingHoursCompensation(BaseModel):
@@ -171,12 +175,16 @@ class WorkingHoursCompensation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     stated_hours_per_week: Optional[float] = None
-    assumed_hours_per_week: float
+    assumed_hours_per_week: Optional[float] = None
     hours_source: str
+    is_hours_assumed: bool = False
+    hours_assumption_note: Optional[str] = None
     effective_hourly_min: Optional[float] = None
     effective_hourly_max: Optional[float] = None
     annualized_min: Optional[float] = None
     annualized_max: Optional[float] = None
+    fte_annualized_min: Optional[float] = None
+    fte_annualized_max: Optional[float] = None
     currency: Optional[str] = None
 
 
@@ -188,6 +196,13 @@ SalaryComparisonLabel = Literal[
     "Insufficient Benchmark Data",
 ]
 
+SimpleSalaryAssessmentLabel = Literal[
+    "Within expected range",
+    "Above expected range",
+    "Below expected range",
+    "Insufficient market data",
+]
+
 
 class SalaryRealityResult(BaseModel):
     """Module 1 output: salary parsing, market benchmark comparison, and anomaly notes."""
@@ -195,6 +210,11 @@ class SalaryRealityResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: SalaryComparisonLabel
+    simple_assessment: SimpleSalaryAssessmentLabel = "Insufficient market data"
+    certainty: Literal["high", "moderate", "low"] = "moderate"
+    short_explanation: Optional[str] = None
+    warning_signals: List[str] = Field(default_factory=list)
+    methodology: Optional[str] = None
     advertised_salary_raw: Optional[str] = None
     parsed_currency: Optional[str] = None
     parsed_period: Optional[str] = None
@@ -262,6 +282,34 @@ class TrustGraphEdge(BaseModel):
     source_name: str
 
 
+RecruiterCheckStatus = Literal[
+    "Verified",
+    "Consistent",
+    "Unverified",
+    "Suspicious",
+    "Not checked",
+]
+
+
+class RecruiterVerificationItem(BaseModel):
+    """Plain-language recruiter identity / domain / contact check for job seekers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: Literal[
+        "company_identity",
+        "recruiter_email",
+        "company_website",
+        "contact_consistency",
+    ]
+    label: str
+    value: Optional[str] = None
+    status: RecruiterCheckStatus
+    explanation: str
+    source_name: Optional[str] = None
+    verified_at: Optional[datetime] = None
+
+
 class RecruitmentTrustGraphResult(BaseModel):
     """Module 2 output: entity relationship graph and verification checks."""
 
@@ -276,6 +324,7 @@ class RecruitmentTrustGraphResult(BaseModel):
     unverified_count: int = 0
     suspicious_count: int = 0
     verification_checks: List[DataSourceRecord] = Field(default_factory=list)
+    verification_items: List[RecruiterVerificationItem] = Field(default_factory=list)
 
 
 EvidenceSeverity = Literal[
@@ -300,10 +349,13 @@ class EvidenceItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str
+    incident_key: Optional[str] = None
     category: str
     title: str
     matched_phrase: str
     source_field: str
+    source_summary: Optional[str] = None
+    applicant_reported: bool = False
     explanation: str
     severity: EvidenceSeverity
     detection_source: str
@@ -344,12 +396,23 @@ class RecommendedActionPlan(BaseModel):
     employer_verification_steps: List[str] = Field(default_factory=list)
 
 
+OverallAssessmentTier = Literal[
+    "Low concern",
+    "Moderate concern",
+    "High concern",
+    "Insufficient information",
+]
+
+
 class ModelAssessmentSummary(BaseModel):
     """Explicit separation between trained ML output and heuristic/evidence components."""
 
     model_config = ConfigDict(extra="forbid")
 
     classification: PredictionLabel
+    assessment_tier: OverallAssessmentTier = "Low concern"
+    is_insufficient_evidence: bool = False
+    uncertainty_note: Optional[str] = None
     model_name: str
     model_status: str
     is_demo_fallback: bool

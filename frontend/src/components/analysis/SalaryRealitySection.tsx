@@ -11,35 +11,61 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/watermelon/accordion';
 import type {
   SalaryComparisonStatus,
   SalaryRealityResult,
+  SimpleSalaryAssessmentLabel,
 } from '@/types/analysis.types';
 
 interface SalaryRealitySectionProps {
   salaryReality?: SalaryRealityResult | null;
 }
 
-function getStatusBadgeMeta(status: SalaryComparisonStatus): {
-  variant: 'low' | 'primary' | 'medium' | 'high' | 'neutral';
-  accentColor: string;
-} {
-  switch (status) {
+function getSimpleLabel(result: SalaryRealityResult): SimpleSalaryAssessmentLabel {
+  if (result.simple_assessment) return result.simple_assessment;
+  switch (result.status) {
     case 'Within Expected Range':
-      return { variant: 'low', accentColor: '#0F766E' };
+      return 'Within expected range';
     case 'Above Typical Range':
-      return { variant: 'primary', accentColor: '#2563EB' };
     case 'Unusually High':
-      return { variant: 'high', accentColor: '#DC2626' };
+      return 'Above expected range';
     case 'Below Typical Range':
-      return { variant: 'medium', accentColor: '#D97706' };
+      return 'Below expected range';
     default:
-      return { variant: 'neutral', accentColor: '#64748B' };
+      return 'Insufficient market data';
   }
 }
 
+function getStatusBadgeMeta(
+  status: SalaryComparisonStatus,
+  simpleLabel: SimpleSalaryAssessmentLabel
+): {
+  variant: 'low' | 'primary' | 'medium' | 'high' | 'neutral';
+  accentClass: string;
+} {
+  if (simpleLabel === 'Insufficient market data') {
+    return { variant: 'neutral', accentClass: 'text-slate-600 dark:text-slate-400' };
+  }
+  if (status === 'Unusually High') {
+    return { variant: 'high', accentClass: 'text-[#DC2626] dark:text-[#F87171]' };
+  }
+  if (simpleLabel === 'Above expected range') {
+    return { variant: 'primary', accentClass: 'text-[#2563EB] dark:text-[#60A5FA]' };
+  }
+  if (simpleLabel === 'Below expected range') {
+    return { variant: 'medium', accentClass: 'text-[#D97706] dark:text-[#FBBF24]' };
+  }
+  return { variant: 'low', accentClass: 'text-[#0F766E] dark:text-[#2DD4BF]' };
+}
+
 function formatMoney(amount: number | null | undefined, currency?: string | null): string {
-  if (amount === null || amount === undefined || Number.isNaN(amount)) return '—';
+  if (amount === null || amount === undefined || Number.isNaN(amount)) return 'Not available';
   const curr = currency || 'USD';
   try {
     return new Intl.NumberFormat(curr === 'INR' ? 'en-IN' : 'en-US', {
@@ -52,6 +78,21 @@ function formatMoney(amount: number | null | undefined, currency?: string | null
   }
 }
 
+function formatUnitSuffix(unit?: string | null): string {
+  switch ((unit || '').toLowerCase()) {
+    case 'hourly':
+      return '/ hour';
+    case 'daily':
+      return '/ day';
+    case 'weekly':
+      return '/ week';
+    case 'monthly':
+      return '/ month';
+    default:
+      return '/ year';
+  }
+}
+
 export function SalaryRealitySection({ salaryReality }: SalaryRealitySectionProps) {
   const prefersReduced = useReducedMotion();
 
@@ -61,266 +102,243 @@ export function SalaryRealitySection({ salaryReality }: SalaryRealitySectionProp
         <div className="flex items-center gap-2.5">
           <BadgeDollarSign className="h-5 w-5 text-[#2563EB]" />
           <h2 className="text-base font-bold text-[var(--text-primary)]">
-            Section B — Salary Reality Check
+            Salary Reality Check
           </h2>
         </div>
         <p className="text-sm text-[var(--text-secondary)]">
-          Salary benchmark metadata is not available for this archived record. Re-scan the
-          posting to run the updated Salary Reality Check module.
+          Salary benchmark information is not available for this archived scan. Re-scan to
+          compare advertised pay against current benchmarks.
         </p>
       </Card>
     );
   }
 
-  const badgeMeta = getStatusBadgeMeta(salaryReality.status);
+  const simpleLabel = getSimpleLabel(salaryReality);
+  const badgeMeta = getStatusBadgeMeta(salaryReality.status, simpleLabel);
   const bm = salaryReality.benchmark;
   const wh = salaryReality.working_hours_compensation;
 
-  const offeredMidAnnual =
-    wh && wh.annualized_min !== null && wh.annualized_min !== undefined
-      ? ((wh.annualized_min + (wh.annualized_max ?? wh.annualized_min)) / 2)
-      : null;
+  const warningSignals = (
+    salaryReality.warning_signals?.length
+      ? salaryReality.warning_signals
+      : salaryReality.anomaly_indicators
+  ).slice(0, 3);
 
-  const scaleMax = bm
-    ? Math.max(bm.upper_plausible * 1.25, offeredMidAnnual ? offeredMidAnnual * 1.08 : 0, 1)
-    : 1;
+  const marketRangeDisplay = bm
+    ? bm.display_period_min != null && bm.display_period_max != null
+      ? `${formatMoney(bm.display_period_min, bm.currency)} – ${formatMoney(bm.display_period_max, bm.currency)} ${formatUnitSuffix(bm.display_period_unit)}`
+      : `${formatMoney(bm.min_expected, bm.currency)} – ${formatMoney(bm.max_expected, bm.currency)} / year`
+    : 'Insufficient market data';
 
-  const pct = (val: number) => `${Math.max(0, Math.min(100, (val / scaleMax) * 100)).toFixed(1)}%`;
+  const explanationText =
+    salaryReality.short_explanation || salaryReality.explanation;
 
   return (
     <motion.div
       initial={prefersReduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={prefersReduced ? { duration: 0 } : { duration: 0.25 }}
-      className="space-y-6"
+      className="space-y-5"
     >
-      <Card className="p-6 space-y-6">
-        {/* Header */}
+      {/* Primary Simple Assessment Card */}
+      <Card className="p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/15 dark:text-[#60A5FA]">
-                <BadgeDollarSign className="h-4.5 w-4.5" aria-hidden="true" />
-              </div>
+          <div className="flex items-center gap-2.5">
+            <BadgeDollarSign className="h-5 w-5 text-[#2563EB] shrink-0" />
+            <div>
               <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
                 Salary Reality Check
               </h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Is the salary reasonable for this role?
+              </p>
             </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Role-matched benchmark comparison and hours-normalized compensation check
-            </p>
           </div>
 
           <Badge variant={badgeMeta.variant} className="text-xs font-semibold px-3 py-1">
-            {salaryReality.status}
+            {simpleLabel === 'Within expected range' && <CheckCircle2 className="h-3.5 w-3.5" />}
+            {simpleLabel === 'Above expected range' && <TrendingUp className="h-3.5 w-3.5" />}
+            {simpleLabel === 'Insufficient market data' && <HelpCircle className="h-3.5 w-3.5" />}
+            {simpleLabel === 'Below expected range' && <AlertTriangle className="h-3.5 w-3.5" />}
+            {simpleLabel}
           </Badge>
         </div>
 
-        {/* Summary Metrics Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 space-y-1">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              Advertised Pay
-            </span>
-            <p className="text-base font-bold text-[var(--text-primary)] break-words">
-              {salaryReality.advertised_salary_raw || 'Not disclosed'}
+        {/* Clean 2-Column Pay Summary */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Advertised Salary
             </p>
-            <p className="text-xs text-[var(--text-muted)]">
-              {salaryReality.parsed_currency && salaryReality.parsed_period
-                ? `${salaryReality.parsed_currency} · ${salaryReality.parsed_period}`
-                : 'Currency or period unspecified'}
+            <p className="mt-1.5 text-lg sm:text-xl font-bold text-[var(--text-primary)]">
+              {salaryReality.advertised_salary_raw || 'Not specified'}
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {wh?.stated_hours_per_week
+                ? `Listed at ${wh.stated_hours_per_week} hrs/week`
+                : 'Weekly working hours not specified'}
             </p>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 space-y-1">
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              <Clock className="h-3 w-3" aria-hidden="true" />
-              Hours-Adjusted Equivalent
-            </span>
-            {wh ? (
-              <>
-                <p className="text-base font-bold text-[var(--text-primary)]">
-                  {formatMoney(wh.annualized_min, wh.currency)}
-                  {wh.annualized_max && wh.annualized_max !== wh.annualized_min
-                    ? ` – ${formatMoney(wh.annualized_max, wh.currency)}`
-                    : ''}
-                  <span className="text-xs font-normal text-[var(--text-muted)]"> / yr</span>
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  ~{formatMoney(wh.effective_hourly_min, wh.currency)}/hr ({wh.assumed_hours_per_week}h/wk,{' '}
-                  {wh.hours_source.replace(/_/g, ' ')})
-                </p>
-              </>
-            ) : (
-              <p className="text-sm font-medium text-[var(--text-muted)]">Unavailable</p>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 space-y-1">
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-              <TrendingUp className="h-3 w-3" aria-hidden="true" />
-              Market Benchmark (P25–P75)
-            </span>
-            {bm ? (
-              <>
-                <p className="text-base font-bold text-[#0F766E] dark:text-[#2DD4BF]">
-                  {formatMoney(bm.min_expected, bm.currency)} –{' '}
-                  {formatMoney(bm.max_expected, bm.currency)}
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Median {formatMoney(bm.median_expected, bm.currency)} · {bm.geography} ({bm.experience_tier})
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-semibold text-[var(--text-secondary)]">
-                  Insufficient Benchmark Data
-                </p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  No fabricated range inserted
-                </p>
-              </>
-            )}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Estimated Market Range
+            </p>
+            <p className={`mt-1.5 text-lg sm:text-xl font-bold ${badgeMeta.accentClass}`}>
+              {marketRangeDisplay}
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {bm
+                ? `${bm.role_matched} · ${bm.geography}`
+                : 'No comparable role benchmark available'}
+            </p>
           </div>
         </div>
 
-        {/* Visual Benchmark Distribution Bar */}
-        {bm && offeredMidAnnual !== null && (
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--text-primary)]">
-                Matched Benchmark: {bm.role_matched}
-              </span>
-              <span className="font-mono text-[var(--text-muted)]">
-                90th percentile ceiling: {formatMoney(bm.upper_plausible, bm.currency)}/yr
-              </span>
-            </div>
-
-            <div className="relative h-8 flex items-center">
-              <div className="h-2.5 w-full rounded-full bg-[var(--surface-muted)] relative overflow-hidden">
-                {/* Typical P25-P75 band */}
-                <div
-                  className="absolute top-0 bottom-0 rounded-full bg-[#0F766E]/30 dark:bg-[#2DD4BF]/30"
-                  style={{
-                    left: pct(bm.min_expected),
-                    width: `calc(${pct(bm.max_expected)} - ${pct(bm.min_expected)})`,
-                  }}
-                />
-                {/* Median tick */}
-                <div
-                  className="absolute top-0 bottom-0 w-0.5 bg-[#0F766E] dark:bg-[#2DD4BF]"
-                  style={{ left: pct(bm.median_expected) }}
-                />
-              </div>
-
-              {/* Offered Compensation Dot */}
-              <div
-                title={`Advertised annualized: ${formatMoney(offeredMidAnnual, bm.currency)}`}
-                style={{ left: pct(offeredMidAnnual) }}
-                className="absolute -translate-x-1/2 flex flex-col items-center"
-              >
-                <span
-                  className="h-4 w-4 rounded-full border-2 border-white shadow-md"
-                  style={{ backgroundColor: badgeMeta.accentColor }}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
-              <span>P25: {formatMoney(bm.min_expected, bm.currency)}</span>
-              <span>Median: {formatMoney(bm.median_expected, bm.currency)}</span>
-              <span>P75: {formatMoney(bm.max_expected, bm.currency)}</span>
-              <span>P90: {formatMoney(bm.upper_plausible, bm.currency)}</span>
-            </div>
-          </div>
-        )}
-
-        {/* Explanation */}
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 flex items-start gap-3">
-          {salaryReality.status === 'Within Expected Range' ? (
-            <CheckCircle2 className="h-4.5 w-4.5 text-[#0F766E] shrink-0 mt-0.5" />
-          ) : salaryReality.status === 'Insufficient Benchmark Data' ? (
-            <HelpCircle className="h-4.5 w-4.5 text-[#64748B] shrink-0 mt-0.5" />
-          ) : (
-            <Info className="h-4.5 w-4.5 text-[#2563EB] shrink-0 mt-0.5" />
-          )}
-          <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
-            {salaryReality.explanation}
+        {/* Short Explanation */}
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+            {explanationText}
           </p>
         </div>
 
-        {/* Anomaly Indicators */}
-        {salaryReality.anomaly_indicators.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Salary Notes &amp; Anomalies
-            </h3>
-            <ul className="space-y-2">
-              {salaryReality.anomaly_indicators.map((note, idx) => (
+        {/* Up to 3 Concise Salary Warnings if Present */}
+        {warningSignals.length > 0 && (
+          <div className="rounded-xl border border-[var(--status-medium-border)] bg-[var(--status-medium-bg)] p-4 space-y-2">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FBBF24]">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Salary Signals to Check
+            </p>
+            <ul className="space-y-1.5">
+              {warningSignals.map((msg, i) => (
                 <li
-                  key={idx}
-                  className="flex items-start gap-2.5 rounded-lg border border-[var(--status-medium-border)] bg-[var(--status-medium-bg)] px-3.5 py-2.5 text-xs sm:text-sm text-[var(--text-primary)]"
+                  key={i}
+                  className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]"
                 >
-                  <AlertTriangle className="h-4 w-4 text-[#D97706] shrink-0 mt-0.5" />
-                  <span>{note}</span>
+                  • {msg}
                 </li>
               ))}
             </ul>
           </div>
         )}
+      </Card>
 
-        {/* Missing Inputs + Provenance */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 border-t border-[var(--border-subtle)] pt-4">
-          <div className="space-y-2">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Missing Optional Salary Context
-            </h3>
-            {salaryReality.missing_inputs.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {salaryReality.missing_inputs.map((field) => (
-                  <Badge key={field} variant="neutral" className="font-mono text-[10px]">
-                    {field.replace(/_/g, ' ')}
-                  </Badge>
-                ))}
+      {/* Expandable Methodology, Working-Hours Normalization & Sources */}
+      <Accordion type="single" collapsible>
+        <AccordionItem value="how-assessed">
+          <AccordionTrigger>
+            <span className="inline-flex items-center gap-2">
+              <Info className="h-4 w-4 text-[#2563EB] shrink-0" />
+              How was this salary assessed?
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="space-y-4">
+            {(salaryReality.methodology || bm?.methodology) && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 space-y-1">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  Assessment Methodology
+                </p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {salaryReality.methodology || bm?.methodology}
+                </p>
               </div>
-            ) : (
-              <p className="text-xs text-[#0F766E] dark:text-[#2DD4BF]">
-                All primary compensation inputs supplied.
-              </p>
             )}
-          </div>
 
-          <div className="space-y-2">
-            <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Benchmark Provenance
-            </h3>
-            {bm ? (
-              <div className="text-xs text-[var(--text-secondary)] space-y-1">
-                <p className="font-semibold text-[var(--text-primary)]">{bm.source_name}</p>
-                <p>
-                  Collected: {bm.collection_date}
-                  {bm.sample_size ? ` · Sample size: ~${bm.sample_size.toLocaleString()}` : ''}
+            {wh && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 space-y-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
+                  Pay Normalization & Working Hours
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                  <div>
+                    <span className="block text-[var(--text-muted)]">Advertised Annual Total</span>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {wh.annualized_min !== null && wh.annualized_min !== undefined
+                        ? wh.annualized_max && wh.annualized_max !== wh.annualized_min
+                          ? `${formatMoney(wh.annualized_min, wh.currency)} – ${formatMoney(wh.annualized_max, wh.currency)}`
+                          : formatMoney(wh.annualized_min, wh.currency)
+                        : '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[var(--text-muted)]">Effective Hourly Rate</span>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {wh.effective_hourly_min !== null && wh.effective_hourly_min !== undefined
+                        ? wh.effective_hourly_max &&
+                          wh.effective_hourly_max !== wh.effective_hourly_min
+                          ? `${formatMoney(wh.effective_hourly_min, wh.currency)} – ${formatMoney(wh.effective_hourly_max, wh.currency)} / hr`
+                          : `${formatMoney(wh.effective_hourly_min, wh.currency)} / hr`
+                        : 'Not calculated (hours unstated)'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[var(--text-muted)]">Full-Time Equivalent (40h)</span>
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {wh.fte_annualized_min !== null && wh.fte_annualized_min !== undefined
+                        ? wh.fte_annualized_max && wh.fte_annualized_max !== wh.fte_annualized_min
+                          ? `${formatMoney(wh.fte_annualized_min, wh.currency)} – ${formatMoney(wh.fte_annualized_max, wh.currency)}`
+                          : formatMoney(wh.fte_annualized_min, wh.currency)
+                        : 'Not applicable'}
+                    </span>
+                  </div>
+                </div>
+                {wh.hours_assumption_note && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {wh.hours_assumption_note}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {salaryReality.missing_inputs.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  Missing Context (lowers certainty, does not imply fraud)
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {salaryReality.missing_inputs.map((field) => (
+                    <Badge key={field} variant="neutral" className="font-mono text-[11px]">
+                      {field.replace(/_/g, ' ')}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {bm && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 space-y-1.5 text-xs">
+                <p className="font-semibold text-[var(--text-primary)]">
+                  Benchmark Source & Coverage
+                </p>
+                <p className="text-[var(--text-secondary)]">
+                  <span className="font-medium text-[var(--text-primary)]">{bm.source_name}</span>
+                  {' · '}
+                  Geography: {bm.geography}
+                  {' · '}
+                  Updated: {bm.collection_date}
+                  {bm.sample_size ? ` · Sample: ~${bm.sample_size.toLocaleString()}` : ''}
+                </p>
+                <p className="text-[var(--text-muted)]">
+                  Annual reference range: {formatMoney(bm.min_expected, bm.currency)} (P25) · Median{' '}
+                  {formatMoney(bm.median_expected, bm.currency)} · {formatMoney(bm.max_expected, bm.currency)} (P75)
                 </p>
                 {bm.source_url && (
                   <a
                     href={bm.source_url}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="noreferrer"
                     className="inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline"
                   >
-                    Inspect reference source <ExternalLink className="h-3 w-3" />
+                    View official benchmark source
+                    <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
               </div>
-            ) : (
-              <p className="text-xs text-[var(--text-muted)]">
-                Curated BLS OEWS &amp; regional compensation catalog checked; no matching entry claimed.
-              </p>
             )}
-          </div>
-        </div>
-      </Card>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </motion.div>
   );
 }
-

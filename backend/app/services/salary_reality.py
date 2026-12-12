@@ -12,6 +12,7 @@ from app.schemas.analysis import (
     SalaryBenchmarkRange,
     SalaryComparisonLabel,
     SalaryRealityResult,
+    SimpleSalaryAssessmentLabel,
     WorkingHoursCompensation,
 )
 from app.schemas.job import JobAnalysisRequest
@@ -213,10 +214,10 @@ def _parse_salary_offer(
 
 def _extract_working_hours(
     job: JobAnalysisRequest,
-) -> Tuple[Optional[float], float, str]:
+) -> Tuple[Optional[float], str]:
     if job.working_hours_per_week is not None:
         hrs = float(job.working_hours_per_week)
-        return hrs, hrs, "stated_input"
+        return hrs, "stated_input"
 
     combined = f"{job.salary or ''} {job.job_description}"
     per_week = _HOURS_PER_WEEK_RE.search(combined)
@@ -225,7 +226,7 @@ def _extract_working_hours(
         high = float(per_week.group(2)) if per_week.group(2) else low
         hrs = (low + high) / 2.0
         if 1.0 <= hrs <= 100.0:
-            return hrs, hrs, "extracted_from_text"
+            return hrs, "extracted_from_text"
 
     per_day = _HOURS_PER_DAY_RE.search(combined)
     if per_day:
@@ -233,12 +234,9 @@ def _extract_working_hours(
         high = float(per_day.group(2)) if per_day.group(2) else low
         weekly = ((low + high) / 2.0) * 5.0
         if 1.0 <= weekly <= 100.0:
-            return weekly, weekly, "extracted_from_text"
+            return weekly, "extracted_from_text"
 
-    emp_lower = (job.employment_type or "").lower()
-    if "part" in emp_lower:
-        return None, 20.0, "standard_part_time_assumed"
-    return None, 40.0, "standard_full_time_assumed"
+    return None, "not_stated"
 
 
 def _infer_experience_tier(job: JobAnalysisRequest) -> str:
@@ -310,6 +308,15 @@ def _match_benchmark(
         emp_lower = (job.employment_type or "").lower()
         if "intern" in emp_lower and entry.get("experience_tier") == "intern":
             score += 15
+        elif "intern" in emp_lower and entry.get("experience_tier") in {"mid", "senior"}:
+            score -= 20
+
+        entry_ind = str(entry.get("industry") or "").lower()
+        job_ind = (job.industry or "").lower().strip()
+        if job_ind and entry_ind:
+            ind_tokens = [t for t in re.findall(r"[a-z]{3,}", job_ind)]
+            if any(t in entry_ind for t in ind_tokens):
+                score += 10
 
         if score > best_score:
             best_score = score
@@ -322,21 +329,33 @@ def _match_benchmark(
     return best_entry, source_meta
 
 
+def _format_money_short(amount: float, currency: str) -> str:
+    sym = {"INR": "₹", "USD": "$", "EUR": "€", "GBP": "£"}.get(currency, f"{currency} ")
+    return f"{sym}{round(amount):,.0f}"
+
+
 class SalaryRealityService:
     """Evaluates advertised compensation against documented market benchmarks."""
 
     def analyze(self, job: JobAnalysisRequest) -> SalaryRealityResult:
         now = datetime.now(timezone.utc)
         catalog = load_benchmark_catalog()
+        meta = catalog.get("metadata", {})
+        methodology = str(
+            meta.get(
+                "methodology",
+                "Role, experience tier, employment type, industry, and regional pay normalized against curated OEWS and regional compensation bands.",
+            )
+        )
         catalog_sources = [
             DataSourceRecord(
                 source_name=src["source_name"],
                 source_url=src.get("source_url"),
                 retrieved_at=now,
                 verification_status="curated_dataset",
-                freshness=f"Dataset v{catalog.get('metadata', {}).get('dataset_version', '2025.1')} ({src.get('collection_date', 'unknown')})",
+                freshness=f"Dataset v{meta.get('dataset_version', '2025.1')} ({src.get('collection_date', 'unknown')})",
             )
-            for src in catalog.get("metadata", {}).get("sources", [])
+            for src in meta.get("sources", [])
         ]
 
         missing_inputs: List[str] = []
@@ -359,7 +378,7 @@ class SalaryRealityService:
         if not job.benefits:
             missing_inputs.append("benefits_and_variable_comp")
 
-        stated_hours, assumed_hours, hours_source = _extract_working_hours(job)
+        stated_hours, raw_hours_source = _extract_working_hours(job)
         if stated_hours is None:
             missing_inputs.append("working_hours")
 
@@ -375,29 +394,40 @@ class SalaryRealityService:
 
         if not job.salary:
             missing_inputs.insert(0, "advertised_salary")
+            msg = (
+                "No salary or stipend was listed in the posting. Missing pay details do not imply fraud, "
+                "though asking for written compensation terms before interviewing is good practice."
+            )
             return SalaryRealityResult(
                 status="Insufficient Benchmark Data",
+                simple_assessment="Insufficient market data",
+                certainty="low",
+                short_explanation=msg,
+                warning_signals=[],
+                methodology=methodology,
                 advertised_salary_raw=None,
                 missing_inputs=missing_inputs,
                 extracted_context=extracted_context,
-                explanation=(
-                    "Advertised salary was not provided in this posting. Missing compensation data "
-                    "does not indicate fraud on its own, though confirming pay expectations before "
-                    "interviewing is recommended."
-                ),
+                explanation=msg,
                 sources=catalog_sources[:1],
             )
 
         if parsed is None:
+            msg = (
+                f"No numeric salary range could be extracted from '{job.salary}'. "
+                "Comparison could not be completed without guessing missing pay numbers."
+            )
             return SalaryRealityResult(
                 status="Insufficient Benchmark Data",
+                simple_assessment="Insufficient market data",
+                certainty="low",
+                short_explanation=msg,
+                warning_signals=[],
+                methodology=methodology,
                 advertised_salary_raw=job.salary,
                 missing_inputs=missing_inputs,
                 extracted_context=extracted_context,
-                explanation=(
-                    f"Could not extract numeric compensation figures from '{job.salary}'. "
-                    "Unable to perform a numeric benchmark comparison without fabricated assumptions."
-                ),
+                explanation=msg,
                 sources=catalog_sources[:1],
             )
 
@@ -408,8 +438,17 @@ class SalaryRealityService:
             missing_inputs.append("salary_period")
 
         if currency is None or period is None:
+            msg = (
+                "The stated compensation lacks a clear currency or pay period (hourly, monthly, or annual), "
+                "so a reliable market benchmark comparison is not available."
+            )
             return SalaryRealityResult(
                 status="Insufficient Benchmark Data",
+                simple_assessment="Insufficient market data",
+                certainty="low",
+                short_explanation=msg,
+                warning_signals=[],
+                methodology=methodology,
                 advertised_salary_raw=job.salary,
                 parsed_currency=currency,
                 parsed_period=period,
@@ -417,53 +456,89 @@ class SalaryRealityService:
                 parsed_amount_max=amt_max,
                 missing_inputs=missing_inputs,
                 extracted_context=extracted_context,
-                explanation=(
-                    "The advertised compensation lacks an unambiguous currency or pay period "
-                    "(hourly/monthly/annually), so market benchmark comparison cannot be completed reliably."
-                ),
+                explanation=msg,
                 sources=catalog_sources[:1],
             )
 
         factor = _PERIOD_TO_ANNUAL_FACTOR[period]
-        raw_annual_min = amt_min * factor
-        raw_annual_max = amt_max * factor
 
-        # Hours-normalized compensation
-        # Standard full-time comparison assumes 2080 hrs/year.
-        # If stated working hours differ sharply from 40 hrs/week, compute true hourly & normalized 40hr-equivalent annualized value.
+        # Normalize clearly without silently assuming 40h/week:
+        # - If hourly AND hours omitted: do NOT fabricate guaranteed annual income; explicitly mark 40h FTE baseline as an assumption.
+        # - If non-hourly AND hours omitted: compute nominal annualized pay directly from pay period without guessing weekly hours.
+        eff_hourly_min: Optional[float] = None
+        eff_hourly_max: Optional[float] = None
+        advertised_annual_min: Optional[float] = None
+        advertised_annual_max: Optional[float] = None
+        fte_annual_min: Optional[float] = None
+        fte_annual_max: Optional[float] = None
+        assumed_hours_for_record: Optional[float] = stated_hours
+        is_hours_assumed = False
+        hours_assumption_note: Optional[str] = None
+        effective_hours_source = raw_hours_source
+
         if period == "hourly":
-            eff_hourly_min = amt_min
-            eff_hourly_max = amt_max
-            annualized_min = amt_min * assumed_hours * 52.0
-            annualized_max = amt_max * assumed_hours * 52.0
+            eff_hourly_min = round(amt_min, 2)
+            eff_hourly_max = round(amt_max, 2)
+            if stated_hours is not None:
+                advertised_annual_min = round(amt_min * stated_hours * 52.0, 2)
+                advertised_annual_max = round(amt_max * stated_hours * 52.0, 2)
+                fte_annual_min = round(amt_min * 2080.0, 2)
+                fte_annual_max = round(amt_max * 2080.0, 2)
+            else:
+                # Hourly offer with omitted weekly hours -> compare strictly via an explicitly labelled 40h FTE baseline
+                assumed_hours_for_record = 40.0
+                is_hours_assumed = True
+                effective_hours_source = "explicit_40h_fte_assumption"
+                hours_assumption_note = (
+                    "Weekly hours were not stated; market comparison converts the hourly rate "
+                    "to a standard 40 hrs/week full-time-equivalent baseline (2,080 hrs/yr)."
+                )
+                fte_annual_min = round(amt_min * 2080.0, 2)
+                fte_annual_max = round(amt_max * 2080.0, 2)
         else:
-            weekly_min = raw_annual_min / 52.0
-            weekly_max = raw_annual_max / 52.0
-            eff_hourly_min = round(weekly_min / max(assumed_hours, 1.0), 2)
-            eff_hourly_max = round(weekly_max / max(assumed_hours, 1.0), 2)
-            annualized_min = round(raw_annual_min, 2)
-            annualized_max = round(raw_annual_max, 2)
-
-        # Full-time 40h equivalent rate for anomaly check on low-hour high-pay offers
-        fte_equivalent_min = round(eff_hourly_min * 2080.0, 2)
-        fte_equivalent_max = round(eff_hourly_max * 2080.0, 2)
+            advertised_annual_min = round(amt_min * factor, 2)
+            advertised_annual_max = round(amt_max * factor, 2)
+            if stated_hours is not None:
+                eff_hourly_min = round((advertised_annual_min / 52.0) / max(stated_hours, 1.0), 2)
+                eff_hourly_max = round((advertised_annual_max / 52.0) / max(stated_hours, 1.0), 2)
+                fte_annual_min = round(eff_hourly_min * 2080.0, 2)
+                fte_annual_max = round(eff_hourly_max * 2080.0, 2)
+            else:
+                hours_assumption_note = (
+                    "Weekly working hours were omitted; pay is compared directly by stated period without guessing hours."
+                )
 
         wh_comp = WorkingHoursCompensation(
             stated_hours_per_week=round(stated_hours, 1) if stated_hours is not None else None,
-            assumed_hours_per_week=round(assumed_hours, 1),
-            hours_source=hours_source,
-            effective_hourly_min=round(eff_hourly_min, 2),
-            effective_hourly_max=round(eff_hourly_max, 2),
-            annualized_min=round(annualized_min, 2),
-            annualized_max=round(annualized_max, 2),
+            assumed_hours_per_week=round(assumed_hours_for_record, 1)
+            if assumed_hours_for_record is not None
+            else None,
+            hours_source=effective_hours_source,
+            is_hours_assumed=is_hours_assumed,
+            hours_assumption_note=hours_assumption_note,
+            effective_hourly_min=eff_hourly_min,
+            effective_hourly_max=eff_hourly_max,
+            annualized_min=advertised_annual_min,
+            annualized_max=advertised_annual_max,
+            fte_annualized_min=fte_annual_min,
+            fte_annualized_max=fte_annual_max,
             currency=currency,
         )
 
         exp_tier = _infer_experience_tier(job)
         geography = _infer_geography(job, currency)
         if geography is None:
+            msg = (
+                f"No reference salary dataset is available for '{currency}' and this location. "
+                "No market range was invented."
+            )
             return SalaryRealityResult(
                 status="Insufficient Benchmark Data",
+                simple_assessment="Insufficient market data",
+                certainty="low",
+                short_explanation=msg,
+                warning_signals=[],
+                methodology=methodology,
                 advertised_salary_raw=job.salary,
                 parsed_currency=currency,
                 parsed_period=period,
@@ -472,10 +547,7 @@ class SalaryRealityService:
                 working_hours_compensation=wh_comp,
                 missing_inputs=missing_inputs,
                 extracted_context=extracted_context,
-                explanation=(
-                    f"No documented salary benchmark dataset is configured for currency '{currency}' "
-                    "and the supplied geography. Returning Insufficient Benchmark Data without inventing figures."
-                ),
+                explanation=msg,
                 sources=catalog_sources[:1],
             )
 
@@ -486,8 +558,17 @@ class SalaryRealityService:
             geography=geography,
         )
         if matched is None:
+            msg = (
+                f"Insufficient market benchmark data to match '{job.job_title}' ({exp_tier}, {geography}). "
+                "Missing comparison data does not mean this posting is unsafe."
+            )
             return SalaryRealityResult(
                 status="Insufficient Benchmark Data",
+                simple_assessment="Insufficient market data",
+                certainty="low",
+                short_explanation=msg,
+                warning_signals=[],
+                methodology=methodology,
                 advertised_salary_raw=job.salary,
                 parsed_currency=currency,
                 parsed_period=period,
@@ -496,10 +577,7 @@ class SalaryRealityService:
                 working_hours_compensation=wh_comp,
                 missing_inputs=missing_inputs,
                 extracted_context=extracted_context,
-                explanation=(
-                    f"No verified benchmark entry matched '{job.job_title}' ({exp_tier}, {currency}, {geography}) "
-                    "in the curated salary catalog. Returning Insufficient Benchmark Data rather than fabricating a range."
-                ),
+                explanation=msg,
                 sources=catalog_sources[:1],
             )
 
@@ -509,6 +587,7 @@ class SalaryRealityService:
         p75 = float(entry["annual_p75"])
         p90 = float(entry["annual_p90"])
 
+        display_divisor = _PERIOD_TO_ANNUAL_FACTOR.get(period, 1.0)
         benchmark = SalaryBenchmarkRange(
             currency=currency,
             period="annually",
@@ -523,65 +602,121 @@ class SalaryRealityService:
             collection_date=str(source_meta.get("collection_date", "2024")),
             source_name=str(source_meta.get("source_name", "Curated Reference Benchmarks")),
             source_url=source_meta.get("source_url"),
+            methodology=methodology,
+            display_period_min=round(p25 / display_divisor, 2),
+            display_period_max=round(p75 / display_divisor, 2),
+            display_period_unit=period,
         )
 
-        # Evaluate nominal annualized salary AND hours-adjusted FTE rate if short hours were explicitly stated
-        comparison_mid = (annualized_min + annualized_max) / 2.0
-        fte_mid = (fte_equivalent_min + fte_equivalent_max) / 2.0
-        anomalies: List[str] = []
+        # Evaluate advertised annual pay (or FTE baseline for hourly / low-hour part-time roles)
+        nominal_mid = (
+            ((advertised_annual_min + advertised_annual_max) / 2.0)
+            if advertised_annual_min is not None and advertised_annual_max is not None
+            else ((fte_annual_min + fte_annual_max) / 2.0 if fte_annual_min and fte_annual_max else 0.0)
+        )
+        nominal_max = advertised_annual_max if advertised_annual_max is not None else (fte_annual_max or 0.0)
+        fte_mid = ((fte_annual_min + fte_annual_max) / 2.0) if (fte_annual_min is not None and fte_annual_max is not None) else None
 
+        anomalies: List[str] = []
         low_hours_extreme = (
             stated_hours is not None
             and stated_hours <= 20.0
+            and fte_mid is not None
             and fte_mid > p90 * 1.35
         )
 
-        if low_hours_extreme:
+        if low_hours_extreme and fte_mid is not None:
             status: SalaryComparisonLabel = "Unusually High"
             anomalies.append(
-                f"Hours-adjusted compensation (~{currency} {eff_hourly_max:,.0f}/hr across "
-                f"{stated_hours:.0f} hrs/wk) scales to ~{currency} {fte_mid:,.0f}/yr full-time equivalent, "
-                f"far exceeding the benchmark 90th percentile ({currency} {p90:,.0f}/yr)."
+                f"Short weekly schedule ({stated_hours:.0f} hrs/wk) implies roughly "
+                f"{_format_money_short(eff_hourly_max or 0, currency)}/hr (~{_format_money_short(fte_mid, currency)}/yr FTE), "
+                f"well above typical pay for {benchmark.role_matched}."
             )
-        elif annualized_max < p25 * 0.85:
+        elif nominal_max < p25 * 0.85:
             status = "Below Typical Range"
             anomalies.append(
-                f"Offered compensation sits below the 25th percentile ({currency} {p25:,.0f}/yr) "
-                f"for {benchmark.role_matched}."
+                f"Advertised compensation sits below typical market pay "
+                f"({_format_money_short(benchmark.display_period_min or p25, currency)}–"
+                f"{_format_money_short(benchmark.display_period_max or p75, currency)} / {period})."
             )
-        elif comparison_mid <= p75 * 1.15:
+        elif nominal_mid <= p75 * 1.15:
             status = "Within Expected Range"
-        elif comparison_mid <= p90 * 1.25:
+        elif nominal_mid <= p90 * 1.25:
             status = "Above Typical Range"
             if exp_tier == "senior":
                 anomalies.append(
-                    "Compensation exceeds the median benchmark, which can occur for senior roles, "
-                    "high-cost hubs, or variable equity/bonus packages."
+                    "Pay sits above typical base salary bands, which can occur for senior roles, "
+                    "major hubs, or bonus/equity packages."
                 )
         else:
-            # High compensation with senior credentials should still explain nuance rather than assuming fraud
             status = "Unusually High"
             anomalies.append(
-                f"Advertised compensation (~{currency} {comparison_mid:,.0f}/yr) exceeds the 90th "
-                f"percentile ({currency} {p90:,.0f}/yr) for {benchmark.role_matched} ({exp_tier})."
+                f"Stated pay is considerably higher than typical compensation for {benchmark.role_matched} ({exp_tier})."
             )
             if exp_tier in {"intern", "entry"}:
                 anomalies.append(
-                    "Entry-level or internship roles promising above-90th-percentile pay warrant careful "
-                    "verification of job duties and whether fees or sales quotas apply."
+                    "Entry-level or internship postings advertising very high pay warrant checking "
+                    "actual duties and confirming no fees or quotas apply."
                 )
 
-        if period == "daily" and amt_max > 0:
+        if period == "daily":
             anomalies.append(
-                "Daily-rate offers often indicate short-term contracting or commission work; verify "
-                "whether payouts are fixed or quota-dependent."
+                "Daily-rate pay is often short-term contract or target-based; check written payout terms."
             )
+        if hours_assumption_note and period == "hourly":
+            anomalies.append(hours_assumption_note)
+
+        simple_map: Dict[SalaryComparisonLabel, SimpleSalaryAssessmentLabel] = {
+            "Within Expected Range": "Within expected range",
+            "Above Typical Range": "Above expected range",
+            "Unusually High": "Above expected range",
+            "Below Typical Range": "Below expected range",
+            "Insufficient Benchmark Data": "Insufficient market data",
+        }
+        simple_assessment = simple_map[status]
+
+        missing_core = sum(
+            1
+            for key in (
+                "location",
+                "working_hours",
+                "required_experience",
+                "employment_type",
+                "industry",
+            )
+            if key in missing_inputs
+        )
+        certainty: str = (
+            "low"
+            if missing_core >= 4
+            else ("moderate" if missing_core >= 2 or is_hours_assumed else "high")
+        )
+
+        range_text = (
+            f"{_format_money_short(benchmark.display_period_min or p25, currency)}–"
+            f"{_format_money_short(benchmark.display_period_max or p75, currency)} / {period}"
+            if period != "annually"
+            else f"{_format_money_short(p25, currency)}–{_format_money_short(p75, currency)} / yr"
+        )
+        short_explanation = (
+            f"For {benchmark.role_matched} ({geography}), typical market compensation is around {range_text}. "
+            + (
+                "This offer aligns with market expectations."
+                if simple_assessment == "Within expected range"
+                else (
+                    "This offer sits above the typical market range—verify role scope and hours, as high pay alone never proves fraud."
+                    if simple_assessment == "Above expected range"
+                    else "This offer falls below typical market pay for the stated role and region."
+                )
+            )
+        )
+        if missing_core >= 2:
+            short_explanation += " Missing context such as location, experience, or hours lowers comparison certainty."
 
         explanation = (
-            f"Compared '{job.salary}' (~{currency} {comparison_mid:,.0f}/yr; "
-            f"~{currency} {eff_hourly_min:,.0f}/hr at {assumed_hours:.0f} hrs/wk) against "
-            f"{benchmark.role_matched} ({geography}, P25–P75: {currency} {p25:,.0f}–{p75:,.0f}/yr). "
-            f"Classification: {status}. A high salary alone never classifies a posting as fraudulent."
+            f"{short_explanation} Compared '{job.salary}' against {benchmark.role_matched} "
+            f"({geography}, P25–P75: {currency} {p25:,.0f}–{p75:,.0f}/yr). "
+            "A high salary alone never classifies a posting as fraudulent."
         )
 
         provenance_record = DataSourceRecord(
@@ -598,6 +733,11 @@ class SalaryRealityService:
 
         return SalaryRealityResult(
             status=status,
+            simple_assessment=simple_assessment,
+            certainty=certainty,  # type: ignore[arg-type]
+            short_explanation=short_explanation,
+            warning_signals=anomalies[:3],
+            methodology=methodology,
             advertised_salary_raw=job.salary,
             parsed_currency=currency,
             parsed_period=period,

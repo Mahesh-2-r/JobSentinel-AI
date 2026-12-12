@@ -42,9 +42,18 @@ export type SalaryComparisonStatus =
   | 'Below Typical Range'
   | 'Insufficient Benchmark Data';
 
+export type SimpleSalaryAssessmentLabel =
+  | 'Within expected range'
+  | 'Above expected range'
+  | 'Below expected range'
+  | 'Insufficient market data';
+
 export interface SalaryBenchmarkRange {
   currency: string;
   period: string;
+  display_period_min?: number | null;
+  display_period_max?: number | null;
+  display_period_unit?: string | null;
   min_expected: number;
   median_expected: number;
   max_expected: number;
@@ -56,21 +65,30 @@ export interface SalaryBenchmarkRange {
   collection_date: string;
   source_name: string;
   source_url?: string | null;
+  methodology?: string | null;
 }
 
 export interface WorkingHoursCompensation {
   stated_hours_per_week?: number | null;
-  assumed_hours_per_week: number;
+  assumed_hours_per_week?: number | null;
+  is_hours_assumed?: boolean;
+  hours_assumption_note?: string | null;
   hours_source: string;
   effective_hourly_min?: number | null;
   effective_hourly_max?: number | null;
   annualized_min?: number | null;
   annualized_max?: number | null;
+  fte_annualized_min?: number | null;
+  fte_annualized_max?: number | null;
   currency?: string | null;
 }
 
 export interface SalaryRealityResult {
   status: SalaryComparisonStatus;
+  simple_assessment?: SimpleSalaryAssessmentLabel | null;
+  certainty?: 'High' | 'Moderate' | 'Low';
+  short_explanation?: string | null;
+  warning_signals?: string[];
   advertised_salary_raw?: string | null;
   parsed_currency?: string | null;
   parsed_period?: string | null;
@@ -82,6 +100,7 @@ export interface SalaryRealityResult {
   missing_inputs: string[];
   extracted_context: Record<string, unknown>;
   explanation: string;
+  methodology?: string | null;
   sources: DataSourceRecord[];
 }
 
@@ -127,6 +146,23 @@ export interface TrustGraphEdge {
   source_name: string;
 }
 
+export type RecruiterCheckStatus =
+  | 'Verified'
+  | 'Consistent'
+  | 'Unverified'
+  | 'Suspicious'
+  | 'Not checked';
+
+export interface RecruiterVerificationItem {
+  key: 'company_identity' | 'recruiter_email' | 'company_website' | 'contact_consistency';
+  label: string;
+  value?: string | null;
+  status: RecruiterCheckStatus;
+  explanation: string;
+  source_name?: string | null;
+  verified_at?: string | null;
+}
+
 export interface RecruitmentTrustGraphResult {
   summary: string;
   nodes: TrustGraphNode[];
@@ -137,6 +173,7 @@ export interface RecruitmentTrustGraphResult {
   unverified_count: number;
   suspicious_count: number;
   verification_checks: DataSourceRecord[];
+  verification_items?: RecruiterVerificationItem[];
 }
 
 export type EvidenceSeverity =
@@ -154,10 +191,13 @@ export type EvidenceSignalType =
 
 export interface EvidenceItem {
   id: string;
+  incident_key?: string | null;
   category: string;
   title: string;
   matched_phrase: string;
   source_field: string;
+  source_summary?: string | null;
+  applicant_reported?: boolean;
   explanation: string;
   severity: EvidenceSeverity;
   detection_source: string;
@@ -189,8 +229,17 @@ export interface RecommendedActionPlan {
   employer_verification_steps: string[];
 }
 
+export type OverallAssessmentTier =
+  | 'Low concern'
+  | 'Moderate concern'
+  | 'High concern'
+  | 'Insufficient information';
+
 export interface ModelAssessmentSummary {
   classification: string;
+  assessment_tier?: OverallAssessmentTier;
+  is_insufficient_evidence?: boolean;
+  uncertainty_note?: string | null;
   model_name: string;
   model_status: string;
   is_demo_fallback: boolean;
@@ -225,7 +274,7 @@ export interface AnalysisResult {
   predictionLabel?: string;
   riskLevel: RiskLevel;
   riskScore: number;
-  demoConfidence: number;
+  demoConfidence?: number;
   explanation: string;
   warningSigns: string[];
   highlightedPhrases: HighlightedPhrase[];

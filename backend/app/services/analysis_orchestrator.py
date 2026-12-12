@@ -11,6 +11,7 @@ from app.schemas.analysis import (
     DataSourceRecord,
     JobAnalysisResponse,
     ModelAssessmentSummary,
+    OverallAssessmentTier,
     PredictionLabel,
     RiskLevel,
     SuspiciousIndicator,
@@ -19,7 +20,7 @@ from app.schemas.job import JobAnalysisRequest, RawTextAnalysisRequest
 from app.ml.preprocessing import parse_raw_text_to_job_request
 from app.services.model_inference import ModelInferenceService
 from app.services.recruiter_trust_graph import RecruiterTrustGraphService
-from app.services.risk_service import RiskService
+from app.services.risk_service import RiskService, _GENERIC_COMPANY_NAMES
 from app.services.salary_reality import SalaryRealityService
 from app.services.scam_evidence import ScamEvidenceService
 
@@ -132,13 +133,23 @@ class AnalysisOrchestrator:
 
         # Incorporate matched community fraud reports strictly when corroborated (never from missing info or high salary alone)
         report_boost = 22 if any(e.relationship == "matches_report" for e in trust_graph.edges) else 0
-        # Incorporate direct pay-to-intern / interview-fee text triggers if not already caught by RiskService
+        # Incorporate direct fee or ID-theft triggers discovered by ScamEvidenceService if not already counted in RiskService
         extra_direct_boost = 0
-        if any(i.id == "EV_FAKE_INTERNSHIP_FEE" for i in scam_evidence.items) and not any(
-            ind.code in {"REGISTRATION_FEE_MENTION", "SECURITY_DEPOSIT_MENTION", "UPFRONT_PAYMENT_REQUEST"}
+        if any(i.incident_key == "fee_request" for i in scam_evidence.items) and not any(
+            ind.code in {
+                "REGISTRATION_FEE_MENTION",
+                "SECURITY_DEPOSIT_MENTION",
+                "UPFRONT_PAYMENT_REQUEST",
+                "APPLICANT_REPORTED_FEE",
+            }
             for ind in risk_assessment.indicators
         ):
-            extra_direct_boost = 40
+            extra_direct_boost += 45
+        if any(i.incident_key == "identity_documents" for i in scam_evidence.items) and not any(
+            ind.code in {"SENSITIVE_PII_UPFRONT", "APPLICANT_REPORTED_ID_DOCS"}
+            for ind in risk_assessment.indicators
+        ):
+            extra_direct_boost += 25
 
         effective_heuristic_score = int(
             min(100, risk_assessment.risk_score + report_boost + extra_direct_boost)
@@ -171,6 +182,45 @@ class AnalysisOrchestrator:
             else PredictionLabel.GENUINE
         )
 
+        # Determine plain-language concern tier & uncertainty communication
+        company_clean = (job.company_name or "").strip()
+        missing_company = not company_clean or company_clean.lower() in _GENERIC_COMPANY_NAMES
+        missing_salary = (salary_reality.status == "Insufficient Benchmark Data") and not (job.salary or "").strip()
+        missing_contact = not (job.recruiter_email or "").strip() and not (job.company_website or "").strip() and not (job.application_url or "").strip()
+        no_warning_signals = (
+            scam_evidence.direct_evidence_count == 0
+            and scam_evidence.suspicious_indicator_count == 0
+        )
+        short_desc = len((job.job_description or "").strip()) < 160
+        is_insufficient_evidence = bool(
+            no_warning_signals
+            and (
+                (missing_company and missing_salary)
+                or (missing_company and missing_contact and short_desc)
+                or (missing_salary and missing_contact and short_desc)
+            )
+        )
+
+        if is_insufficient_evidence:
+            assessment_tier: OverallAssessmentTier = "Insufficient information"
+            uncertainty_note: Optional[str] = (
+                "Not enough verifiable employer or compensation details were supplied to assess this opportunity reliably. "
+                "Missing information lowers certainty rather than indicating fraud."
+            )
+        elif risk_level == RiskLevel.HIGH or fraud_risk_score >= high_thresh:
+            assessment_tier = "High concern"
+            uncertainty_note = None
+        elif risk_level == RiskLevel.MEDIUM or fraud_risk_score >= med_thresh:
+            assessment_tier = "Moderate concern"
+            uncertainty_note = None
+        else:
+            assessment_tier = "Low concern"
+            uncertainty_note = (
+                "No major fraud signals were detected, though some employer or recruiter details could not be independently confirmed."
+                if trust_graph.unverified_count > 0
+                else None
+            )
+
         explanation_text, explainability = self.model_inference.build_explanation(
             bundle=ml_bundle,
             indicators=risk_assessment.indicators,
@@ -202,6 +252,9 @@ class AnalysisOrchestrator:
 
         model_assessment = ModelAssessmentSummary(
             classification=final_prediction,
+            assessment_tier=assessment_tier,
+            is_insufficient_evidence=is_insufficient_evidence,
+            uncertainty_note=uncertainty_note,
             model_name=ml_bundle.model_info.model_name,
             model_status=ml_bundle.model_info.model_status,
             is_demo_fallback=ml_bundle.model_info.is_demo_fallback,
@@ -210,12 +263,10 @@ class AnalysisOrchestrator:
             composite_risk_score=fraud_risk_score,
             risk_score_meaningful=True,
             attribution_note=(
-                "Heuristic fallback active (no trained AutoScientist .pkl loaded); score reflects "
-                "deterministic fraud rules only. Salary Reality Check and Trust Graph do not mutate ML weights."
+                "Heuristic fallback active (no trained AutoScientist .pkl loaded). The 0-100 indicator index summarizes deterministic fraud rules—not a calibrated fraud probability."
                 if ml_bundle.model_info.is_demo_fallback
                 else (
-                    "Loaded Adaption/AutoScientist ML classifier executed separately from Salary "
-                    "Benchmarking and Trust Graph checks."
+                    "Loaded Adaption/AutoScientist ML classifier executed separately from Salary Benchmarking and Trust Graph checks; scores are uncalibrated indicator indices, not probabilities."
                 )
             ),
         )
