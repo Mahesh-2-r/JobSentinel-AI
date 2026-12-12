@@ -439,17 +439,30 @@ export async function rescanJobViaApi(
   analysisId: string,
   input: JobScanInput
 ): Promise<BackendAnalysisResponseDTO> {
+  const payload = buildFastApiAnalyzePayload({
+    ...input,
+    parentAnalysisId: analysisId,
+  });
   try {
-    const payload = buildFastApiAnalyzePayload({
-      ...input,
-      parentAnalysisId: analysisId,
-    });
     const response = await apiClient.post<BackendAnalysisResponseDTO>(
       `/analyze/${encodeURIComponent(analysisId)}/rescan`,
       payload
     );
     return response.data;
   } catch (err) {
+    // If an older scan exists only in localStorage (after ephemeral backend restart),
+    // gracefully submit a fresh analysis while preserving parentAnalysisId.
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      try {
+        const fallbackResponse = await apiClient.post<BackendAnalysisResponseDTO>(
+          '/analyze',
+          payload
+        );
+        return fallbackResponse.data;
+      } catch (fallbackErr) {
+        throw formatFastApiError(fallbackErr);
+      }
+    }
     throw formatFastApiError(err);
   }
 }

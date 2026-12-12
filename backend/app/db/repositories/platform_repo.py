@@ -186,6 +186,8 @@ class PlatformRepository:
         clean = dict(doc)
         clean.pop("password_hash", None)
         clean.pop("_id", None)
+        clean.setdefault("role_tier", "super_admin" if clean.get("role") == "admin" else "user")
+        return UserPublicProfile.model_validate(clean)
         return UserPublicProfile.model_validate(clean)
 
     # ---------------- Users & Authentication ----------------
@@ -405,6 +407,11 @@ class PlatformRepository:
                 updates["status"] = payload.status
             if payload.institution is not None:
                 updates["institution"] = payload.institution.strip() or None
+            if payload.role_tier is not None:
+                if doc.get("id") == "usr-admin-01" and payload.role_tier != "super_admin":
+                    return None, "Primary Super Admin role tier cannot be demoted."
+                updates["role_tier"] = payload.role_tier
+                updates["role"] = "admin" if payload.role_tier in ("super_admin", "admin", "moderator") else "job_seeker"
             if updates:
                 await db[COLLECTION_USERS].update_one({"id": user_id}, {"$set": updates})
             updated = await db[COLLECTION_USERS].find_one({"id": user_id}, {"_id": 0})
@@ -420,6 +427,11 @@ class PlatformRepository:
                 doc["status"] = payload.status
             if payload.institution is not None:
                 doc["institution"] = payload.institution.strip() or None
+            if payload.role_tier is not None:
+                if doc.get("id") == "usr-admin-01" and payload.role_tier != "super_admin":
+                    return None, "Primary Super Admin role tier cannot be demoted."
+                doc["role_tier"] = payload.role_tier
+                doc["role"] = "admin" if payload.role_tier in ("super_admin", "admin", "moderator") else "job_seeker"
             return self._to_public_user(doc), None
 
     async def admin_delete_user(self, user_id: str) -> Tuple[bool, Optional[str]]:

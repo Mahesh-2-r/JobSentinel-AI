@@ -22,6 +22,7 @@ import {
   type SafetyChecklistItemDTO,
   type SafetyModuleDTO,
 } from '@/services/platform.service';
+import { fetchPublicSafetyAlertsApi, type SafetyAlertDTO } from '@/services/adminIntel.service';
 
 const FALLBACK_MODULES: SafetyModuleDTO[] = [
   {
@@ -92,6 +93,7 @@ export function SafetyGuidelinesPage() {
   const userId = session.userId || 'usr-job-seeker-01';
 
   const [modules, setModules] = useState<SafetyModuleDTO[]>(FALLBACK_MODULES);
+  const [publishedAlerts, setPublishedAlerts] = useState<SafetyAlertDTO[]>([]);
   const [checklist, setChecklist] = useState<SafetyChecklistItemDTO[]>(FALLBACK_CHECKLIST);
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
     try {
@@ -108,6 +110,11 @@ export function SafetyGuidelinesPage() {
   useEffect(() => {
     if (USE_MOCK) return;
     let active = true;
+    fetchPublicSafetyAlertsApi()
+      .then((list) => {
+        if (active) setPublishedAlerts(list);
+      })
+      .catch(() => {});
     fetchSafetyGuidelinesViaApi(userId)
       .then((res) => {
         if (!active) return;
@@ -229,6 +236,34 @@ export function SafetyGuidelinesPage() {
             })}
           </div>
         </Card>
+
+        {/* Active Admin Safety Advisories */}
+        {publishedAlerts.length > 0 && (
+          <Card className="p-5 space-y-3 border-[var(--status-high-border)] bg-[var(--status-high-bg)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#DC2626] dark:text-[#FB7185]" />
+                <h2 className="text-sm font-bold text-[var(--text-primary)]">
+                  Active Safety Alerts ({publishedAlerts.length})
+                </h2>
+              </div>
+              <Badge variant="high">Advisory Bulletin</Badge>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {publishedAlerts.slice(0, 4).map((al) => (
+                <div key={al.alert_id} className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[var(--text-primary)]">{al.title}</span>
+                    <Badge variant={al.severity === 'Critical' || al.severity === 'High' ? 'high' : 'medium'}>
+                      {al.severity}
+                    </Badge>
+                  </div>
+                  <p className="text-[var(--text-secondary)] leading-relaxed">{al.summary}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {/* Filter Bar + Quick Actions */}
         <Card className="p-4 sm:p-5">

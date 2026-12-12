@@ -23,7 +23,7 @@ import {
   mapBackendUser,
   updateAdminUserViaApi,
 } from '@/services/platform.service';
-import type { UserProfile } from '@/types/user.types';
+import type { RoleTier, UserProfile } from '@/types/user.types';
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -75,6 +75,17 @@ export function AdminUsersPage() {
   const activeCount = users.filter((u) => u.status === 'active').length;
   const suspendedCount = users.filter((u) => u.status === 'suspended').length;
   const adminCount = users.filter((u) => u.role === 'admin').length;
+
+  const handleRoleTierChange = async (user: UserProfile, nextTier: RoleTier) => {
+    try {
+      const updated = await updateAdminUserViaApi(user.id, { role_tier: nextTier });
+      const mapped = mapBackendUser(updated);
+      setUsers((prev) => prev.map((u) => (u.id === mapped.id ? mapped : u)));
+      toast.success(`Updated ${user.fullName} role tier to ${nextTier}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Role update blocked by server RBAC.');
+    }
+  };
 
   const handleToggleStatus = async (user: UserProfile) => {
     const nextStatus = user.status === 'active' ? 'suspended' : 'active';
@@ -244,9 +255,18 @@ export function AdminUsersPage() {
                         </div>
                       </td>
                       <td>
-                        <Badge variant={user.role === 'admin' ? 'primary' : 'neutral'}>
-                          {user.role === 'admin' ? 'Administrator' : 'Job Seeker'}
-                        </Badge>
+                        <select
+                          aria-label={`Role tier for ${user.email}`}
+                          value={user.roleTier || (user.role === 'admin' ? 'admin' : 'user')}
+                          disabled={user.id === 'usr-admin-01'}
+                          onChange={(e) => void handleRoleTierChange(user, e.target.value as RoleTier)}
+                          className="h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 text-xs text-[var(--text-primary)]"
+                        >
+                          <option value="super_admin">Super Admin</option>
+                          <option value="admin">Admin</option>
+                          <option value="moderator">Moderator</option>
+                          <option value="user">User</option>
+                        </select>
                       </td>
                       <td className="text-xs text-[var(--text-secondary)]">
                         {user.institution || '—'}

@@ -46,9 +46,21 @@ function resolveInitialTheme(): ThemeMode {
   return getSystemTheme();
 }
 
-function applyThemeToDom(theme: ThemeMode, hasExplicitOverride: boolean): void {
+let themeTransitionTimer: number | null = null;
+
+function applyThemeToDom(theme: ThemeMode, hasExplicitOverride: boolean, animate = false): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  if (animate && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    root.classList.add('theme-switching');
+    if (themeTransitionTimer !== null) {
+      window.clearTimeout(themeTransitionTimer);
+    }
+    themeTransitionTimer = window.setTimeout(() => {
+      root.classList.remove('theme-switching');
+      themeTransitionTimer = null;
+    }, 340);
+  }
   root.classList.toggle('dark', theme === 'dark');
   root.style.colorScheme = theme;
 
@@ -63,7 +75,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const stored = getStoredTheme();
-    applyThemeToDom(theme, stored !== null);
+    applyThemeToDom(theme, stored !== null, false);
   }, [theme]);
 
   useEffect(() => {
@@ -74,7 +86,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (!getStoredTheme()) {
         const next: ThemeMode = e.matches ? 'dark' : 'light';
         setThemeState(next);
-        applyThemeToDom(next, false);
+        applyThemeToDom(next, false, true);
       }
     };
 
@@ -82,11 +94,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       if (e.key !== THEME_STORAGE_KEY) return;
       if (e.newValue === 'dark' || e.newValue === 'light') {
         setThemeState(e.newValue);
-        applyThemeToDom(e.newValue, true);
+        applyThemeToDom(e.newValue, true, true);
       } else {
         const sys = getSystemTheme();
         setThemeState(sys);
-        applyThemeToDom(sys, false);
+        applyThemeToDom(sys, false, true);
       }
     };
 
@@ -105,7 +117,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage write errors
     }
-    applyThemeToDom(next, true);
+    applyThemeToDom(next, true, true);
   }, []);
 
   const toggleTheme = useCallback(() => {
@@ -116,7 +128,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       } catch {
         // Ignore storage write errors
       }
-      applyThemeToDom(next, true);
+      applyThemeToDom(next, true, true);
       return next;
     });
   }, []);
@@ -134,8 +146,8 @@ export function useTheme(): ThemeContextValue {
   if (!ctx) {
     return {
       theme: 'light',
-      setTheme: () => { },
-      toggleTheme: () => { },
+      setTheme: () => {},
+      toggleTheme: () => {},
     };
   }
   return ctx;

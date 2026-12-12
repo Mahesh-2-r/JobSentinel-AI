@@ -15,6 +15,7 @@ class UserPublicProfile(BaseModel):
     full_name: str
     email: str
     role: Literal["job_seeker", "admin"]
+    role_tier: Literal["super_admin", "admin", "moderator", "user"] = "user"
     status: Literal["active", "suspended", "pending"] = "active"
     institution: Optional[str] = None
     headline: Optional[str] = None
@@ -119,6 +120,7 @@ class AdminUserUpdateRequest(BaseModel):
 
     status: Optional[Literal["active", "suspended"]] = None
     institution: Optional[str] = Field(default=None, max_length=160)
+    role_tier: Optional[Literal["super_admin", "admin", "moderator", "user"]] = None
 
 
 class AdminUsersListResponse(BaseModel):

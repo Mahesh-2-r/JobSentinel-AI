@@ -1783,7 +1783,9 @@ export function ScanPage({ variant = 'public' }: { variant?: 'public' | 'job_see
                           ? 'Adaption ML Model Unavailable'
                           : submitErrorCategory === 'analysis_timeout'
                             ? 'Analysis Timeout'
-                            : 'Unexpected Backend Failure'}
+                            : submitErrorCategory === 'api_error'
+                              ? 'Request Error'
+                              : 'Unexpected Backend Failure'}
                   </p>
                   <p className="font-medium">{submitError}</p>
                 </div>

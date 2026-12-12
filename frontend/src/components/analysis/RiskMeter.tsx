@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { AlertTriangle, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { RiskLevel } from '@/types/analysis.types';
-import { getRiskMeta } from '@/utils/risk';
+import { AlertTriangle, HelpCircle, ShieldAlert, ShieldCheck } from 'lucide-react';
+import type { OverallAssessmentTier, RiskLevel } from '@/types/analysis.types';
+import { getAssessmentTierMeta } from '@/utils/risk';
 
 interface RiskMeterProps {
   riskLevel: RiskLevel;
   riskScore: number;
-  demoConfidence: number;
+  assessmentTier?: OverallAssessmentTier;
+  uncertaintyNote?: string | null;
 }
 
-export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterProps) {
+export function RiskMeter({
+  riskLevel,
+  riskScore,
+  assessmentTier,
+  uncertaintyNote,
+}: RiskMeterProps) {
   const prefersReduced = useReducedMotion();
-  const meta = getRiskMeta(riskLevel);
+  const tierMeta = getAssessmentTierMeta(assessmentTier, riskLevel);
   const clampedScore = Math.max(0, Math.min(100, riskScore));
   const [displayScore, setDisplayScore] = useState(() =>
     prefersReduced ? clampedScore : 0
@@ -25,7 +31,7 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
     }
 
     let rafId = 0;
-    const durationMs = 600;
+    const durationMs = 550;
     const startTime = performance.now();
 
     const tick = (now: number) => {
@@ -43,30 +49,28 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
   }, [clampedScore, prefersReduced]);
 
   const StatusIcon =
-    riskLevel === 'High'
+    tierMeta.tier === 'High concern'
       ? ShieldAlert
-      : riskLevel === 'Medium'
+      : tierMeta.tier === 'Moderate concern'
       ? AlertTriangle
+      : tierMeta.tier === 'Insufficient information'
+      ? HelpCircle
       : ShieldCheck;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-12 w-12 items-center justify-center rounded-xl border ${
-              riskLevel === 'High'
-                ? 'bg-[var(--status-high-bg)] border-[var(--status-high-border)] text-[var(--status-high)]'
-                : riskLevel === 'Medium'
-                ? 'bg-[var(--status-medium-bg)] border-[var(--status-medium-border)] text-[var(--status-medium)]'
-                : 'bg-[var(--status-low-bg)] border-[var(--status-low-border)] text-[var(--status-low)]'
-            }`}
+            className={`flex h-12 w-12 items-center justify-center rounded-xl border ${tierMeta.badgeClass}`}
           >
             <StatusIcon className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-medium text-[var(--text-muted)]">Risk Assessment</p>
-            <p className="text-2xl font-extrabold text-[var(--text-primary)]">{meta.label}</p>
+            <p className="text-xs font-medium text-[var(--text-muted)]">Overall Concern Level</p>
+            <p className="text-2xl font-extrabold text-[var(--text-primary)]">
+              {tierMeta.label}
+            </p>
           </div>
         </div>
 
@@ -75,24 +79,24 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
             {displayScore}
             <span className="text-sm font-normal text-[var(--text-muted)]">/100</span>
           </p>
-          <p className="font-mono text-[11px] text-[var(--text-muted)]">
-            Demo confidence: {demoConfidence}%
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Indicator index
           </p>
         </div>
       </div>
 
-      {/* Horizontal Risk Meter animated strictly with GPU scaleX transform */}
+      {/* Horizontal Risk Meter animated with GPU scaleX transform */}
       <div className="space-y-2">
-        <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
           <motion.div
             initial={{ scaleX: prefersReduced ? clampedScore / 100 : 0 }}
             animate={{ scaleX: clampedScore / 100 }}
             transition={
               prefersReduced
                 ? { duration: 0 }
-                : { duration: 0.65, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
             }
-            style={{ transformOrigin: 'left', backgroundColor: meta.color }}
+            style={{ transformOrigin: 'left', backgroundColor: tierMeta.color }}
             className="h-full w-full rounded-full"
           />
         </div>
@@ -100,23 +104,21 @@ export function RiskMeter({ riskLevel, riskScore, demoConfidence }: RiskMeterPro
         <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
           <div className="rounded-lg border border-[var(--status-low-border)] bg-[var(--status-low-bg)] py-1.5 px-2">
             <span className="block font-mono font-bold text-[var(--status-low)]">0–29</span>
-            <span className="text-[var(--text-secondary)]">Low Risk</span>
+            <span className="text-[var(--text-secondary)]">Low concern</span>
           </div>
           <div className="rounded-lg border border-[var(--status-medium-border)] bg-[var(--status-medium-bg)] py-1.5 px-2">
-            <span className="block font-mono font-bold text-[#B45309] dark:text-[#FBBF24]">30–59</span>
-            <span className="text-[var(--text-secondary)]">Medium Risk</span>
+            <span className="block font-mono font-bold text-[#B45309] dark:text-[#FBBF24]">30–64</span>
+            <span className="text-[var(--text-secondary)]">Moderate concern</span>
           </div>
           <div className="rounded-lg border border-[var(--status-high-border)] bg-[var(--status-high-bg)] py-1.5 px-2">
-            <span className="block font-mono font-bold text-[#DC2626] dark:text-[#F87171]">60–100</span>
-            <span className="text-[var(--text-secondary)]">High Risk</span>
+            <span className="block font-mono font-bold text-[#DC2626] dark:text-[#F87171]">65–100</span>
+            <span className="text-[var(--text-secondary)]">High concern</span>
           </div>
         </div>
       </div>
 
-      <p
-        className={`rounded-xl border p-3.5 text-xs leading-relaxed ${meta.badgeClass}`}
-      >
-        {meta.summary}
+      <p className={`rounded-xl border p-3.5 text-xs leading-relaxed ${tierMeta.badgeClass}`}>
+        {uncertaintyNote || tierMeta.summary}
       </p>
     </div>
   );

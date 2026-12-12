@@ -535,3 +535,158 @@ section#home h1,
     animation: none !important;
   }
 }
+
+
+/* Smooth Dark <-> Light Theme Transition */
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching header,
+html.theme-switching aside,
+html.theme-switching main,
+html.theme-switching nav,
+html.theme-switching footer,
+html.theme-switching .card,
+html.theme-switching .saas-card,
+html.theme-switching [data-slot="card"],
+html.theme-switching [data-slot="dialog-content"],
+html.theme-switching [data-slot="sheet-content"],
+html.theme-switching [data-slot="dropdown-menu-content"],
+html.theme-switching [data-slot="tabs-list"] {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 300ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* ============================================================================
+   ScamShield / JobSentinel Admin Intelligence Command Center Theme
+   Supports Light Mode (Porcelain & Bordeaux) & Dark Mode (Obsidian & Crimson).
+   Scoped strictly to `.admin-command-theme` so user/public pages stay untouched.
+   ============================================================================ */
+.admin-command-theme {
+  color-scheme: light;
+  --navy: #2D0B16;
+  --navy-elevated: #3F101F;
+  --navy-hover: #52162A;
+  --navy-border: rgba(159, 18, 57, 0.24);
+  --navy-tint: rgba(159, 18, 57, 0.08);
+
+  --emerald: #9F1239;
+  --emerald-hover: #881337;
+  --emerald-light: #BE123C;
+  --emerald-soft: rgba(159, 18, 57, 0.11);
+
+  --surface-bg: #FBF7F8;
+  --surface-alt: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #F4EBEF;
+  --surface-muted: #EAE0E4;
+
+  --text-primary: #1F0B12;
+  --text-secondary: #583B46;
+  --text-muted: #7C5C68;
+  --text-subtle: #9E838D;
+  --cool-gray: #8C707B;
+
+  --border-subtle: rgba(159, 18, 57, 0.16);
+  --border-strong: rgba(159, 18, 57, 0.34);
+
+  --status-low: #0F766E;
+  --status-low-bg: #E6F6F2;
+  --status-low-border: #99DFD0;
+  --status-medium: #B45309;
+  --status-medium-bg: #FFF7E6;
+  --status-medium-border: #FCD59C;
+  --status-high: #BE123C;
+  --status-high-bg: #FFF1F4;
+  --status-high-border: #FECDD6;
+  --status-info: #2D0B16;
+  --status-info-bg: #F4EBEF;
+  --status-info-border: rgba(159, 18, 57, 0.24);
+
+  --shadow-card:
+    0 1px 2px rgba(45, 11, 22, 0.04),
+    0 8px 20px -8px rgba(45, 11, 22, 0.07);
+  --shadow-card-hover:
+    0 6px 14px -4px rgba(45, 11, 22, 0.08),
+    0 18px 34px -14px rgba(159, 18, 57, 0.16);
+}
+
+.dark .admin-command-theme,
+.dark.admin-command-theme {
+  color-scheme: dark;
+  --navy: #12080E;
+  --navy-elevated: #1A0D15;
+  --navy-hover: #24111C;
+  --navy-border: rgba(190, 18, 60, 0.28);
+  --navy-tint: rgba(190, 18, 60, 0.14);
+
+  --emerald: #BE123C;
+  --emerald-hover: #9F1239;
+  --emerald-light: #FB7185;
+  --emerald-soft: rgba(190, 18, 60, 0.18);
+
+  --surface-bg: #080507;
+  --surface-alt: #0E080B;
+  --surface-card: #130B10;
+  --surface-subtle: #1A0F16;
+  --surface-muted: #24141E;
+
+  --text-primary: #F8F4F6;
+  --text-secondary: #C4B4BC;
+  --text-muted: #8E7B84;
+  --text-subtle: #685860;
+  --cool-gray: #9E8C95;
+
+  --border-subtle: rgba(190, 18, 60, 0.22);
+  --border-strong: rgba(244, 63, 94, 0.42);
+
+  --status-low: #10B981;
+  --status-low-bg: rgba(16, 185, 129, 0.14);
+  --status-low-border: rgba(16, 185, 129, 0.34);
+  --status-medium: #F59E0B;
+  --status-medium-bg: rgba(245, 158, 11, 0.14);
+  --status-medium-border: rgba(245, 158, 11, 0.34);
+  --status-high: #FB7185;
+  --status-high-bg: rgba(225, 29, 72, 0.16);
+  --status-high-border: rgba(244, 63, 94, 0.40);
+  --status-info: #F8F4F6;
+  --status-info-bg: rgba(190, 18, 60, 0.15);
+  --status-info-border: rgba(244, 63, 94, 0.30);
+
+  --shadow-card:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 8px 24px -10px rgba(0, 0, 0, 0.6);
+  --shadow-card-hover:
+    0 6px 14px -4px rgba(0, 0, 0, 0.55),
+    0 16px 32px -12px rgba(159, 18, 57, 0.22);
+}
+
+/* Light-mode WCAG contrast bridges inside Admin Command Center */
+.admin-command-theme .text-\[\#FB7185\] { color: #9F1239; }
+.admin-command-theme .text-\[\#FCD34D\] { color: #92400E; }
+.dark .admin-command-theme .text-\[\#FB7185\],
+.dark.admin-command-theme .text-\[\#FB7185\] { color: #FB7185; }
+.dark .admin-command-theme .text-\[\#FCD34D\],
+.dark.admin-command-theme .text-\[\#FCD34D\] { color: #FCD34D; }
+
+.admin-command-grid {
+  background-image:
+    linear-gradient(to right, rgba(159, 18, 57, 0.038) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(159, 18, 57, 0.038) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.dark .admin-command-grid,
+.dark.admin-command-grid {
+  background-image:
+    linear-gradient(to right, rgba(190, 18, 60, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(190, 18, 60, 0.055) 1px, transparent 1px);
+}
+
+.react-flow {
+  --xy-background-color: var(--surface-subtle);
+  --xy-controls-button-background-color: var(--surface-card);
+  --xy-controls-button-background-color-hover: var(--surface-muted);
+  --xy-controls-button-color: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-strong);
+}

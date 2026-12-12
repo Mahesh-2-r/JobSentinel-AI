@@ -8,7 +8,6 @@ import {
   Calendar,
   CheckCircle2,
   Cpu,
-  Database,
   ExternalLink,
   FileSearch,
   Flag,
@@ -16,10 +15,10 @@ import {
   Info,
   LayoutDashboard,
   Mail,
-  Network,
   RotateCw,
   ScanSearch,
   ShieldAlert,
+  ShieldCheck,
   Wallet,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -30,7 +29,12 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { RiskBadge } from '@/components/common/RiskBadge';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/watermelon/accordion';
 import { RiskMeter } from '@/components/analysis/RiskMeter';
 import { SalaryRealitySection } from '@/components/analysis/SalaryRealitySection';
 import { RecruitmentTrustGraphSection } from '@/components/analysis/RecruitmentTrustGraphSection';
@@ -39,6 +43,7 @@ import { RecommendedActionsSection } from '@/components/analysis/RecommendedActi
 import { useAnalysisContext } from '@/context/AnalysisContext';
 import { fetchAnalysisResultById } from '@/services/job.service';
 import { ApiRequestError } from '@/services/api';
+import { getAssessmentTierMeta } from '@/utils/risk';
 import type { AnalysisResult } from '@/types/analysis.types';
 
 function formatDate(iso: string): string {
@@ -125,7 +130,7 @@ export function AnalysisResultPage({
     variant === 'job_seeker' ? (
       <DashboardLayout
         title={headerTitle}
-        subtitle="Unified AI classification, salary benchmark, trust graph & scam evidence"
+        subtitle="Salary reality check, recruiter trust verification, scam evidence & recommended steps"
       >
         {node}
       </DashboardLayout>
@@ -138,10 +143,10 @@ export function AnalysisResultPage({
       <section className="mx-auto max-w-4xl px-4 py-20 text-center">
         <Card className="p-10 space-y-3">
           <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-[#60A5FA]">
-            Loading Recruitment Intelligence Report...
+            Loading Job Analysis Report...
           </p>
           <p className="text-sm text-[var(--text-muted)]">
-            Retrieving analysis modules for <span className="font-mono">{id}</span>
+            Retrieving analysis details for <span className="font-mono">{id}</span>
           </p>
           <div className="space-y-2.5 pt-2" aria-hidden="true">
             <div className="skeleton-shimmer h-5 w-48 mx-auto rounded-lg" />
@@ -189,10 +194,44 @@ export function AnalysisResultPage({
   const saved = isResultSaved(result.id);
   const jobLink = getSafeHref(result.input.jobUrl);
   const websiteLink = getSafeHref(result.input.companyWebsite);
-  const modelStatusLabel =
-    result.modelAssessment?.is_demo_fallback ?? result.isSimulatedDemo
-      ? 'Heuristic Fallback Active (Model File Unloaded)'
-      : `${result.modelAssessment?.model_name || result.modelName || 'Adaption ML'} Active`;
+  const tierMeta = getAssessmentTierMeta(
+    result.modelAssessment?.assessment_tier,
+    result.riskLevel
+  );
+  const tierBadgeVariant: 'high' | 'medium' | 'neutral' | 'low' =
+    tierMeta.tier === 'High concern'
+      ? 'high'
+      : tierMeta.tier === 'Moderate concern'
+      ? 'medium'
+      : tierMeta.tier === 'Insufficient information'
+      ? 'neutral'
+      : 'low';
+
+  const simpleSalaryText =
+    result.salaryReality?.simple_assessment ||
+    (result.salaryReality?.status === 'Within Expected Range'
+      ? 'Within expected range'
+      : result.salaryReality?.status === 'Above Typical Range' ||
+        result.salaryReality?.status === 'Unusually High'
+      ? 'Above expected range'
+      : result.salaryReality?.status === 'Below Typical Range'
+      ? 'Below expected range'
+      : 'Insufficient market data');
+
+  const trustItems = result.trustGraph?.verification_items ?? [];
+  const hasSuspiciousTrust =
+    trustItems.some((item) => item.status === 'Suspicious') ||
+    (result.trustGraph?.suspicious_count ?? 0) > 0 ||
+    (result.trustGraph?.inconsistent_count ?? 0) > 0;
+  const hasVerifiedTrust =
+    trustItems.some((item) => item.status === 'Verified' || item.status === 'Consistent') ||
+    (result.trustGraph?.verified_count ?? 0) > 0 ||
+    (result.trustGraph?.consistent_count ?? 0) > 0;
+  const trustHeadline = hasSuspiciousTrust
+    ? 'Concerns found'
+    : hasVerifiedTrust
+    ? 'Domain consistent'
+    : 'Unverified details';
 
   const handleToggleSave = () => {
     const nowSaved = toggleSaveResult(result.id);
@@ -211,25 +250,21 @@ export function AnalysisResultPage({
     <section
       className={
         variant === 'job_seeker'
-          ? 'space-y-8'
-          : 'site-container py-10 sm:py-14 space-y-8'
+          ? 'space-y-7'
+          : 'site-container py-10 sm:py-14 space-y-7'
       }
     >
       {/* Top Action Bar */}
       <motion.div
-        initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+        initial={prefersReduced ? false : { opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={prefersReduced ? { duration: 0 } : { duration: 0.3 }}
+        transition={prefersReduced ? { duration: 0 } : { duration: 0.25 }}
         className="space-y-4 border-b border-[var(--border-subtle)] pb-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <RiskBadge level={result.riskLevel} score={result.riskScore} />
-            <Badge
-              variant={result.isSimulatedDemo ? 'medium' : 'primary'}
-              className="font-mono text-[11px]"
-            >
-              {modelStatusLabel}
+            <Badge variant={tierBadgeVariant} className="text-xs font-bold px-3 py-1">
+              {tierMeta.label}
             </Badge>
             {result.parentAnalysisId && (
               <Badge variant="neutral" className="font-mono text-[11px]">
@@ -302,79 +337,71 @@ export function AnalysisResultPage({
         )}
       </motion.div>
 
-      {/* Executive Quick Tiles for All 3 Modules */}
+      {/* Three Plain-Language Answers At a Glance */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <button
           type="button"
           onClick={() => setActiveTab('salary')}
-          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs transition-all hover:border-[#2563EB] cursor-pointer"
+          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-2xs transition-all hover:border-[#2563EB] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
               <BadgeDollarSign className="h-4 w-4" />
-              Salary Reality Check
+              1. Salary Reasonable?
             </span>
             <Badge
               variant={
-                result.salaryReality?.status === 'Within Expected Range'
+                simpleSalaryText === 'Within expected range'
                   ? 'low'
+                  : simpleSalaryText === 'Insufficient market data'
+                  ? 'neutral'
                   : result.salaryReality?.status === 'Unusually High'
                   ? 'high'
-                  : result.salaryReality?.status === 'Above Typical Range'
-                  ? 'primary'
-                  : 'neutral'
+                  : 'primary'
               }
               className="text-[10px]"
             >
-              {result.salaryReality?.status || 'Unavailable'}
+              {simpleSalaryText}
             </Badge>
           </div>
-          <p className="mt-2 text-xs text-[var(--text-muted)] line-clamp-2">
-            {result.salaryReality?.advertised_salary_raw ||
-              'Inspect market benchmark comparison and hours-normalized pay'}
+          <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">
+            {result.salaryReality?.short_explanation ||
+              result.salaryReality?.advertised_salary_raw ||
+              'Compare advertised pay against comparable market roles'}
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('graph')}
-          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs transition-all hover:border-[#0F766E] cursor-pointer"
+          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-2xs transition-all hover:border-[#0F766E] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
-              <Network className="h-4 w-4" />
-              Recruitment Trust Graph
+              <ShieldCheck className="h-4 w-4" />
+              2. Who Is Recruiting?
             </span>
             <Badge
-              variant={
-                (result.trustGraph?.suspicious_count ?? 0) > 0
-                  ? 'high'
-                  : (result.trustGraph?.inconsistent_count ?? 0) > 0
-                  ? 'medium'
-                  : (result.trustGraph?.verified_count ?? 0) > 0 ||
-                    (result.trustGraph?.consistent_count ?? 0) > 0
-                  ? 'primary'
-                  : 'neutral'
-              }
+              variant={hasSuspiciousTrust ? 'high' : hasVerifiedTrust ? 'primary' : 'neutral'}
               className="text-[10px]"
             >
-              {result.trustGraph ? `${result.trustGraph.nodes.length} Entities` : 'Unavailable'}
+              {trustHeadline}
             </Badge>
           </div>
-          <p className="mt-2 text-xs text-[var(--text-muted)] line-clamp-2">
-            {result.trustGraph?.summary || 'Interactive employer, email, website & report graph'}
+          <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">
+            Check company identity, recruiter email domain, website, and contact consistency
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('evidence')}
-          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-xs transition-all hover:border-[#DC2626] cursor-pointer"
+          className="text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] p-4 shadow-2xs transition-all hover:border-[#DC2626] cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#DC2626] dark:text-[#F87171]">
               <FileSearch className="h-4 w-4" />
-              Scam Evidence Breakdown
+              3. Specific Warnings?
             </span>
             <Badge
               variant={
@@ -388,17 +415,17 @@ export function AnalysisResultPage({
             >
               {result.scamEvidence
                 ? `${result.scamEvidence.direct_evidence_count} Direct · ${result.scamEvidence.suspicious_indicator_count} Caution`
-                : `${result.indicators.length} Signals`}
+                : '0 Direct'}
             </Badge>
           </div>
-          <p className="mt-2 text-xs text-[var(--text-muted)] line-clamp-2">
-            {result.scamEvidence?.summary || 'Categorized evidence & text highlights'}
+          <p className="mt-2 text-xs text-[var(--text-secondary)] line-clamp-2">
+            {result.scamEvidence?.summary || 'Review warning signs and recommended actions'}
           </p>
         </button>
       </div>
 
-      {/* SECTION A — OVERALL ASSESSMENT */}
-      <Card className="p-6 space-y-6">
+      {/* OVERALL ASSESSMENT CARD */}
+      <Card className="p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB] dark:bg-[#2563EB]/15 dark:text-[#60A5FA]">
@@ -406,19 +433,16 @@ export function AnalysisResultPage({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                Section A — Overall Assessment &amp; Adaption Model Output
+                Overall Risk Assessment
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Model classification kept explicitly separate from salary and graph heuristics
+                Combines Adaption AI classification, payment/identity rules, salary context, and domain consistency
               </p>
             </div>
           </div>
 
-          <Badge
-            variant={result.predictionLabel === 'Potentially Fraudulent' ? 'high' : 'low'}
-            className="text-xs font-bold px-3 py-1"
-          >
-            Classification: {result.predictionLabel || result.riskLevel}
+          <Badge variant={tierBadgeVariant} className="text-xs font-bold px-3 py-1">
+            {tierMeta.label}
           </Badge>
         </div>
 
@@ -427,12 +451,13 @@ export function AnalysisResultPage({
             <RiskMeter
               riskLevel={result.riskLevel}
               riskScore={result.riskScore}
-              demoConfidence={result.demoConfidence}
+              assessmentTier={result.modelAssessment?.assessment_tier}
+              uncertaintyNote={result.modelAssessment?.uncertainty_note}
             />
 
             <div className="border-t border-[var(--border-subtle)] pt-4 space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
-                Submitted Opportunity Metadata
+                Submitted Opportunity Details
               </h3>
               <dl className="grid grid-cols-1 gap-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -510,74 +535,114 @@ export function AnalysisResultPage({
           </div>
 
           <div className="lg:col-span-7 space-y-5">
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                Overall Assessment Narrative
+                Summary Explanation
               </h3>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 {result.explanation}
               </p>
             </div>
 
-            {result.modelAssessment && (
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-4 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    Adaption / AutoScientist Model Layer
+            {/* Technical Model Scores & Data Provenance tucked cleanly inside Accordion */}
+            <Accordion type="single" collapsible>
+              <AccordionItem value="technical-details">
+                <AccordionTrigger>
+                  <span className="inline-flex items-center gap-2">
+                    <Info className="h-4 w-4 text-[#2563EB] shrink-0" />
+                    Model output, score breakdown &amp; data provenance
                   </span>
-                  <Badge variant="neutral" className="font-mono text-[10px]">
-                    {result.modelAssessment.model_status}
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs pt-1">
-                  <div className="rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-2.5">
-                    <span className="block text-[10px] text-[var(--text-muted)]">Raw ML Score</span>
-                    <span className="font-mono font-bold text-[var(--text-primary)]">
-                      {result.modelAssessment.raw_ml_score !== null &&
-                      result.modelAssessment.raw_ml_score !== undefined
-                        ? `${Math.round(result.modelAssessment.raw_ml_score * 100)} / 100`
-                        : 'Demo Fallback'}
-                    </span>
-                  </div>
-                  <div className="rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-2.5">
-                    <span className="block text-[10px] text-[var(--text-muted)]">Heuristic Rules</span>
-                    <span className="font-mono font-bold text-[var(--text-primary)]">
-                      {result.modelAssessment.heuristic_risk_score} / 100
-                    </span>
-                  </div>
-                  <div className="rounded-lg bg-[var(--surface-card)] border border-[var(--border-subtle)] p-2.5">
-                    <span className="block text-[10px] text-[var(--text-muted)]">Composite Index</span>
-                    <span className="font-mono font-bold text-[var(--text-primary)]">
-                      {result.modelAssessment.composite_risk_score} / 100
-                    </span>
-                  </div>
-                </div>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  {result.modelAssessment.attribution_note}
-                </p>
-              </div>
-            )}
+                </AccordionTrigger>
+                <AccordionContent className="space-y-4">
+                  {result.modelAssessment && (
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-3.5 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[var(--text-primary)]">
+                          Adaption / AutoScientist Model Layer ({result.modelAssessment.classification})
+                        </span>
+                        <Badge variant="neutral" className="font-mono text-[10px]">
+                          {result.modelAssessment.model_status}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
+                        <div className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-2.5">
+                          <span className="block text-[10px] text-[var(--text-muted)]">Raw ML Output</span>
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            {result.modelAssessment.raw_ml_score !== null &&
+                            result.modelAssessment.raw_ml_score !== undefined
+                              ? `${Math.round(result.modelAssessment.raw_ml_score * 100)} / 100`
+                              : 'Heuristic Fallback'}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-2.5">
+                          <span className="block text-[10px] text-[var(--text-muted)]">Evidence Rules</span>
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            {result.modelAssessment.heuristic_risk_score} / 100
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-subtle)] p-2.5">
+                          <span className="block text-[10px] text-[var(--text-muted)]">Indicator Index</span>
+                          <span className="font-mono font-bold text-[var(--text-primary)]">
+                            {result.modelAssessment.composite_risk_score} / 100
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                        {result.modelAssessment.attribution_note}
+                      </p>
+                    </div>
+                  )}
 
-            {result.verificationBoundaryNote && (
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3.5 flex items-start gap-2.5 text-xs text-[var(--text-muted)]">
-                <Info className="h-4 w-4 shrink-0 text-[#2563EB] mt-0.5" />
-                <span>{result.verificationBoundaryNote}</span>
-              </div>
-            )}
+                  {result.verificationBoundaryNote && (
+                    <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                      {result.verificationBoundaryNote}
+                    </p>
+                  )}
+
+                  {result.dataSources && result.dataSources.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-[var(--text-primary)]">
+                        Data Sources Checked
+                      </p>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {result.dataSources.map((src, i) => (
+                          <div
+                            key={i}
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-card)] p-2.5 text-xs space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[var(--text-primary)]">
+                                {src.source_name}
+                              </span>
+                              <Badge variant="neutral" className="text-[10px]">
+                                {src.verification_status.replace(/_/g, ' ')}
+                              </Badge>
+                            </div>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {src.freshness} · {formatDate(src.retrieved_at)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </div>
         </div>
       </Card>
 
-      {/* WATERMELON TABS FOR SECTIONS B, C & D */}
+      {/* WATERMELON TABS FOR SALARY REALITY, RECRUITER TRUST & SCAM EVIDENCE */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList aria-label="Recruitment Intelligence Sections">
-          <TabsTrigger value="overview">All Modules (B · C · D)</TabsTrigger>
-          <TabsTrigger value="salary">Section B · Salary Reality Check</TabsTrigger>
-          <TabsTrigger value="graph">Section C · Trust Graph</TabsTrigger>
-          <TabsTrigger value="evidence">Section D · Scam Evidence</TabsTrigger>
+        <TabsList aria-label="Job Analysis Breakdown Sections">
+          <TabsTrigger value="overview">All Sections</TabsTrigger>
+          <TabsTrigger value="salary">Salary Reality Check</TabsTrigger>
+          <TabsTrigger value="graph">Recruiter Trust Check</TabsTrigger>
+          <TabsTrigger value="evidence">Scam Evidence</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-8">
+        <TabsContent value="overview" className="space-y-7">
           <SalaryRealitySection salaryReality={result.salaryReality} />
           <RecruitmentTrustGraphSection trustGraph={result.trustGraph} />
           <ScamEvidenceSection
@@ -604,42 +669,12 @@ export function AnalysisResultPage({
         </TabsContent>
       </Tabs>
 
-      {/* SECTION E — RECOMMENDED ACTION */}
+      {/* RECOMMENDED NEXT STEPS */}
       <RecommendedActionsSection
         recommendedActions={result.recommendedActions}
         legacyRecommendations={result.recommendations}
       />
-
-      {/* DATA SOURCES & PROVENANCE FOOTER */}
-      {result.dataSources && result.dataSources.length > 0 && (
-        <Card className="p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Database className="h-4 w-4 text-[#0F766E]" />
-            <span>Intelligence Data Sources &amp; Retrieval Freshness</span>
-          </div>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {result.dataSources.map((src, i) => (
-              <div
-                key={i}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-subtle)] p-3 text-xs space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {src.source_name}
-                  </span>
-                  <Badge variant="neutral" className="font-mono text-[10px]">
-                    {src.verification_status}
-                  </Badge>
-                </div>
-                <p className="text-[11px] text-[var(--text-muted)]">
-                  Freshness: {src.freshness} · Checked: {formatDate(src.retrieved_at)}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
     </section>,
-    `${result.input.jobTitle} — Recruitment Intelligence Report`
+    `${result.input.jobTitle} — Job Analysis Result`
   );
 }

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
+  ArrowUpRight,
+  BadgeDollarSign,
   Database,
-  FileSpreadsheet,
   Plus,
-  RefreshCw,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -12,6 +14,7 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -21,7 +24,14 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { TextField } from '@/components/forms/FormFields';
-import { USE_MOCK } from '@/services/api';
+import { CommandSectionHeader } from '@/components/admin/AdminCommandPrimitives';
+import {
+  addSalaryBenchmarkApi,
+  deleteSalaryBenchmarkApi,
+  fetchSalaryAnomaliesApi,
+  fetchSalaryBenchmarksApi,
+  type SalaryBenchmarkEntryDTO,
+} from '@/services/adminIntel.service';
 import {
   createAdminDatasetViaApi,
   deleteAdminDatasetViaApi,
@@ -30,62 +40,114 @@ import {
 } from '@/services/platform.service';
 
 export function AdminDatasetsPage() {
+  const [benchmarks, setBenchmarks] = useState<SalaryBenchmarkEntryDTO[]>([]);
+  const [anomalies, setAnomalies] = useState<
+    Array<{
+      analysis_id: string;
+      job_title: string;
+      company_name: string;
+      advertised_salary: string;
+      status: string;
+      benchmark_median?: number;
+      benchmark_currency?: string;
+      location: string;
+      experience_level: string;
+      associated_flags: string[];
+    }>
+  >([]);
+  const [anomalyNote, setAnomalyNote] = useState('');
   const [datasets, setDatasets] = useState<DatasetRecordDTO[]>([]);
   const [canonicalColumns, setCanonicalColumns] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [loading, setLoading] = useState(true);
+
+  const [bmOpen, setBmOpen] = useState(false);
+  const [roleCategory, setRoleCategory] = useState('');
+  const [bmLocation, setBmLocation] = useState('India');
+  const [bmExp, setBmExp] = useState('fresher');
+  const [minExp, setMinExp] = useState('15000');
+  const [medExp, setMedExp] = useState('25000');
+  const [maxExp, setMaxExp] = useState('40000');
+  const [upperExp, setUpperExp] = useState('55000');
+  const [bmSource, setBmSource] = useState('Verified Placement Survey');
+
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DatasetRecordDTO | null>(null);
-
   const [name, setName] = useState('');
   const [source, setSource] = useState('Custom CSV Upload');
-  const [description, setDescription] = useState('');
   const [format, setFormat] = useState<'csv' | 'json'>('csv');
   const [content, setContent] = useState(
     'title,company_profile,description,fraudulent\nFrontend Intern,Established product SaaS team,Build React components with mentorship,0\nInstant WFH Data Entry,Confidential,Pay Rs 999 verification deposit via UPI today,1\n'
   );
   const [submitting, setSubmitting] = useState(false);
 
-  const loadDatasets = useCallback(async () => {
-    if (USE_MOCK) return;
+  const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchAdminDatasetsViaApi();
-      setDatasets(data.datasets);
-      setCanonicalColumns(data.canonical_columns);
+      const [bmList, anomRes, dsRes] = await Promise.all([
+        fetchSalaryBenchmarksApi(),
+        fetchSalaryAnomaliesApi(),
+        fetchAdminDatasetsViaApi(),
+      ]);
+      setBenchmarks(bmList);
+      setAnomalies(anomRes.anomalies || []);
+      setAnomalyNote(anomRes.policy_note || '');
+      setDatasets(dsRes.datasets);
+      setCanonicalColumns(dsRes.canonical_columns);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to fetch datasets.');
+      toast.error(err instanceof Error ? err.message : 'Unable to load Salary Intelligence.');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadDatasets();
-  }, [loadDatasets]);
+    void loadAll();
+  }, [loadAll]);
 
-  const totalRows = datasets.reduce((sum, d) => sum + d.row_count, 0);
-  const totalFraudRows = datasets.reduce((sum, d) => sum + d.fraudulent_count, 0);
+  const handleAddBenchmark = async (e: FormEvent) => {
+    e.preventDefault();
+    if (roleCategory.trim().length < 2) {
+      toast.error('Enter role category.');
+      return;
+    }
+    try {
+      const created = await addSalaryBenchmarkApi({
+        role_category: roleCategory.trim(),
+        location: bmLocation.trim() || 'India',
+        currency: 'INR',
+        period: 'monthly',
+        experience_level: bmExp,
+        min_expected: Number(minExp),
+        median_expected: Number(medExp),
+        max_expected: Number(maxExp),
+        upper_plausible: Number(upperExp),
+        source_name: bmSource.trim() || 'Admin Benchmark',
+      });
+      setBenchmarks((prev) => [created, ...prev]);
+      setBmOpen(false);
+      setRoleCategory('');
+      toast.success(`Added salary benchmark for ${created.role_category}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Invalid benchmark values.');
+    }
+  };
 
   const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!name.trim()) {
-      setName(file.name.replace(/\.(csv|json)$/i, ''));
-    }
+    if (!name.trim()) setName(file.name.replace(/\.(csv|json)$/i, ''));
     setFormat(file.name.toLowerCase().endsWith('.json') ? 'json' : 'csv');
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setContent(reader.result);
-      }
+      if (typeof reader.result === 'string') setContent(reader.result);
     };
     reader.readAsText(file);
   };
 
-  const handleCreate = async (e: FormEvent) => {
+  const handleCreateDataset = async (e: FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) {
-      toast.error('Please enter a dataset name.');
+      toast.error('Enter dataset name.');
       return;
     }
     setSubmitting(true);
@@ -93,14 +155,13 @@ export function AdminDatasetsPage() {
       const created = await createAdminDatasetViaApi({
         name: name.trim(),
         source: source.trim() || 'Custom Upload',
-        description: description.trim(),
+        description: 'Uploaded via Salary & Benchmark Intelligence workspace.',
         format,
         content,
       });
       setDatasets((prev) => [created, ...prev]);
       setUploadOpen(false);
       setName('');
-      setDescription('');
       toast.success(`Dataset "${created.name}" registered (${created.row_count} rows).`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Dataset validation failed.');
@@ -109,14 +170,14 @@ export function AdminDatasetsPage() {
     }
   };
 
-  const handleDelete = async () => {
+  const handleDeleteDataset = async () => {
     if (!deleteTarget) return;
     const target = deleteTarget;
     setDeleteTarget(null);
     try {
       await deleteAdminDatasetViaApi(target.id);
       setDatasets((prev) => prev.filter((d) => d.id !== target.id));
-      toast.success(`Deleted dataset "${target.name}".`);
+      toast.success(`Deleted "${target.name}".`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to delete dataset.');
     }
@@ -125,226 +186,281 @@ export function AdminDatasetsPage() {
   return (
     <DashboardLayout
       role="admin"
-      title="Dataset Management"
-      subtitle="Inspect canonical EMSCAD schema columns and upload labeled training/evaluation CSV or JSON sets"
+      title="Salary Intelligence"
+      subtitle="Compensation benchmark curation, Salary Anomaly Radar, and CSV dataset governance"
     >
       <div className="space-y-6">
-        {/* Top Metrics */}
-        <div className="grid grid-cols-1 gap-4 sm:gap-6 sm:grid-cols-3">
-          <Card className="p-6 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Registered Datasets
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--emerald-soft)] text-[var(--emerald)] dark:text-[#66D1B6]">
-                <Database className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display text-[32px] font-bold leading-none text-[var(--text-primary)] tabular-nums">
-              {datasets.length}
-            </p>
-          </Card>
-
-          <Card className="p-6 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Labeled Rows Parsed
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--navy)]/10 text-[var(--text-primary)] dark:bg-white/10">
-                <FileSpreadsheet className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display text-[32px] font-bold leading-none text-[var(--text-primary)] tabular-nums">
-              {totalRows}
-            </p>
-          </Card>
-
-          <Card className="p-6 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
-                Fraud-Labeled Samples
-              </span>
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--status-high-bg)] text-[#DC2626] dark:text-[#F87171]">
-                <Upload className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="font-display text-[32px] font-bold leading-none text-[var(--text-primary)] tabular-nums">
-              {totalFraudRows}
-            </p>
-          </Card>
-        </div>
-
-        {/* Action Strip */}
-        <Card className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-[var(--text-primary)]">Dataset Registry</h2>
-            <p className="text-xs text-[var(--text-muted)]">
-              Upload CSV or JSON samples with a <code className="font-mono">fraudulent</code> (0/1) column for validation.
-            </p>
-          </div>
-          <div className="flex items-center gap-2.5">
-            <Button type="button" variant="outline" size="md" onClick={loadDatasets} disabled={loading}>
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-            <Button type="button" variant="primary" size="md" onClick={() => setUploadOpen(true)}>
-              <Plus className="w-4 h-4" />
-              Upload Dataset
-            </Button>
-          </div>
-        </Card>
-
-        {/* Dataset Cards */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {datasets.map((ds) => (
-            <Card key={ds.id} className="p-6 flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={ds.is_builtin ? 'neutral' : 'primary'}>
-                        {ds.is_builtin ? 'Schema Reference' : ds.source}
-                      </Badge>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">{ds.id}</span>
-                    </div>
-                    <h3 className="text-base font-bold text-[var(--text-primary)] mt-2">{ds.name}</h3>
-                  </div>
-                  {!ds.is_builtin && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Delete dataset ${ds.name}`}
-                      onClick={() => setDeleteTarget(ds)}
-                      className="text-[#DC2626] hover:bg-[var(--status-high-bg)] shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
-
-                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {ds.description}
-                </p>
-
-                <div className="grid grid-cols-3 gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3 text-center text-xs">
-                  <div>
-                    <p className="text-[var(--text-muted)]">Rows</p>
-                    <p className="font-mono font-bold text-[var(--text-primary)] tabular-nums">
-                      {ds.row_count}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Genuine</p>
-                    <p className="font-mono font-bold text-[var(--emerald)] dark:text-[#66D1B6] tabular-nums">
-                      {ds.genuine_count}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[var(--text-muted)]">Fraud</p>
-                    <p className="font-mono font-bold text-[#DC2626] dark:text-[#F87171] tabular-nums">
-                      {ds.fraudulent_count}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border-subtle)]">
-                {ds.columns.slice(0, 8).map((col) => (
-                  <span
-                    key={col}
-                    className="rounded border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
-                  >
-                    {col}
-                  </span>
-                ))}
-                {ds.columns.length > 8 && (
-                  <span className="font-mono text-[10px] text-[var(--text-muted)] self-center">
-                    +{ds.columns.length - 8} more
-                  </span>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
-
-        {/* Canonical Column Reference */}
-        {Object.keys(canonicalColumns).length > 0 && (
-          <Card className="p-6 space-y-4">
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
-              Expected Preprocessing Feature Schema
-            </h3>
+        <CommandSectionHeader
+          eyebrow="COMPENSATION BENCHMARK & ANOMALY RADAR"
+          title="Salary Benchmarks & Dataset Registry"
+          description="Audit market compensation ranges, flag outdated benchmark collections, inspect salary anomalies, and upload CSV/JSON datasets."
+          onRefresh={() => void loadAll()}
+          loading={loading}
+          actions={
             <div className="flex flex-wrap gap-2">
-              {Object.entries(canonicalColumns).map(([col, dtype]) => (
-                <div
-                  key={col}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 py-1.5 font-mono text-xs"
-                >
-                  <span className="font-semibold text-[var(--text-primary)]">{col}</span>
-                  <span className="text-[var(--emerald)] dark:text-[#66D1B6]">{dtype}</span>
-                </div>
-              ))}
+              <Button type="button" variant="outline" size="sm" onClick={() => setBmOpen(true)}>
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Benchmark</span>
+              </Button>
+              <Button type="button" variant="primary" size="sm" onClick={() => setUploadOpen(true)}>
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload CSV / JSON</span>
+              </Button>
             </div>
-          </Card>
-        )}
+          }
+        />
+
+        <Tabs defaultValue="benchmarks" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="benchmarks">Salary Benchmarks ({benchmarks.length})</TabsTrigger>
+            <TabsTrigger value="radar">Salary Anomaly Radar ({anomalies.length})</TabsTrigger>
+            <TabsTrigger value="datasets">Training Datasets ({datasets.length})</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="benchmarks">
+            <Card className="p-4 overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--border-subtle)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                    <th className="py-2 pr-3">Category & Role</th>
+                    <th className="py-2 pr-3">Location / Exp</th>
+                    <th className="py-2 pr-3">Range (Min–Max / Upper)</th>
+                    <th className="py-2 pr-3">Source & Updated</th>
+                    <th className="py-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-subtle)]">
+                  {benchmarks.map((bm) => (
+                    <tr key={bm.benchmark_id}>
+                      <td className="py-2.5 pr-3 font-bold text-[var(--text-primary)]">
+                        {bm.role_category}
+                      </td>
+                      <td className="py-2.5 pr-3 text-[var(--text-secondary)]">
+                        {bm.location} · {bm.experience_level}
+                      </td>
+                      <td className="py-2.5 pr-3 font-mono">
+                        {bm.currency} {bm.min_expected.toLocaleString()}–{bm.max_expected.toLocaleString()} (Med {bm.median_expected.toLocaleString()} / {bm.period})
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="text-[var(--text-secondary)]">{bm.source_name}</span>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                            {bm.collection_date}
+                          </span>
+                          {bm.is_outdated && <Badge variant="medium">Outdated</Badge>}
+                        </div>
+                      </td>
+                      <td className="py-2.5 text-right">
+                        {bm.benchmark_id.startsWith('BM-CST-') ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              void deleteSalaryBenchmarkApi(bm.benchmark_id).then(() => {
+                                setBenchmarks((p) => p.filter((x) => x.benchmark_id !== bm.benchmark_id));
+                                toast.success('Custom benchmark removed.');
+                              });
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" />
+                          </Button>
+                        ) : (
+                          <Badge variant="neutral">Built-in</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="radar">
+            <Card className="p-5 space-y-4">
+              {anomalyNote && (
+                <div className="flex items-start gap-2 rounded-lg border border-[#F59E0B]/35 bg-[#F59E0B]/10 p-3 text-xs text-[#FCD34D]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                  <span>{anomalyNote}</span>
+                </div>
+              )}
+              {anomalies.length === 0 ? (
+                <p className="py-8 text-center text-xs text-[var(--text-muted)]">
+                  No compensation anomalies surfaced from scanned postings yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {anomalies.map((a) => (
+                    <div
+                      key={a.analysis_id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-[var(--text-primary)]">{a.job_title}</p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Advertised: <strong>{a.advertised_salary}</strong> vs Median{' '}
+                          {a.benchmark_currency} {a.benchmark_median} ({a.location})
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="high">{a.status}</Badge>
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={`/admin/black-box/${encodeURIComponent(a.analysis_id)}`}>
+                            Black Box <ArrowUpRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="datasets">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {datasets.map((ds) => (
+                  <Card key={ds.id} className="p-5 flex flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Database className="h-4 w-4 text-[#FB7185]" />
+                          <Badge variant={ds.is_builtin ? 'neutral' : 'primary'}>{ds.source}</Badge>
+                        </div>
+                        <h3 className="mt-2 font-bold text-sm text-[var(--text-primary)]">{ds.name}</h3>
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{ds.description}</p>
+                      </div>
+                      {!ds.is_builtin && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(ds)}
+                          aria-label={`Delete dataset ${ds.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-[#FB7185]" />
+                        </Button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-2.5 text-center font-mono text-xs">
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">Rows</span>
+                        <strong>{ds.row_count}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">Genuine</span>
+                        <strong className="text-[#10B981]">{ds.genuine_count}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[var(--text-muted)] block">Fraud</span>
+                        <strong className="text-[#FB7185]">{ds.fraudulent_count}</strong>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+
+              {Object.keys(canonicalColumns).length > 0 && (
+                <Card className="p-4 space-y-2">
+                  <p className="text-xs font-bold text-[var(--text-primary)]">
+                    Canonical Preprocessing Columns
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(canonicalColumns).map(([k, v]) => (
+                      <Badge key={k} variant="neutral" className="font-mono text-[10px]">
+                        {k}: {v}
+                      </Badge>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
 
-      {/* Upload Dataset Modal */}
+      {/* Add Benchmark Dialog */}
+      <Dialog open={bmOpen} onOpenChange={setBmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BadgeDollarSign className="h-4 w-4 text-[#FB7185]" />
+              Add Salary Benchmark
+            </DialogTitle>
+            <DialogDescription>
+              Register a traceable market benchmark range for Salary Reality Check evaluation.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddBenchmark} className="space-y-3">
+            <input
+              type="text"
+              required
+              value={roleCategory}
+              onChange={(e) => setRoleCategory(e.target.value)}
+              placeholder="Role category (e.g. Cybersecurity Intern) *"
+              className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 text-xs text-[var(--text-primary)]"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                value={bmLocation}
+                onChange={(e) => setBmLocation(e.target.value)}
+                placeholder="Location"
+                className="h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 text-xs text-[var(--text-primary)]"
+              />
+              <input
+                type="text"
+                value={bmExp}
+                onChange={(e) => setBmExp(e.target.value)}
+                placeholder="Experience tier"
+                className="h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 text-xs text-[var(--text-primary)]"
+              />
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              <input type="number" value={minExp} onChange={(e) => setMinExp(e.target.value)} placeholder="Min" className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 text-xs text-[var(--text-primary)]" />
+              <input type="number" value={medExp} onChange={(e) => setMedExp(e.target.value)} placeholder="Med" className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 text-xs text-[var(--text-primary)]" />
+              <input type="number" value={maxExp} onChange={(e) => setMaxExp(e.target.value)} placeholder="Max" className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 text-xs text-[var(--text-primary)]" />
+              <input type="number" value={upperExp} onChange={(e) => setUpperExp(e.target.value)} placeholder="Upper" className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-2 text-xs text-[var(--text-primary)]" />
+            </div>
+            <input
+              type="text"
+              value={bmSource}
+              onChange={(e) => setBmSource(e.target.value)}
+              placeholder="Source attribution"
+              className="h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] px-3 text-xs text-[var(--text-primary)]"
+            />
+            <Button type="submit" variant="primary" size="md" className="w-full">
+              Save Benchmark
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Dataset Dialog */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle>Register or Upload Dataset</DialogTitle>
             <DialogDescription>
-              Upload a CSV or JSON file (or edit sample rows below) to parse and register labeled job samples.
+              Upload a CSV or JSON file to validate labeled rows.
             </DialogDescription>
           </DialogHeader>
-
-          <form onSubmit={handleCreate} className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <TextField
-                id="ds-name"
-                label="Dataset Name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Campus Scam Batch 2026"
-              />
-              <TextField
-                id="ds-source"
-                label="Source Label"
-                value={source}
-                onChange={(e) => setSource(e.target.value)}
-                placeholder="Custom CSV Upload"
-              />
+          <form onSubmit={handleCreateDataset} className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TextField id="ds-name" label="Dataset Name" required value={name} onChange={(e) => setName(e.target.value)} />
+              <TextField id="ds-source" label="Source Label" value={source} onChange={(e) => setSource(e.target.value)} />
             </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-bg)] p-3.5 text-xs">
-              <span className="text-[var(--text-secondary)]">Load from local .csv or .json file:</span>
-              <input type="file" accept=".csv,.json" onChange={handleFileSelect} />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="ds-content" className="block text-xs font-semibold text-[var(--text-primary)]">
-                Raw {format.toUpperCase()} Content
-              </label>
-              <textarea
-                id="ds-content"
-                rows={6}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] p-3 font-mono text-xs text-[var(--text-primary)]"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <Button type="button" variant="outline" onClick={() => setUploadOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary" disabled={submitting}>
-                <Upload className="w-4 h-4" />
-                {submitting ? 'Parsing...' : 'Register Dataset'}
-              </Button>
-            </div>
+            <input type="file" accept=".csv,.json" onChange={handleFileSelect} className="text-xs" />
+            <textarea
+              rows={5}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-3 font-mono text-xs text-[var(--text-primary)]"
+            />
+            <Button type="submit" variant="primary" disabled={submitting} className="w-full">
+              {submitting ? 'Parsing...' : 'Register Dataset'}
+            </Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -357,7 +473,7 @@ export function AdminDatasetsPage() {
         title="Delete custom dataset?"
         description={deleteTarget ? `Remove "${deleteTarget.name}" from dataset registry?` : ''}
         confirmLabel="Delete"
-        onConfirm={handleDelete}
+        onConfirm={handleDeleteDataset}
       />
     </DashboardLayout>
   );

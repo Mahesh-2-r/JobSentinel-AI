@@ -30,7 +30,7 @@ const TabsTrigger = React.forwardRef<
     ref={ref}
     data-slot="tabs-trigger"
     className={cn(
-      'inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition-[background-color,color,box-shadow] duration-150 hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-[#2563EB] data-[state=active]:text-white data-[state=active]:shadow-[0_2px_8px_rgba(37,99,235,0.28)] cursor-pointer',
+      'inline-flex min-h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition-[background-color,color,box-shadow] duration-150 hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-bg)] disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-[var(--emerald)] data-[state=active]:text-white data-[state=active]:shadow-[var(--shadow-card)] cursor-pointer',
       className
     )}
     {...props}
@@ -46,7 +46,7 @@ const TabsContent = React.forwardRef<
     ref={ref}
     data-slot="tabs-content"
     className={cn(
-      'mt-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-xl',
+      'mt-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--emerald)] rounded-xl',
       className
     )}
     {...props}

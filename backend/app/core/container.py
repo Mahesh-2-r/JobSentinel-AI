@@ -8,6 +8,8 @@ from fastapi import FastAPI
 from app.core.config import Settings, get_settings
 from app.db.client import DatabaseManager
 from app.db.repositories import AnalysisRepository, PlatformRepository, ReportRepository
+from app.db.repositories.admin_intel_repo import AdminIntelRepository
+from app.services.admin_intel_service import AdminIntelService
 from app.ml.model_loader import ModelLoader
 from app.ml.predictor import MLPredictor
 from app.services.analysis_orchestrator import AnalysisOrchestrator
@@ -35,7 +37,10 @@ class AppContainer:
     platform_repo: PlatformRepository
     analysis_service: AnalysisService
     dashboard_service: DashboardService
+    dashboard_service: DashboardService
     report_service: ReportService
+    admin_intel_repo: AdminIntelRepository
+    admin_intel_service: AdminIntelService
 
 
 def create_container(settings: Optional[Settings] = None) -> AppContainer:
@@ -92,6 +97,17 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
         report_repo=report_repo,
     )
     report_service = ReportService(report_repo=report_repo)
+    admin_intel_repo = AdminIntelRepository(db_manager)
+    admin_intel_service = AdminIntelService(
+        settings=cfg,
+        model_loader=model_loader,
+        predictor=predictor,
+        risk_service=risk_service,
+        analysis_repo=analysis_repo,
+        report_repo=report_repo,
+        platform_repo=platform_repo,
+        intel_repo=admin_intel_repo,
+    )
 
     return AppContainer(
         settings=cfg,
@@ -102,7 +118,7 @@ def create_container(settings: Optional[Settings] = None) -> AppContainer:
         platform_repo=platform_repo,
         analysis_service=analysis_service,
         dashboard_service=dashboard_service,
-        report_service=report_service,
+        report_service=report_service, admin_intel_repo=admin_intel_repo, admin_intel_service=admin_intel_service,
     )
 
 
